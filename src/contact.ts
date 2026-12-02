@@ -1,9 +1,8 @@
 import { icon } from './icons.js';
+import { loadTurnstile, TURNSTILE_SITE_KEY, type Turnstile } from './turnstile.js';
 
 const form = document.querySelector<HTMLFormElement>('#contact-form');
 const status = document.querySelector<HTMLElement>('#contact-status');
-type Turnstile = { render: (element: HTMLElement, options: Record<string, unknown>) => string; reset: (id: string) => void };
-const api = () => (window as Window & { turnstile?: Turnstile }).turnstile;
 
 type Tone = 'wait' | 'ok' | 'error';
 const TONE_ICON: Record<Tone, Parameters<typeof icon>[0]> = {
@@ -18,6 +17,7 @@ if (form && status) {
   let token = '';
   let sending = false;
   let widget = '';
+  let turnstile: Turnstile | undefined;
   /*
    * Peak-End Rule: this line is the last thing a visitor sees for the task
    * the page most wants completed, so "sent", "failed" and "still working"
@@ -34,19 +34,15 @@ if (form && status) {
       status.dataset.tone = tone;
     }
   };
-  const script = document.createElement('script');
-  script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-  script.async = true;
-  script.onload = () => {
-    widget = api()!.render(container, {
-      sitekey: '0x4AAAAAAE5IcjrbA8vViJbC', action: 'contact', size: 'flexible', theme: 'auto',
+  loadTurnstile().then(api => {
+    turnstile = api;
+    widget = api.render(container, {
+      sitekey: TURNSTILE_SITE_KEY, action: 'contact', size: 'flexible', theme: 'auto',
       callback: (value: string) => { token = value; button.disabled = sending; if (status.textContent === 'Loading verification…') notice('Ready to send.'); },
       'expired-callback': () => { token = ''; button.disabled = true; notice('Verification expired. Please verify again.', 'error'); },
       'error-callback': () => { token = ''; button.disabled = true; notice('Verification unavailable. Please use the email link.', 'error'); }
     });
-  };
-  script.onerror = () => notice('Verification could not load. Please use the email link.', 'error');
-  document.head.append(script);
+  }, () => notice('Verification could not load. Please use the email link.', 'error'));
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (sending || !token || !form.reportValidity()) return;
@@ -64,7 +60,7 @@ if (form && status) {
       notice(result.message || 'Could not confirm delivery. Please use the email link.', response.ok ? 'ok' : 'error');
       if (response.ok) form.reset();
     } catch { notice('Could not confirm delivery. Your message is still here; please use the email link.', 'error'); }
-    finally { sending = false; token = ''; button.disabled = true; api()?.reset(widget); }
+    finally { sending = false; token = ''; button.disabled = true; turnstile?.reset(widget); }
   });
 }
 export {};

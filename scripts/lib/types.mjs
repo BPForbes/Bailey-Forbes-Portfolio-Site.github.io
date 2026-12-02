@@ -21,6 +21,9 @@
  * @property {string} [contractUrl]           Published project-metadata.json.
  * @property {VersionManifestSource} [versionManifest]
  * @property {string} [displayVersionPrefix]  e.g. "v"
+ * @property {string} [promotionBranch]       Branch whose merges into the default
+ *                                            branch count as a newsletter "migration".
+ *                                            Default "develop".
  */
 
 /**

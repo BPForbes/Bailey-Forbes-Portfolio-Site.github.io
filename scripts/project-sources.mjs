@@ -30,6 +30,11 @@
  * displayVersionPrefix
  *                   Optional. "v" keeps a leading v on the rendered version for
  *                   projects whose own convention shows one. Default is bare.
+ *
+ * promotionBranch   Optional. The branch whose merges into the default branch
+ *                   are announced to newsletter subscribers as a migration
+ *                   (scripts/lib/newsletter.mjs). Default "develop"; a project
+ *                   with no such branch simply announces none.
  */
 
 /** @type {Readonly<Record<string, import("./lib/types.mjs").ProjectSource>>} */

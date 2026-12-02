@@ -826,6 +826,15 @@ its encrypted API key are ready. Automated backend tests and TypeScript compile
 pass; production email delivery and interactive browser verification remain
 pending those prerequisites.
 
+## Newsletter sign-up addition (2026-12-02)
+A "Project updates" form joins the contact section, below the contact pair. It reuses
+the contact form's classes, tokens and status tones, so no new token or contrast case is
+needed, and it renders its own Turnstile widget (action `newsletter`) from the shared
+loader in `src/turnstile.ts`. The form ships with `hidden` and stays hidden, with or
+without scripting, until `NEWSLETTER_API` in `src/newsletter.ts` names the deployed
+newsletter Worker. Server messages are written as text, not markup. Interactive browser
+verification is pending that deployment.
+
 ## Related instruction files
 
 These files refer to each other. A change to one that affects another should update both.

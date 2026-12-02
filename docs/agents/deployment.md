@@ -10,8 +10,9 @@ anything that decides what is published. Root instructions: [`AGENTS.md`](../../
 | The static site (this repo) | `.github/workflows/static.yml` | GitHub Pages, the current origin for `bailey-forbes.com` (`CNAME`) | Push to `main` |
 | The same tree as Workers static assets | `wrangler.jsonc` (root), `.assetsignore` | Cloudflare Workers, not yet the live domain | Cloudflare Workers Builds, connected to this repository |
 | Contact API | `contact-worker/wrangler.jsonc`, `contact-worker/index.mjs` | `portfolio-contact.<account>.workers.dev` only | Manual `wrangler deploy`, after secrets and sender are ready |
+| Newsletter API | `newsletter-worker/wrangler.jsonc`, `newsletter-worker/index.mjs`, D1 `portfolio-newsletter` | `portfolio-newsletter.<account>.workers.dev` only | Manual `wrangler deploy`, after D1, secrets and sender are ready |
 | Typecheck | `.github/workflows/typecheck.yml` | Nothing; it gates pull requests and pushes | Pull request and push to `main` |
-| Metadata refresh | `.github/workflows/sync-project-metadata.yml` | Commits generated data, which then deploys | Daily, manual, or `portfolio-project-updated` |
+| Metadata refresh | `.github/workflows/sync-project-metadata.yml` | Commits generated data, which then deploys; then posts migrations to the newsletter API when configured | Daily, manual, or `portfolio-project-updated` |
 
 ## GitHub Pages (the live site today)
 
@@ -40,7 +41,7 @@ Root `wrangler.jsonc`:
   `html_handling: auto-trailing-slash`, `not_found_handling: 404-page`.
 - `preview_urls: true`, so branch previews get their own URL.
 - `.assetsignore` keeps out of the Worker's assets: `.git`, `.github`, `.claude`,
-  `node_modules`, `modules`, `src`, `tests`, `tools`, `scripts`, `contact-worker`,
+  `node_modules`, `modules`, `src`, `tests`, `tools`, `scripts`, `contact-worker`, `newsletter-worker`,
   the package files, and the `.env` and `.dev.vars` family. Add a path there when a
   new folder should never be served. Note that `.assetsignore` only affects this
   Worker; it does not change what GitHub Pages publishes.
@@ -72,6 +73,26 @@ repository. Do not change `CNAME` on your own.
 - The contact form is not published until the sender is verified and the key is set.
   See the "Contact form addition" note in `DESIGN.md`.
 
+## The newsletter API
+
+`newsletter-worker/README.md` is the runbook. In short:
+
+- A second Worker, `portfolio-newsletter`, on its workers.dev address only. Subscribers
+  live in its D1 database, never in this repository.
+- Confirmed opt-in: the email link opens a page, and only its button confirms. Every
+  update carries an unsubscribe link and RFC 8058 one-click headers.
+- `sync-project-metadata.yml` keeps the pre-sync snapshot and, when it commits new facts,
+  runs `scripts/newsletter-notify.mjs`. That script posts migration events (promotion pull
+  requests and new `A.0.0` versions) to the Worker with the `NEWSLETTER_SEND_TOKEN`
+  secret, passed through `env:` only. With `NEWSLETTER_SEND_URL` or the secret unset it
+  lists the events and sends nothing.
+- Secrets `TURNSTILE_SECRET`, `RESEND_API_KEY`, `NEWSLETTER_SIGNING_KEY` and
+  `NEWSLETTER_SEND_TOKEN` are Worker secrets set with `wrangler secret put`. The send
+  token is also a GitHub Actions secret; the URL is a repository variable.
+- Validate before deploy: `node --test newsletter-worker/index.test.mjs`, then
+  `node node_modules/wrangler/bin/wrangler.js deploy --dry-run --config newsletter-worker/wrangler.jsonc`.
+- Creating the D1 database, setting secrets and deploying are owner steps.
+
 ## Flinstone's Cloudflare pieces (other repository, listed for linking)
 
 - A Worker `flintstone-lab` in `BPForbes/Bailey-Forbes-Flinstone/infra/cloudflare`,
@@ -96,6 +117,7 @@ npm ci
 npm run build                       # typecheck and bundle
 npm test                            # node:test suite, runs the build first
 node --test contact-worker/index.test.mjs
+node --test newsletter-worker/index.test.mjs
 python3 -m http.server 4173         # then open http://localhost:4173/home/
 ```
 
@@ -120,5 +142,6 @@ These files refer to each other. A change to one that affects another should upd
 - [`AGENTS.md`](../../AGENTS.md): what is deployed and where
 - [`CLAUDE.md`](../../CLAUDE.md): the session hook and the skill install
 - [`contact-worker/AGENTS.md`](../../contact-worker/AGENTS.md): the contact API runbook and deploy rules
+- [`newsletter-worker/AGENTS.md`](../../newsletter-worker/AGENTS.md): the newsletter API runbook and deploy rules
 - [`docs/agents/keyquorum.md`](keyquorum.md): KeyQuorum's Cloudflare pieces are deployed elsewhere
 - [`docs/agents/multi-repo.md`](multi-repo.md): notify and sync feed the deploy

@@ -60,6 +60,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # The newsletter step at the end compares against the snapshot as it was
+      # before this run, so keep a copy outside the working tree.
+      - name: Keep the previous snapshot
+        run: cp data/project-metadata.json "$RUNNER_TEMP/previous-project-metadata.json" || true
+
       - name: Fetch and regenerate project metadata
         env:
           # Passed through the environment rather than interpolated into the
@@ -123,3 +128,21 @@ jobs:
           # and typecheck.yml runs on its own. This workflow has no push
           # trigger, so it cannot re-trigger itself.
           git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      # Emails newsletter subscribers about migrations (a develop -> main
+      # promotion, or a project reaching a new A.0.0) found in what was just
+      # published. Runs only after the push above succeeded, so an email never
+      # announces data that did not reach main. Until NEWSLETTER_SEND_URL and
+      # NEWSLETTER_SEND_TOKEN are set it only lists what it found. A failure
+      # here leaves the metadata commit in place and fails the run, so it shows
+      # in Actions; the events of that run are not retried by the next sync,
+      # whose window starts after it. The Worker records each event it sent,
+      # so no event is emailed twice.
+      - name: Notify newsletter subscribers
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PORTFOLIO_GITHUB_TOKEN: ${{ secrets.PORTFOLIO_GITHUB_TOKEN }}
+          NEWSLETTER_SEND_URL: ${{ vars.NEWSLETTER_SEND_URL }}
+          NEWSLETTER_SEND_TOKEN: ${{ secrets.NEWSLETTER_SEND_TOKEN }}
+        run: node scripts/newsletter-notify.mjs --previous "$RUNNER_TEMP/previous-project-metadata.json"
