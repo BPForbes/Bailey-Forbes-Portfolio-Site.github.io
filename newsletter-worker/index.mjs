@@ -48,6 +48,8 @@ const MAX_EVENTS = 20;
 /** Kinds the sync sends (scripts/lib/newsletter.mjs); anything else shows no label. */
 const EVENT_KINDS = new Set(['promotion', 'major', 'marked']);
 const versionText = /^[0-9A-Za-z.+-]{1,40}$/;
+/** An event's `source` is its project's repository, from scripts/project-sources.mjs. */
+const SOURCE_PREFIX = 'https://github.com/BPForbes/';
 /** Broadcast names start with this, then one short hash per announced event. */
 export const BROADCAST_PREFIX = 'Project update';
 /** Pages of 100 broadcasts read before sending; the newest come first. */
@@ -326,10 +328,12 @@ function validEvents(value) {
     const kind = EVENT_KINDS.has(raw.kind) ? raw.kind : undefined;
     const version = typeof raw.version === 'string' && versionText.test(raw.version) ? raw.version : undefined;
     const summary = raw.summary === undefined ? undefined : plain(raw.summary, 300);
+    const source = typeof raw.source === 'string' && raw.source.startsWith(SOURCE_PREFIX) && !/\s/.test(raw.source) && raw.source.length <= 200 ? raw.source : undefined;
     if (raw.version !== undefined && !version) return undefined;
+    if (raw.source !== undefined && !source) return undefined;
     if (!eventId.test(id) || seen.has(id) || !title || !linkPrefixes.some((prefix) => href.startsWith(prefix)) || /\s/.test(href) || href.length > 500) return undefined;
     seen.add(id);
-    events.push({ id, href, title, project, ...(kind ? { kind } : {}), ...(version ? { version } : {}), ...(summary ? { summary } : {}) });
+    events.push({ id, href, title, project, ...(kind ? { kind } : {}), ...(version ? { version } : {}), ...(summary ? { summary } : {}), ...(source ? { source } : {}) });
   }
   return events;
 }

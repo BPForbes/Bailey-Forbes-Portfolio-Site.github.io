@@ -78,11 +78,13 @@ variable syntax (`{{{NAME}}}`):
 An update has one section per project (`projectSection` and `PROJECTS` in
 `templates.mjs`): the project's name linked to its page on the site, its synced version,
 each change with its link, kind ("Released to main", "New major version", "Update") and
-`Newsletter:` sentence, then links to the project page and its source repository. Each
-project has its own accent on the section's left border. The subject names the project
+`Newsletter:` sentence, then links to the project page and its source repository. The
+repository comes with the event (`source`, from `scripts/project-sources.mjs`), so the
+Worker keeps no copy of that mapping. Each project has its own accent on the section's
+left border. The subject names the project
 and change when there is one project, and the projects when there are several. A project
-the map does not know gets its id as the name and the home page as its link; add it to
-`PROJECTS` when you add a project.
+the map does not know gets its id as the name and the home page as its link; add a name,
+page and accent to `PROJECTS` when you add a project.
 
 By default the Worker fills these copies itself. To edit them without a code change,
 publish them to Resend once (`node scripts/newsletter-templates.mjs` lists them;

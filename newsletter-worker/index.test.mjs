@@ -199,6 +199,7 @@ test('send creates and sends one broadcast to the segment, with Resend\'s unsubs
   assert.match(created.html, /href="\{\{\{RESEND_UNSUBSCRIBE_URL\}\}\}"/);
   assert.match(created.html, /<a [^>]*href="https:\/\/github\.com\/BPForbes\/Bailey-Forbes-Flinstone\/pull\/371">Promote develop to main<\/a>/);
   assert.match(created.html, /href="https:\/\/bailey-forbes\.com\/projects\/flinstone\/">Flinstone Kernel<\/a>/);
+  assert.ok(!created.html.includes('>Source<'), 'no source link unless the event carries one');
   assert.ok(!JSON.stringify(created).includes('test-send-token'));
 });
 
@@ -314,7 +315,7 @@ test('templates fill declared variables, escape HTML and leave Resend placeholde
 
 test('the update email has one section per project, with its page, source, version and summary', () => {
   const events = [
-    { id: 'promotion:BPForbes/KeyQuorum#200', kind: 'promotion', project: 'keyquorum', title: 'Promote develop to main', href: 'https://github.com/BPForbes/KeyQuorum/pull/200', version: '1.4.0', summary: 'Relay <backups> & restore.' },
+    { id: 'promotion:BPForbes/KeyQuorum#200', kind: 'promotion', project: 'keyquorum', title: 'Promote develop to main', href: 'https://github.com/BPForbes/KeyQuorum/pull/200', version: '1.4.0', summary: 'Relay <backups> & restore.', source: 'https://github.com/BPForbes/KeyQuorum' },
     { id: 'marked:BPForbes/KeyQuorum#201', kind: 'marked', project: 'keyquorum', title: 'Faster sync', href: 'https://github.com/BPForbes/KeyQuorum/pull/201', version: '1.4.0' },
     { id: 'major:flinstone:6.0.0', kind: 'major', project: 'flinstone', title: 'Version 6.0.0 released', href: 'https://github.com/BPForbes/Bailey-Forbes-Flinstone', version: '6.0.0' },
   ];
@@ -341,6 +342,7 @@ test('every portfolio project has a section style; an unknown one falls back to 
     assert.ok(PROJECTS[id], id);
     assert.ok(PROJECTS[id].page.startsWith(`https://bailey-forbes.com/projects/${id}/`), id);
   }
+  for (const info of Object.values(PROJECTS)) assert.equal('source' in info, false, 'repositories live in scripts/project-sources.mjs');
   const unknown = projectSection('new-thing', [{ title: 'T', href: 'https://bailey-forbes.com/' }]);
   assert.match(unknown.html, /href="https:\/\/bailey-forbes\.com\/home\/">new-thing</);
   assert.ok(!unknown.html.includes('>Source<'));
@@ -348,12 +350,14 @@ test('every portfolio project has a section style; an unknown one falls back to 
 
 test('send keeps kind, version and summary, and refuses a bad version', async (t) => {
   const calls = mockProviders(t);
-  const marked = { ...second, id: 'marked:BPForbes/KeyQuorum#9', kind: 'marked', version: '2.1.0', summary: 'One sentence.' };
+  const marked = { ...second, id: 'marked:BPForbes/KeyQuorum#9', kind: 'marked', version: '2.1.0', summary: 'One sentence.', source: 'https://github.com/BPForbes/KeyQuorum' };
   assert.equal((await worker.fetch(sendRequest([{ ...marked, version: 'not a version!' }]), environment())).status, 400);
+  assert.equal((await worker.fetch(sendRequest([{ ...marked, source: 'https://evil.example/repo' }]), environment())).status, 400);
   const response = await worker.fetch(sendRequest([marked]), environment());
   assert.equal(response.status, 200);
   const created = resendCalls(calls).find((call) => call.route === 'POST /broadcasts').body;
   assert.match(created.html, /One sentence\./);
   assert.match(created.html, /Version 2\.1\.0/);
   assert.match(created.html, />Update</);
+  assert.match(created.html, /href="https:\/\/github\.com\/BPForbes\/KeyQuorum">Source</);
 });

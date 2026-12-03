@@ -66,6 +66,7 @@ export const ALLOWED_LINK_PREFIXES = Object.freeze([
  * @property {string} date     ISO date (YYYY-MM-DD).
  * @property {string} [version]  The project's synced version, when known.
  * @property {string} [summary]  The sentence from a `Newsletter:` line, plain text.
+ * @property {string} [source]   The project's repository, from scripts/project-sources.mjs.
  */
 
 /** "Promote develop ..." at the start of a title, for branch `from`. @param {string} from */
@@ -182,21 +183,31 @@ export function majorVersionEvents(previousProjects, currentProjects, today, ski
   return events.sort((a, b) => a.id.localeCompare(b.id));
 }
 
+/** The only repository links the Worker accepts as an event's `source`. */
+const SOURCE_PREFIX = "https://github.com/BPForbes/";
+
 /** Versions the Worker accepts. */
 export const VERSION_TEXT = /^[0-9A-Za-z.+-]{1,40}$/;
 
 /**
- * Add each project's synced version to events that lack one.
+ * Add each project's synced version and, when `sources` maps it to a repository,
+ * that repository's address, to events that lack them.
  *
  * @param {NewsletterEvent[]} events
  * @param {Record<string, any>} currentProjects
+ * @param {Record<string, { repo?: string }>} [sources]  scripts/project-sources.mjs
  * @returns {NewsletterEvent[]}
  */
-export function withVersions(events, currentProjects) {
+export function withVersions(events, currentProjects, sources = {}) {
   return events.map((event) => {
-    if (event.version) return event;
+    const out = { ...event };
     const version = currentProjects?.[event.project]?.latestVersion;
-    return typeof version === "string" && VERSION_TEXT.test(version) ? { ...event, version } : event;
+    if (!out.version && typeof version === "string" && VERSION_TEXT.test(version)) out.version = version;
+    const repo = sources?.[event.project]?.repo;
+    if (!out.source && typeof repo === "string" && /^[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+$/.test(repo)) {
+      out.source = `https://github.com/${repo}`;
+    }
+    return out;
   });
 }
 
@@ -214,5 +225,10 @@ export function acceptableEvents(events) {
     if (!event.title) return false;
     seen.add(event.id);
     return true;
+  }).map((event) => {
+    // The Worker refuses a whole batch over a bad source link, so drop the link instead.
+    if (event.source === undefined || event.source.startsWith(SOURCE_PREFIX)) return event;
+    const { source, ...rest } = event;
+    return rest;
   });
 }
