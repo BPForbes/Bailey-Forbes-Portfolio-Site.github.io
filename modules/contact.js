@@ -1,7 +1,7 @@
 import { icon } from "./icons.js";
+import { loadTurnstile, TURNSTILE_SITE_KEY } from "./turnstile.js";
 const form = document.querySelector("#contact-form");
 const status = document.querySelector("#contact-status");
-const api = () => window.turnstile;
 const TONE_ICON = {
   wait: "circle-notch",
   ok: "circle-check",
@@ -13,6 +13,7 @@ if (form && status) {
   let token = "";
   let sending = false;
   let widget = "";
+  let turnstile;
   const notice = (text, tone) => {
     status.innerHTML = tone === void 0 ? text : `${icon(TONE_ICON[tone])}<span>${text}</span>`;
     if (tone === void 0) {
@@ -21,12 +22,10 @@ if (form && status) {
       status.dataset.tone = tone;
     }
   };
-  const script = document.createElement("script");
-  script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-  script.async = true;
-  script.onload = () => {
-    widget = api().render(container, {
-      sitekey: "0x4AAAAAAE5IcjrbA8vViJbC",
+  loadTurnstile().then((api) => {
+    turnstile = api;
+    widget = api.render(container, {
+      sitekey: TURNSTILE_SITE_KEY,
       action: "contact",
       size: "flexible",
       theme: "auto",
@@ -46,9 +45,7 @@ if (form && status) {
         notice("Verification unavailable. Please use the email link.", "error");
       }
     });
-  };
-  script.onerror = () => notice("Verification could not load. Please use the email link.", "error");
-  document.head.append(script);
+  }, () => notice("Verification could not load. Please use the email link.", "error"));
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (sending || !token || !form.reportValidity()) return;
@@ -72,7 +69,7 @@ if (form && status) {
       sending = false;
       token = "";
       button.disabled = true;
-      api()?.reset(widget);
+      turnstile?.reset(widget);
     }
   });
 }
