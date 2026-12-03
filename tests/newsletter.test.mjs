@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { acceptableEvents, majorVersionEvents, promotionEvents } from "../scripts/lib/newsletter.mjs";
+import { acceptableEvents, majorVersionEvents, newsletterMark, promotionEvents, withVersions } from "../scripts/lib/newsletter.mjs";
 
 const repo = "BPForbes/Bailey-Forbes-Flinstone";
 const pull = (number, head, base, mergedAt, extra = {}) => ({
@@ -97,4 +97,65 @@ test("events with bad ids, foreign links or duplicates are dropped", () => {
     { ...good, id: "empty", title: "" },
   ]);
   assert.deepEqual(events.map((event) => event.id), ["major:flinstone:6.0.0"]);
+});
+
+const since = "2026-10-01T00:00:00Z";
+const ids = (events) => events.map((event) => event.id);
+
+test("newsletterMark reads the label and the Newsletter: line", () => {
+  assert.deepEqual(newsletterMark({ labels: [{ name: "newsletter" }] }), { marked: true, optOut: false, summary: "" });
+  assert.deepEqual(newsletterMark({ body: "Fixes boot.\n\nNewsletter: Flinstone now boots on ARM.\n" }), { marked: true, optOut: false, summary: "Flinstone now boots on ARM." });
+  assert.deepEqual(newsletterMark({ body: "- newsletter:   Indented works too" }).summary, "Indented works too");
+  assert.deepEqual(newsletterMark({ labels: [{ name: "no-newsletter" }], body: "Newsletter: yes please" }), { marked: false, optOut: true, summary: "" });
+  assert.deepEqual(newsletterMark({ body: "Newsletter: skip" }), { marked: false, optOut: true, summary: "" });
+  assert.deepEqual(newsletterMark({ labels: [{ name: "newsletter" }], body: "Newsletter: skip." }), { marked: false, optOut: true, summary: "" });
+  assert.deepEqual(newsletterMark({ body: "Mentions the newsletter: in passing" }), { marked: false, optOut: false, summary: "" });
+  assert.deepEqual(newsletterMark({}), { marked: false, optOut: false, summary: "" });
+});
+
+test("a marked pull request into main is announced with its summary; an unmarked one is not", () => {
+  const pulls = [
+    pull(400, "feature/arm", "main", "2026-10-12T10:00:00Z", { body: "Newsletter: Boots on ARM." }),
+    pull(401, "feature/docs", "main", "2026-10-12T11:00:00Z", { labels: [{ name: "newsletter" }] }),
+    pull(402, "feature/quiet", "main", "2026-10-12T12:00:00Z"),
+    pull(403, "feature/dev-only", "develop", "2026-10-12T13:00:00Z", { labels: [{ name: "newsletter" }] }),
+  ];
+  const events = promotionEvents({ projectId: "flinstone", repo, defaultBranch: "main", pulls, sinceIso: since });
+  assert.deepEqual(ids(events), [`marked:${repo}#400`, `marked:${repo}#401`]);
+  assert.equal(events[0].kind, "marked");
+  assert.equal(events[0].summary, "Boots on ARM.");
+  assert.equal("summary" in events[1], false);
+});
+
+test("a promotion keeps its id, takes a summary, and can be opted out", () => {
+  const pulls = [
+    pull(371, "develop", "main", "2026-10-12T10:00:00Z", { body: "Newsletter: Networking lab." }),
+    pull(372, "develop", "main", "2026-10-13T10:00:00Z", { labels: [{ name: "no-newsletter" }] }),
+  ];
+  const events = promotionEvents({ projectId: "flinstone", repo, defaultBranch: "main", pulls, sinceIso: since });
+  assert.deepEqual(ids(events), [`promotion:${repo}#371`]);
+  assert.equal(events[0].kind, "promotion");
+  assert.equal(events[0].summary, "Networking lab.");
+});
+
+test("a marked-only project announces marked pull requests only, and no automatic A.0.0", () => {
+  const pulls = [
+    pull(371, "develop", "main", "2026-10-12T10:00:00Z"),
+    pull(372, "develop", "main", "2026-10-13T10:00:00Z", { labels: [{ name: "newsletter" }] }),
+  ];
+  const events = promotionEvents({ projectId: "flinstone", repo, defaultBranch: "main", pulls, sinceIso: since, mode: "marked" });
+  assert.deepEqual(ids(events), [`promotion:${repo}#372`]);
+  const previous = { flinstone: { latestVersion: "5.2.2" }, qpu: { latestVersion: "1.9.0" } };
+  const current = { flinstone: { latestVersion: "6.0.0" }, qpu: { latestVersion: "2.0.0" } };
+  assert.deepEqual(ids(majorVersionEvents(previous, current, "2026-10-14", ["flinstone"])), ["major:qpu:2.0.0"]);
+});
+
+test("withVersions adds each project's synced version", () => {
+  const events = [
+    { id: "a", project: "flinstone", title: "x", href: "https://github.com/BPForbes/x", date: "2026-10-12" },
+    { id: "b", project: "qpu", title: "y", href: "https://github.com/BPForbes/y", date: "2026-10-12", version: "9.9.9" },
+    { id: "c", project: "emr", title: "z", href: "https://github.com/BPForbes/z", date: "2026-10-12" },
+  ];
+  const out = withVersions(events, { flinstone: { latestVersion: "5.2.2" }, qpu: { latestVersion: "1.0.0" }, emr: { latestVersion: "not a version!" } });
+  assert.deepEqual(out.map((event) => event.version), ["5.2.2", "9.9.9", undefined]);
 });

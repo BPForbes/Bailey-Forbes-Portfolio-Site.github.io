@@ -24,6 +24,9 @@
  * @property {string} [promotionBranch]       Branch whose merges into the default
  *                                            branch count as a newsletter "migration".
  *                                            Default "develop".
+ * @property {"auto"|"marked"} [newsletter]    "marked": email subscribers only about
+ *                                            pull requests marked as newsletter-worthy.
+ *                                            Default "auto".
  */
 
 /**

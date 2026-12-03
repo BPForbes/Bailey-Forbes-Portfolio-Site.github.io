@@ -2,7 +2,7 @@
  * Newsletter events: which repository changes count as a "migration" worth an
  * email to subscribers.
  *
- * Two kinds, both derived from GitHub, never from a project's own claims:
+ * Three kinds, all derived from GitHub, never from a project's own claims:
  *
  *   promotion  a pull request merged into a project's default branch since the
  *              last sync that either comes from its promotion branch (develop
@@ -11,6 +11,20 @@
  *              from a helper branch). Projects with neither produce none.
  *   major      a project's synced latestVersion moved to a new major version
  *              that is exactly A.0.0 (Flinstone 5.2.2 -> 6.0.0, say).
+ *   marked     any other pull request merged into the default branch that its
+ *              author marked as newsletter-worthy (below).
+ *
+ * The "newsletter-worthy" marker, on a pull request merged into the default
+ * branch, is either of:
+ *
+ *   - the label `newsletter`, or
+ *   - a line in the pull request description that starts `Newsletter:`, followed
+ *     by one sentence for the email ("Newsletter: Flinstone now boots on ...").
+ *
+ * The opt-out is the label `no-newsletter`, or the line `Newsletter: skip`. It
+ * drops a promotion that would otherwise be announced. A project whose source
+ * sets `newsletter: "marked"` announces only marked pull requests: no automatic
+ * promotions and no automatic A.0.0 emails.
  *
  * Each event carries a stable id. The newsletter Worker names each broadcast
  * after the ids it announces and checks those names before sending, so a sync
@@ -24,6 +38,15 @@ import { parseSemver } from "./version.mjs";
 /** Default branch a project promotes from. Overridable per project. */
 export const DEFAULT_PROMOTION_BRANCH = "develop";
 
+/** Label that marks a merged pull request as worth an email. */
+export const NEWSLETTER_LABEL = "newsletter";
+/** Label that keeps a merged pull request out of the newsletter. */
+export const NO_NEWSLETTER_LABEL = "no-newsletter";
+/** "Newsletter: <sentence>" on a line of its own in a pull request description. */
+const MARKER_LINE = /^[ \t>*-]*newsletter:[ \t]*(.+)$/im;
+/** Marker values that opt out instead of marking. */
+const OPT_OUT_VALUES = new Set(["skip", "no", "none", "false", "off"]);
+
 /** Event ids the Worker accepts: letters, digits and a few separators. */
 export const EVENT_ID = /^[A-Za-z0-9:._#/-]{1,200}$/;
 
@@ -36,11 +59,13 @@ export const ALLOWED_LINK_PREFIXES = Object.freeze([
 /**
  * @typedef {object} NewsletterEvent
  * @property {string} id       Stable identity, e.g. "promotion:BPForbes/X#371".
- * @property {"promotion"|"major"} kind
+ * @property {"promotion"|"major"|"marked"} kind
  * @property {string} project  Portfolio project id.
  * @property {string} title    One line, plain text.
  * @property {string} href     Link to the change.
  * @property {string} date     ISO date (YYYY-MM-DD).
+ * @property {string} [version]  The project's synced version, when known.
+ * @property {string} [summary]  The sentence from a `Newsletter:` line, plain text.
  */
 
 /** "Promote develop ..." at the start of a title, for branch `from`. @param {string} from */
@@ -56,7 +81,27 @@ function oneLine(value, max) {
 }
 
 /**
- * Merged promotion pull requests since `sinceIso`.
+ * How a merged pull request is marked for the newsletter.
+ *
+ * @param {any} pull  GitHub REST pull object.
+ * @returns {{ marked: boolean, optOut: boolean, summary: string }}
+ */
+export function newsletterMark(pull) {
+  const labels = Array.isArray(pull?.labels)
+    ? pull.labels.map((label) => String(label?.name ?? label ?? "").trim().toLowerCase())
+    : [];
+  const line = typeof pull?.body === "string" ? MARKER_LINE.exec(pull.body) : null;
+  const value = line ? oneLine(line[1], 280) : "";
+  const lineOptOut = OPT_OUT_VALUES.has(value.toLowerCase().replace(/[.!]$/, ""));
+  const optOut = labels.includes(NO_NEWSLETTER_LABEL) || lineOptOut;
+  const marked = !optOut && (labels.includes(NEWSLETTER_LABEL) || Boolean(value));
+  return { marked, optOut, summary: marked && !lineOptOut ? value : "" };
+}
+
+/**
+ * Pull requests merged into the default branch since `sinceIso` that the
+ * newsletter announces: promotions (unless opted out or the project is
+ * "marked" only) and any pull request marked as newsletter-worthy.
  *
  * @param {object} options
  * @param {string} options.projectId
@@ -65,31 +110,39 @@ function oneLine(value, max) {
  * @param {any[]} options.pulls                  GitHub REST pull objects (closed)
  * @param {string|undefined} options.sinceIso    exclusive lower bound on merged_at
  * @param {string} [options.promotionBranch]
+ * @param {"auto"|"marked"} [options.mode]       "marked": only marked pull requests
  * @returns {NewsletterEvent[]}
  */
 export function promotionEvents(options) {
   const { projectId, repo, defaultBranch, pulls, sinceIso } = options;
   const from = options.promotionBranch ?? DEFAULT_PROMOTION_BRANCH;
+  const markedOnly = options.mode === "marked";
   const since = sinceIso ? Date.parse(sinceIso) : Number.NaN;
   /** @type {NewsletterEvent[]} */
   const events = [];
   for (const pull of pulls) {
     if (!pull || typeof pull.merged_at !== "string" || pull.merged_at === "") continue;
     if (pull.base?.ref !== defaultBranch) continue;
-    if (pull.head?.ref !== from && !promotionTitle(from).test(String(pull.title ?? ""))) continue;
-    // Only promotions from the same repository; a fork's "develop" is not this project's.
+    // Only pull requests from the same repository; a fork's "develop" is not this project's.
     if (pull.head?.repo?.full_name && pull.head.repo.full_name.toLowerCase() !== repo.toLowerCase()) continue;
     // With no previous sync there is no window, so nothing old is announced.
     if (Number.isNaN(since) || !(Date.parse(pull.merged_at) > since)) continue;
+    const promotion = pull.head?.ref === from || promotionTitle(from).test(String(pull.title ?? ""));
+    const mark = newsletterMark(pull);
+    if (mark.optOut || !(mark.marked || (promotion && !markedOnly))) continue;
     const href = typeof pull.html_url === "string" ? pull.html_url : `https://github.com/${repo}/pull/${pull.number}`;
-    events.push({
-      id: `promotion:${repo}#${pull.number}`,
-      kind: "promotion",
+    /** @type {NewsletterEvent} */
+    const event = {
+      // Promotions keep their original id so a broadcast sent before markers existed still counts.
+      id: `${promotion ? "promotion" : "marked"}:${repo}#${pull.number}`,
+      kind: promotion ? "promotion" : "marked",
       project: projectId,
       title: oneLine(pull.title, 160) || `${from} promoted to ${defaultBranch}`,
       href,
       date: pull.merged_at.slice(0, 10),
-    });
+    };
+    if (mark.summary) event.summary = mark.summary;
+    events.push(event);
   }
   return events.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
 }
@@ -100,12 +153,15 @@ export function promotionEvents(options) {
  * @param {Record<string, any>} previousProjects
  * @param {Record<string, any>} currentProjects
  * @param {string} today  YYYY-MM-DD
+ * @param {Iterable<string>} [skip]  project ids that announce marked pull requests only
  * @returns {NewsletterEvent[]}
  */
-export function majorVersionEvents(previousProjects, currentProjects, today) {
+export function majorVersionEvents(previousProjects, currentProjects, today, skip = []) {
+  const skipped = new Set(skip);
   /** @type {NewsletterEvent[]} */
   const events = [];
   for (const [projectId, current] of Object.entries(currentProjects ?? {})) {
+    if (skipped.has(projectId)) continue;
     const next = parseSemver(current?.latestVersion);
     const before = parseSemver(previousProjects?.[projectId]?.latestVersion);
     // A project seen for the first time is not a migration.
@@ -117,12 +173,31 @@ export function majorVersionEvents(previousProjects, currentProjects, today) {
       id: `major:${projectId}:${version}`,
       kind: "major",
       project: projectId,
-      title: `${projectId} ${version} released`,
+      title: `Version ${version} released`,
+      version,
       href: repo ? `https://github.com/${repo}` : "https://bailey-forbes.com/",
       date: today,
     });
   }
   return events.sort((a, b) => a.id.localeCompare(b.id));
+}
+
+/** Versions the Worker accepts. */
+export const VERSION_TEXT = /^[0-9A-Za-z.+-]{1,40}$/;
+
+/**
+ * Add each project's synced version to events that lack one.
+ *
+ * @param {NewsletterEvent[]} events
+ * @param {Record<string, any>} currentProjects
+ * @returns {NewsletterEvent[]}
+ */
+export function withVersions(events, currentProjects) {
+  return events.map((event) => {
+    if (event.version) return event;
+    const version = currentProjects?.[event.project]?.latestVersion;
+    return typeof version === "string" && VERSION_TEXT.test(version) ? { ...event, version } : event;
+  });
 }
 
 /**

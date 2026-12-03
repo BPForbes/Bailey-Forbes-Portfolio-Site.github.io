@@ -11,7 +11,7 @@
     "NEWSLETTER_FROM": "Bailey Forbes Projects <updates@bailey-forbes.com>",
     // The id of the Resend segment that holds subscribers (README, setup step 2).
     // Empty: the Worker answers 503 and sends nothing.
-    "NEWSLETTER_SEGMENT_ID": "",
+    "NEWSLETTER_SEGMENT_ID": "be70a08f-150e-423d-9713-816d486e141e",
     // "on": single emails use the templates published to Resend (scripts/newsletter-templates.mjs),
     // so they can be edited in Resend's dashboard. Empty: the copies in templates.mjs are used.
     "NEWSLETTER_RESEND_TEMPLATES": ""

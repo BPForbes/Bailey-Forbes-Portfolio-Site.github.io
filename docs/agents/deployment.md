@@ -82,8 +82,9 @@ repository. Do not change `CNAME` on your own.
 - Confirmed opt-in: the email link opens a page, and only its button adds the contact.
   Updates are Resend broadcasts to the segment, with Resend's per-reader unsubscribe link.
 - `sync-project-metadata.yml` keeps the pre-sync snapshot and, when it commits new facts,
-  runs `scripts/newsletter-notify.mjs`. That script posts migration events (promotion pull
-  requests and new `A.0.0` versions) to the Worker with the `NEWSLETTER_SEND_TOKEN`
+  runs `scripts/newsletter-notify.mjs`. That script posts release events (promotion pull
+  requests, new `A.0.0` versions, and pull requests marked with the `newsletter` label or
+  a `Newsletter:` line, see `newsletter-worker/README.md`) to the Worker with the `NEWSLETTER_SEND_TOKEN`
   secret, passed through `env:` only. With `NEWSLETTER_SEND_URL` or the secret unset it
   lists the events and sends nothing.
 - Secrets `TURNSTILE_SECRET`, `RESEND_API_KEY` (full access, because a sending-only key

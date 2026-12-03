@@ -31,7 +31,7 @@
  * bearer token, so the Worker cannot be used to mail strangers.
  */
 
-import { TEMPLATES, render, requiredKeys } from './templates.mjs';
+import { TEMPLATES, projectInfo, projectSection, render, requiredKeys } from './templates.mjs';
 
 const origins = new Set(['https://bailey-forbes.com', 'https://www.bailey-forbes.com']);
 const hostnames = new Set(['bailey-forbes.com', 'www.bailey-forbes.com']);
@@ -45,6 +45,9 @@ const CONFIRM_TTL_SECONDS = 48 * 3600;
 /** Sign-ups for one address within this window send one confirmation email (Resend idempotency). */
 const RESEND_COOLDOWN_SECONDS = 10 * 60;
 const MAX_EVENTS = 20;
+/** Kinds the sync sends (scripts/lib/newsletter.mjs); anything else shows no label. */
+const EVENT_KINDS = new Set(['promotion', 'major', 'marked']);
+const versionText = /^[0-9A-Za-z.+-]{1,40}$/;
 /** Broadcast names start with this, then one short hash per announced event. */
 export const BROADCAST_PREFIX = 'Project update';
 /** Pages of 100 broadcasts read before sending; the newest come first. */
@@ -302,7 +305,7 @@ async function confirm(request, env, url) {
   try {
     if (await addSubscriber(env, payload.e)) {
       await sendWelcome(env, payload.e);
-      return page(200, 'You are subscribed', 'You will get an email when a project ships a major release. Every email has an unsubscribe link.');
+      return page(200, 'You are subscribed', 'You will get an email when a project ships a release. Every email has an unsubscribe link.');
     }
   } catch {
     // Fall through to the same answer as a refusal.
@@ -320,9 +323,13 @@ function validEvents(value) {
     const href = typeof raw.href === 'string' ? raw.href : '';
     const title = plain(raw.title, 200);
     const project = plain(raw.project, 60);
+    const kind = EVENT_KINDS.has(raw.kind) ? raw.kind : undefined;
+    const version = typeof raw.version === 'string' && versionText.test(raw.version) ? raw.version : undefined;
+    const summary = raw.summary === undefined ? undefined : plain(raw.summary, 300);
+    if (raw.version !== undefined && !version) return undefined;
     if (!eventId.test(id) || seen.has(id) || !title || !linkPrefixes.some((prefix) => href.startsWith(prefix)) || /\s/.test(href) || href.length > 500) return undefined;
     seen.add(id);
-    events.push({ id, href, title, project });
+    events.push({ id, href, title, project, ...(kind ? { kind } : {}), ...(version ? { version } : {}), ...(summary ? { summary } : {}) });
   }
   return events;
 }
@@ -353,12 +360,27 @@ async function ourBroadcasts(env) {
   return found;
 }
 
-function updateBody(events) {
-  const subject = events.length === 1 ? `Bailey Forbes project update: ${events[0].title}` : `Bailey Forbes project updates: ${events.length} releases`;
-  const label = (event) => `${event.project ? `${event.project}: ` : ''}${event.title}`;
-  const itemsText = events.flatMap((event) => [`- ${label(event)}`, `  ${event.href}`, '']).join('\n');
-  const itemsHtml = events.map((event) => `<li style="margin-bottom:6px"><a style="color:#0969da" href="${escapeHtml(event.href)}">${escapeHtml(label(event))}</a></li>`).join('');
-  return render(TEMPLATES.update, { SUBJECT: plain(subject, 200), ITEMS_HTML: itemsHtml, ITEMS_TEXT: itemsText }, { rawHtml: ['ITEMS_HTML'] });
+/**
+ * The update email for these events: one section per project, in the order the
+ * projects first appear. The subject names the project and its change when there
+ * is one project, and the projects when there are several.
+ */
+export function updateBody(events) {
+  const groups = new Map();
+  for (const event of events) {
+    if (!groups.has(event.project)) groups.set(event.project, []);
+    groups.get(event.project).push(event);
+  }
+  const names = [...groups.keys()].map((id) => projectInfo(id).name);
+  const subject = groups.size === 1
+    ? `${names[0]}: ${events.length === 1 ? events[0].title : `${events.length} updates`}`
+    : `Project updates: ${names.join(', ')}`;
+  const sections = [...groups].map(([id, items]) => projectSection(id, items));
+  return render(TEMPLATES.update, {
+    SUBJECT: plain(subject, 200),
+    ITEMS_HTML: sections.map((section) => section.html).join(''),
+    ITEMS_TEXT: sections.map((section) => section.text).join('\n'),
+  }, { rawHtml: ['ITEMS_HTML'] });
 }
 
 async function authorized(request, env) {

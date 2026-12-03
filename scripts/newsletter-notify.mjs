@@ -5,7 +5,8 @@
  *   node scripts/newsletter-notify.mjs --previous <old project-metadata.json> [--dry-run]
  *
  * Compares the snapshot from before the sync with data/project-metadata.json and
- * asks GitHub for promotion pull requests (develop -> main) merged since the old
+ * asks GitHub for promotion pull requests (develop -> main), and for pull requests
+ * marked as newsletter-worthy (scripts/lib/newsletter.mjs), merged since the old
  * snapshot was written. The events go to the newsletter Worker, which sends one
  * Resend broadcast per run to the subscriber segment and skips events an earlier
  * broadcast already announced.
@@ -26,7 +27,7 @@ import { fileURLToPath } from "node:url";
 
 import { PROJECT_SOURCES } from "./project-sources.mjs";
 import { GitHubClient } from "./lib/github.mjs";
-import { acceptableEvents, majorVersionEvents, promotionEvents } from "./lib/newsletter.mjs";
+import { acceptableEvents, majorVersionEvents, promotionEvents, withVersions } from "./lib/newsletter.mjs";
 
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const CURRENT_PATH = resolve(ROOT, "data/project-metadata.json");
@@ -63,7 +64,10 @@ async function main() {
   }
 
   const today = new Date().toISOString().slice(0, 10);
-  const events = majorVersionEvents(previous.projects, current.projects, today);
+  const markedOnly = Object.entries(PROJECT_SOURCES)
+    .filter(([, source]) => source.newsletter === "marked")
+    .map(([projectId]) => projectId);
+  const events = majorVersionEvents(previous.projects, current.projects, today, markedOnly);
 
   const client = new GitHubClient({ token: process.env.PORTFOLIO_GITHUB_TOKEN || process.env.GITHUB_TOKEN });
   for (const [projectId, source] of Object.entries(PROJECT_SOURCES)) {
@@ -79,6 +83,7 @@ async function main() {
           pulls,
           sinceIso: previous.generatedAt,
           ...(source.promotionBranch ? { promotionBranch: source.promotionBranch } : {}),
+          ...(source.newsletter === "marked" ? { mode: "marked" } : {}),
         }),
       );
     } catch {
@@ -86,7 +91,7 @@ async function main() {
     }
   }
 
-  const accepted = acceptableEvents(events);
+  const accepted = acceptableEvents(withVersions(events, current.projects));
   if (accepted.length === 0) {
     process.stdout.write("No migrations since the last sync.\n");
     return;
