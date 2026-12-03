@@ -28,8 +28,8 @@ Emails people who opted in when one of the portfolio's projects has a migration:
 
 1. Verify the sending domain in Resend if it is not already, and use a sending-only key.
    `NEWSLETTER_FROM` in `wrangler.jsonc` must be on that domain.
-2. `npx wrangler d1 create portfolio-newsletter`, then paste its id into
-   `wrangler.jsonc` in place of `REPLACE_WITH_D1_DATABASE_ID`.
+2. Done: the D1 database `portfolio-newsletter` exists and its id is in `wrangler.jsonc`.
+   To recreate it, run `npx wrangler d1 create portfolio-newsletter` and replace the id.
 3. Apply the schema:
    `npx wrangler d1 execute portfolio-newsletter --remote --file newsletter-worker/schema.sql --config newsletter-worker/wrangler.jsonc`.
 4. In the Turnstile widget for bailey-forbes.com, nothing changes: the form uses the same
