@@ -1106,6 +1106,26 @@ code {
   margin-top: var(--space-5);
 }
 
+/* Released / in-development switch (src/buildSwitch.ts). One button whose
+   label names the other view, so it stays in the same place as it alternates. */
+.build-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.build-switch[hidden] {
+  display: none;
+}
+
+.build-switch-status {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
 /* One portrait on the page, sized so it supports the name rather than
    replacing the evidence of work (R05, R14). */
 .portrait-frame {
@@ -2298,11 +2318,7 @@ code {
   border-color: var(--action);
 }
 
-/* Main and In development views of one project's timeline. */
-.tl-branch-switch {
-  margin-bottom: var(--space-3);
-}
-
+/* The note above the in-development timeline. */
 .tl-branch-note {
   margin: 0 0 var(--space-3);
   color: var(--text-muted);

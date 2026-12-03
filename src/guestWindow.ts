@@ -30,6 +30,9 @@ function isExpanded(shell: HTMLElement): boolean {
   return document.fullscreenElement === shell || shell.classList.contains("is-overlay");
 }
 
+/** Dispatched on a `[data-guest-window]` mount, with `detail.id`, to load another guest. */
+export const GUEST_SELECT_EVENT = "guest:select";
+
 export function mountGuestWindows(): void {
   document.querySelectorAll<HTMLElement>("[data-guest-window]").forEach((mount) => {
     createGuestWindow(mount);
@@ -55,7 +58,6 @@ function createGuestWindow(mount: HTMLElement): void {
       <p class="guest-status" data-guest-status data-tone="wait" role="status">Connecting…</p>
       <div class="guest-title-actions">
         <button type="button" class="guest-btn" data-guest-retry hidden>${icon("rotate-right")}Reload the lab</button>
-        <button type="button" class="guest-btn" data-guest-develop aria-pressed="false" hidden>In development</button>
         <button type="button" class="guest-btn" data-guest-fullscreen>${icon("expand")}Fullscreen</button>
         <button type="button" class="guest-btn" data-guest-restore hidden>${icon("compress")}Exit fullscreen</button>
         <button type="button" class="guest-btn" data-guest-min>${icon("compress")}Minimize</button>
@@ -123,7 +125,6 @@ function createGuestWindow(mount: HTMLElement): void {
   const bootEl = mustQuery(shell, "[data-guest-boot]");
   const bootTextEl = mustQuery(shell, "[data-guest-boot-text]");
   const retryBtn = mustQuery(shell, "[data-guest-retry]", HTMLButtonElement);
-  const developBtn = mustQuery(shell, "[data-guest-develop]", HTMLButtonElement);
   const fullscreenBtn = mustQuery(shell, "[data-guest-fullscreen]", HTMLButtonElement);
   const restoreBtn = mustQuery(shell, "[data-guest-restore]", HTMLButtonElement);
   const minBtn = mustQuery(shell, "[data-guest-min]", HTMLButtonElement);
@@ -359,11 +360,6 @@ function createGuestWindow(mount: HTMLElement): void {
       button.setAttribute("aria-pressed", String(dockId === id));
     }
 
-    // The In development switch belongs to the Flinstone build pair: main
-    // (flinstone, flinstone-security) and develop (flinstone-develop).
-    developBtn.hidden = id !== "flinstone" && id !== "flinstone-develop";
-    developBtn.setAttribute("aria-pressed", String(id === "flinstone-develop"));
-
     if (alreadyShowing && isLiveGuest(guest) && !iframe.hidden) {
       refreshStatus();
       return;
@@ -478,8 +474,14 @@ function createGuestWindow(mount: HTMLElement): void {
     showStage();
     minBtn.focus();
   });
-  developBtn.addEventListener("click", () => {
-    setGuest(currentId === "flinstone-develop" ? "flinstone" : "flinstone-develop");
+  // A control outside the window (the Flinstone page's build switch) asks for
+  // another guest by dispatching GUEST_SELECT_EVENT on the mount. The guest is
+  // always reloaded, so the lab matches the build the page now describes.
+  mount.addEventListener(GUEST_SELECT_EVENT, (event) => {
+    const id: unknown = event instanceof CustomEvent ? (event.detail as { id?: unknown } | null)?.id : undefined;
+    if (typeof id === "string" && isGuestId(id)) {
+      setGuest(id, true);
+    }
   });
   retryBtn.addEventListener("click", retry);
   errorRetryEl.addEventListener("click", retry);

@@ -15,6 +15,7 @@ import { mountDisplayControl } from "./display.js";
 import { createSheet } from "./sheet.js";
 import { mountStory } from "./story.js";
 import { mountTopicFilters } from "./topics.js";
+import { mountBuildSwitches } from "./buildSwitch.js";
 import { mountGuestWindows } from "./guestWindow.js";
 import { renderLanguageChart } from "./languageChart.js";
 import { mountNamedReleases } from "./releases.js";
@@ -223,33 +224,12 @@ ${list}`,
     ]
   };
 }
-function mountTimelineBranches(group) {
-  const buttons = Array.from(group.querySelectorAll("button[data-branch]"));
-  const scope = group.closest("[data-timeline-branches-scope]") ?? group.parentElement;
-  if (scope === null || buttons.length === 0) {
-    return;
-  }
-  const panels = Array.from(scope.querySelectorAll("[data-timeline-panel]"));
-  const select = (branch) => {
-    for (const button of buttons) {
-      button.setAttribute("aria-pressed", String(button.dataset.branch === branch));
-    }
-    for (const panel of panels) {
-      panel.hidden = panel.dataset.timelinePanel !== branch;
-    }
-  };
-  for (const button of buttons) {
-    button.addEventListener("click", () => select(button.dataset.branch ?? "main"));
-  }
-  group.hidden = false;
-  select(buttons.find((button) => button.getAttribute("aria-pressed") === "true")?.dataset.branch ?? "main");
-}
 document.querySelectorAll("[data-timeline]").forEach(renderTimeline);
-document.querySelectorAll("[data-timeline-branches]").forEach(mountTimelineBranches);
 mountNamedReleases((mount) => {
   const key = mount.getAttribute("data-named-releases") ?? "";
   return isProjectId(key) ? namedReleasesFor(key) : [];
 });
+mountBuildSwitches();
 mountGuestWindows();
 mountDecks();
 mountProjectMotifs();

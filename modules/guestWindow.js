@@ -10,6 +10,7 @@ const ATTACH_TIMEOUT_MS = 12e3;
 function isExpanded(shell) {
   return document.fullscreenElement === shell || shell.classList.contains("is-overlay");
 }
+const GUEST_SELECT_EVENT = "guest:select";
 function mountGuestWindows() {
   document.querySelectorAll("[data-guest-window]").forEach((mount) => {
     createGuestWindow(mount);
@@ -33,7 +34,6 @@ function createGuestWindow(mount) {
       <p class="guest-status" data-guest-status data-tone="wait" role="status">Connecting\u2026</p>
       <div class="guest-title-actions">
         <button type="button" class="guest-btn" data-guest-retry hidden>${icon("rotate-right")}Reload the lab</button>
-        <button type="button" class="guest-btn" data-guest-develop aria-pressed="false" hidden>In development</button>
         <button type="button" class="guest-btn" data-guest-fullscreen>${icon("expand")}Fullscreen</button>
         <button type="button" class="guest-btn" data-guest-restore hidden>${icon("compress")}Exit fullscreen</button>
         <button type="button" class="guest-btn" data-guest-min>${icon("compress")}Minimize</button>
@@ -99,7 +99,6 @@ function createGuestWindow(mount) {
   const bootEl = mustQuery(shell, "[data-guest-boot]");
   const bootTextEl = mustQuery(shell, "[data-guest-boot-text]");
   const retryBtn = mustQuery(shell, "[data-guest-retry]", HTMLButtonElement);
-  const developBtn = mustQuery(shell, "[data-guest-develop]", HTMLButtonElement);
   const fullscreenBtn = mustQuery(shell, "[data-guest-fullscreen]", HTMLButtonElement);
   const restoreBtn = mustQuery(shell, "[data-guest-restore]", HTMLButtonElement);
   const minBtn = mustQuery(shell, "[data-guest-min]", HTMLButtonElement);
@@ -289,8 +288,6 @@ function createGuestWindow(mount) {
     for (const [dockId, button] of dockButtons) {
       button.setAttribute("aria-pressed", String(dockId === id));
     }
-    developBtn.hidden = id !== "flinstone" && id !== "flinstone-develop";
-    developBtn.setAttribute("aria-pressed", String(id === "flinstone-develop"));
     if (alreadyShowing && isLiveGuest(guest) && !iframe.hidden) {
       refreshStatus();
       return;
@@ -384,8 +381,11 @@ function createGuestWindow(mount) {
     showStage();
     minBtn.focus();
   });
-  developBtn.addEventListener("click", () => {
-    setGuest(currentId === "flinstone-develop" ? "flinstone" : "flinstone-develop");
+  mount.addEventListener(GUEST_SELECT_EVENT, (event) => {
+    const id = event instanceof CustomEvent ? event.detail?.id : void 0;
+    if (typeof id === "string" && isGuestId(id)) {
+      setGuest(id, true);
+    }
   });
   retryBtn.addEventListener("click", retry);
   errorRetryEl.addEventListener("click", retry);
@@ -400,5 +400,6 @@ function mustQuery(root, selector, ctor) {
   return node;
 }
 export {
+  GUEST_SELECT_EVENT,
   mountGuestWindows
 };

@@ -252,3 +252,18 @@ test("a project with no development line has none", () => {
   assert.equal(developmentFor("qpu"), undefined);
   assert.equal(developmentFor("__proto__"), undefined);
 });
+
+test("the build switch keeps its view in the address and names the other view", async () => {
+  const { buildFromSearch, searchForBuild, switchLabel } = await import("../modules/buildSwitch.js");
+  assert.equal(buildFromSearch(""), "released");
+  assert.equal(buildFromSearch("?build=develop"), "develop");
+  assert.equal(buildFromSearch("?build=nonsense"), "released");
+  assert.equal(searchForBuild("", "develop"), "?build=develop");
+  assert.equal(searchForBuild("?build=develop", "released"), "");
+  // Other parameters survive a switch either way.
+  assert.equal(searchForBuild("?topic=kernel", "develop"), "?topic=kernel&build=develop");
+  assert.equal(searchForBuild("?topic=kernel&build=develop", "released"), "?topic=kernel");
+  // The label says what a press does, so it always names the other view.
+  assert.equal(switchLabel("released"), "Switch to in development");
+  assert.equal(switchLabel("develop"), "Switch to released");
+});

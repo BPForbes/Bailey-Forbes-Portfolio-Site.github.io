@@ -15,6 +15,7 @@ import { mountDisplayControl } from "./display.js";
 import { createSheet } from "./sheet.js";
 import { mountStory } from "./story.js";
 import { mountTopicFilters } from "./topics.js";
+import { mountBuildSwitches } from "./buildSwitch.js";
 import { mountGuestWindows } from "./guestWindow.js";
 import { renderLanguageChart } from "./languageChart.js";
 import { mountNamedReleases } from "./releases.js";
@@ -300,43 +301,14 @@ function developmentCard(line: DevelopmentLine, project: ProjectId): TimelineCar
   };
 }
 
-/**
- * Main and In development views of one project's timeline.
- *
- * The markup holds both mounts and a hidden switch; this shows the switch and
- * the selected mount. Without scripting the timelines do not render at all,
- * so nothing is lost by leaving the switch hidden there.
- */
-function mountTimelineBranches(group: HTMLElement): void {
-  const buttons = Array.from(group.querySelectorAll<HTMLButtonElement>("button[data-branch]"));
-  const scope = group.closest<HTMLElement>("[data-timeline-branches-scope]") ?? group.parentElement;
-  if (scope === null || buttons.length === 0) {
-    return;
-  }
-  const panels = Array.from(scope.querySelectorAll<HTMLElement>("[data-timeline-panel]"));
-  const select = (branch: string): void => {
-    for (const button of buttons) {
-      button.setAttribute("aria-pressed", String(button.dataset.branch === branch));
-    }
-    for (const panel of panels) {
-      panel.hidden = panel.dataset.timelinePanel !== branch;
-    }
-  };
-  for (const button of buttons) {
-    button.addEventListener("click", () => select(button.dataset.branch ?? "main"));
-  }
-  group.hidden = false;
-  select(buttons.find((button) => button.getAttribute("aria-pressed") === "true")?.dataset.branch ?? "main");
-}
-
 document.querySelectorAll<HTMLElement>("[data-timeline]").forEach(renderTimeline);
-document.querySelectorAll<HTMLElement>("[data-timeline-branches]").forEach(mountTimelineBranches);
 
 mountNamedReleases((mount): readonly NamedRelease[] => {
   const key = mount.getAttribute("data-named-releases") ?? "";
   return isProjectId(key) ? namedReleasesFor(key) : [];
 });
 
+mountBuildSwitches();
 mountGuestWindows();
 mountDecks();
 mountProjectMotifs();
