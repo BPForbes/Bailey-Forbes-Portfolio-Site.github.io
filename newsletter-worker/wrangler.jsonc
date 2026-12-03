@@ -10,9 +10,9 @@
   "vars": {
     "NEWSLETTER_FROM": "Bailey Forbes Projects <updates@bailey-forbes.com>"
   },
-  // Created by hand with `wrangler d1 create portfolio-newsletter`; paste its id here.
+  // Created with `wrangler d1 create portfolio-newsletter`.
   "d1_databases": [
-    { "binding": "DB", "database_name": "portfolio-newsletter", "database_id": "REPLACE_WITH_D1_DATABASE_ID" }
+    { "binding": "DB", "database_name": "portfolio-newsletter", "database_id": "370491c6-5e1f-4d7e-84f5-95bb3d43dba1" }
   ],
   // Five sign-up attempts per address per minute, counted at Cloudflare's edge.
   "ratelimits": [
