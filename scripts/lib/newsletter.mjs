@@ -12,10 +12,11 @@
  *   major      a project's synced latestVersion moved to a new major version
  *              that is exactly A.0.0 (Flinstone 5.2.2 -> 6.0.0, say).
  *
- * Each event carries a stable id. The newsletter Worker records the ids it has
- * sent, so a sync that runs twice over the same window cannot email twice.
+ * Each event carries a stable id. The newsletter Worker names each broadcast
+ * after the ids it announces and checks those names before sending, so a sync
+ * that runs twice over the same window cannot email twice.
  *
- * Pure functions only; the network lives in scripts/newsletter-events.mjs.
+ * Pure functions only; the network lives in scripts/newsletter-notify.mjs.
  */
 
 import { parseSemver } from "./version.mjs";

@@ -1,19 +1,23 @@
 /**
- * portfolio-newsletter: confirmed opt-in newsletter for bailey-forbes.com.
+ * portfolio-newsletter: confirmed opt-in project updates for bailey-forbes.com,
+ * with Resend holding the subscriber list.
  *
  *   POST /api/newsletter/subscribe    site form: email + Turnstile token
  *   GET  /newsletter/confirm?t=...    page with a button that confirms
  *   POST /newsletter/confirm          confirms (the button)
- *   GET  /newsletter/unsubscribe?t=   page with a button that unsubscribes
- *   POST /newsletter/unsubscribe      unsubscribes (the button, or RFC 8058 one-click)
  *   POST /api/newsletter/send         the metadata sync's migration events (bearer token)
  *
- * Links in email open a page and need a press, because mail scanners follow
- * links: a plain GET never changes a subscription.
+ * Subscribers are Resend contacts in one segment (NEWSLETTER_SEGMENT_ID). An
+ * address is added only when its owner presses the button on the confirmation
+ * page, so an unconfirmed address is stored nowhere. The confirmation link
+ * carries an HMAC-signed token (NEWSLETTER_CONFIRM_KEY); a plain GET never
+ * changes anything, because mail scanners follow links.
  *
- * Subscribers live in D1 (binding DB), never in the repository. Confirmation and
- * unsubscribe links carry an HMAC-signed token (NEWSLETTER_SIGNING_KEY), so no
- * token is stored. Unsubscribing deletes the row.
+ * Updates go out as Resend broadcasts to that segment. Resend replaces
+ * {{{RESEND_UNSUBSCRIBE_URL}}} with each reader's own link and keeps the
+ * unsubscribe state, so this Worker has no unsubscribe route. Each broadcast is
+ * named after the events it announces, and the send route reads the existing
+ * broadcasts first, so no event is announced twice.
  */
 
 const origins = new Set(['https://bailey-forbes.com', 'https://www.bailey-forbes.com']);
@@ -22,11 +26,16 @@ const linkPrefixes = ['https://github.com/BPForbes/', 'https://bailey-forbes.com
 const eventId = /^[A-Za-z0-9:._#/-]{1,200}$/;
 const tokenShape = /^[A-Za-z0-9_-]{10,1024}\.[A-Za-z0-9_-]{20,128}$/;
 const emailShape = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const segmentShape = /^[A-Za-z0-9-]{1,100}$/;
+const RESEND = 'https://api.resend.com';
 const CONFIRM_TTL_SECONDS = 48 * 3600;
-const PENDING_TTL_DAYS = 7;
-const RESEND_COOLDOWN_MS = 10 * 60 * 1000;
-const BATCH_SIZE = 100;
+/** Sign-ups for one address within this window send one confirmation email (Resend idempotency). */
+const RESEND_COOLDOWN_SECONDS = 10 * 60;
 const MAX_EVENTS = 20;
+/** Broadcast names start with this, then one short hash per announced event. */
+export const BROADCAST_PREFIX = 'Project update';
+/** Pages of 100 broadcasts read before sending; the newest come first. */
+const MAX_BROADCAST_PAGES = 5;
 
 const encoder = new TextEncoder();
 
@@ -42,10 +51,10 @@ function fromB64url(text) {
 }
 
 async function hmacKey(env) {
-  return crypto.subtle.importKey('raw', encoder.encode(env.NEWSLETTER_SIGNING_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+  return crypto.subtle.importKey('raw', encoder.encode(env.NEWSLETTER_CONFIRM_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
 }
 
-/** Sign {p, e, x}: purpose, email, expiry (unix seconds, 0 = none). */
+/** Sign {p, e, x}: purpose, email, expiry (unix seconds). */
 export async function signToken(env, payload) {
   const body = b64url(encoder.encode(JSON.stringify(payload)));
   const signature = new Uint8Array(await crypto.subtle.sign('HMAC', await hmacKey(env), encoder.encode(body)));
@@ -61,7 +70,7 @@ export async function verifyToken(env, token, purpose, nowSeconds = Math.floor(D
     if (!valid) return undefined;
     const payload = JSON.parse(new TextDecoder().decode(fromB64url(body)));
     if (payload?.p !== purpose || typeof payload.e !== 'string' || !emailShape.test(payload.e)) return undefined;
-    if (typeof payload.x !== 'number' || (payload.x !== 0 && payload.x < nowSeconds)) return undefined;
+    if (typeof payload.x !== 'number' || payload.x < nowSeconds) return undefined;
     return payload;
   } catch {
     return undefined;
@@ -117,21 +126,21 @@ function page(status, title, body, form) {
   });
 }
 
-async function sendOne(env, email) {
-  const response = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(email),
+async function resend(env, method, path, body, extraHeaders = {}) {
+  return fetch(`${RESEND}${path}`, {
+    method,
+    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json', ...extraHeaders },
+    body: body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.timeout(15000),
   });
-  if (!response.ok) return false;
-  const receipt = await response.json();
-  return Boolean(receipt?.id);
 }
 
-async function unsubscribeUrl(env, base, email) {
-  return `${base}/newsletter/unsubscribe?t=${await signToken(env, { p: 'u', e: email, x: 0 })}`;
+async function hex(text, bytes) {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(text)));
+  return Array.from(digest.slice(0, bytes), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
+
+const configured = (env, ...names) => names.every((name) => Boolean(env[name])) && segmentShape.test(env.NEWSLETTER_SEGMENT_ID ?? '');
 
 async function subscribe(request, env, base) {
   const origin = request.headers.get('Origin');
@@ -146,7 +155,7 @@ async function subscribe(request, env, base) {
   }
   if (request.method !== 'POST') return reply(405, 'Use POST.');
   if (request.headers.get('Content-Type')?.split(';')[0]?.trim() !== 'application/json') return reply(415, 'Send JSON.');
-  if (!env.DB || !env.NEWSLETTER_RATE_LIMITER || !env.TURNSTILE_SECRET || !env.RESEND_API_KEY || !env.NEWSLETTER_FROM || !env.NEWSLETTER_SIGNING_KEY) {
+  if (!env.NEWSLETTER_RATE_LIMITER || !configured(env, 'TURNSTILE_SECRET', 'RESEND_API_KEY', 'NEWSLETTER_FROM', 'NEWSLETTER_CONFIRM_KEY')) {
     return reply(503, 'The newsletter is not available yet.');
   }
   const client = request.headers.get('CF-Connecting-IP') ?? 'unknown';
@@ -176,19 +185,13 @@ async function subscribe(request, env, base) {
       return reply(400, 'Verification expired or failed. Please try again.');
     }
 
-    const now = new Date();
-    const cutoff = new Date(now.getTime() - PENDING_TTL_DAYS * 86400000).toISOString();
-    await env.DB.prepare("DELETE FROM subscribers WHERE status = 'pending' AND created_at < ?").bind(cutoff).run();
-
-    // The same answer whatever the address's state, so the form cannot be used
-    // to learn who is subscribed.
-    const accepted = reply(200, 'Check your inbox for a link to confirm your subscription.');
-    const existing = await env.DB.prepare('SELECT status, confirmation_sent_at FROM subscribers WHERE email = ?').bind(email).first();
-    if (existing?.status === 'confirmed') return accepted;
-    if (existing && now.getTime() - Date.parse(existing.confirmation_sent_at) < RESEND_COOLDOWN_MS) return accepted;
-
-    const confirmToken = await signToken(env, { p: 'c', e: email, x: Math.floor(now.getTime() / 1000) + CONFIRM_TTL_SECONDS });
-    const sent = await sendOne(env, {
+    // Every sign-up gets a confirmation email and the same answer, so the form
+    // cannot be used to learn who is subscribed. Within one cooldown window the
+    // email is identical and carries the same idempotency key, so Resend sends
+    // it once however often the form is submitted.
+    const slot = Math.floor(Date.now() / 1000 / RESEND_COOLDOWN_SECONDS) * RESEND_COOLDOWN_SECONDS;
+    const confirmToken = await signToken(env, { p: 'c', e: email, x: slot + RESEND_COOLDOWN_SECONDS + CONFIRM_TTL_SECONDS });
+    const response = await resend(env, 'POST', '/emails', {
       from: env.NEWSLETTER_FROM,
       to: [email],
       subject: 'Confirm your subscription to Bailey Forbes project updates',
@@ -197,16 +200,12 @@ async function subscribe(request, env, base) {
         '',
         `Confirm within 48 hours: ${base}/newsletter/confirm?t=${confirmToken}`,
         '',
-        'If this was not you, ignore this email. Nothing is sent unless the address is confirmed.',
+        'If this was not you, ignore this email. Your address is not stored, and nothing is sent unless it is confirmed.',
       ].join('\n'),
-    });
-    if (!sent) return reply(502, 'Could not send the confirmation email. Please try again later.');
-    const stamp = now.toISOString();
-    await env.DB.prepare(
-      "INSERT INTO subscribers (email, status, created_at, confirmation_sent_at) VALUES (?, 'pending', ?, ?) " +
-      "ON CONFLICT(email) DO UPDATE SET confirmation_sent_at = excluded.confirmation_sent_at WHERE subscribers.status = 'pending'",
-    ).bind(email, stamp, stamp).run();
-    return accepted;
+    }, { 'Idempotency-Key': `newsletter-confirm/${await hex(email, 16)}/${slot}` });
+    // 409: the same key is in flight or was used, so the email is already on its way.
+    if (!response.ok && response.status !== 409) return reply(502, 'Could not send the confirmation email. Please try again later.');
+    return reply(200, 'Check your inbox for a link to confirm your subscription.');
   } catch {
     return reply(503, 'Sign-up is unavailable right now. Please try again later.');
   }
@@ -222,8 +221,28 @@ async function tokenFrom(request, url) {
   return new URLSearchParams(text).get('t') ?? fromQuery;
 }
 
+/**
+ * Make the address a subscribed contact in the segment. A new address is
+ * created there; an existing contact (one who unsubscribed before, say) is
+ * resubscribed and added, because its owner has just confirmed again.
+ */
+async function addSubscriber(env, email) {
+  const path = `/contacts/${encodeURIComponent(email)}`;
+  const existing = await resend(env, 'GET', path);
+  if (existing.status === 404) {
+    const created = await resend(env, 'POST', '/contacts', { email, unsubscribed: false, segments: [{ id: env.NEWSLETTER_SEGMENT_ID }] });
+    return created.ok;
+  }
+  if (!existing.ok) return false;
+  const updated = await resend(env, 'PATCH', path, { unsubscribed: false });
+  if (!updated.ok) return false;
+  const added = await resend(env, 'POST', `${path}/segments/${encodeURIComponent(env.NEWSLETTER_SEGMENT_ID)}`);
+  // 409 and 422 cover a contact that is already in the segment.
+  return added.ok || added.status === 409 || added.status === 422;
+}
+
 async function confirm(request, env, url) {
-  if (!env.DB || !env.NEWSLETTER_SIGNING_KEY) return page(503, 'Not available', 'The newsletter is not available yet.');
+  if (!configured(env, 'RESEND_API_KEY', 'NEWSLETTER_CONFIRM_KEY')) return page(503, 'Not available', 'The newsletter is not available yet.');
   if (request.method !== 'GET' && request.method !== 'POST') return page(405, 'Not allowed', 'Use the link in your email.');
   const token = await tokenFrom(request, url);
   const payload = await verifyToken(env, token, 'c');
@@ -231,25 +250,14 @@ async function confirm(request, env, url) {
   if (request.method === 'GET') {
     return page(200, 'Confirm your subscription', 'Press the button to start getting project updates from bailey-forbes.com.', { token, label: 'Confirm subscription' });
   }
-  const result = await env.DB.prepare("UPDATE subscribers SET status = 'confirmed', confirmed_at = ? WHERE email = ? AND status = 'pending'")
-    .bind(new Date().toISOString(), payload.e).run();
-  if (result?.meta?.changes === 1) return page(200, 'You are subscribed', 'You will get an email when a project ships a major release. Every email has an unsubscribe link.');
-  const row = await env.DB.prepare('SELECT status FROM subscribers WHERE email = ?').bind(payload.e).first();
-  if (row?.status === 'confirmed') return page(200, 'Already subscribed', 'This address is already confirmed.');
-  return page(400, 'Link expired', 'This sign-up has expired. Please sign up again on bailey-forbes.com.');
-}
-
-async function unsubscribe(request, env, url) {
-  if (!env.DB || !env.NEWSLETTER_SIGNING_KEY) return page(503, 'Not available', 'The newsletter is not available yet.');
-  if (request.method !== 'GET' && request.method !== 'POST') return page(405, 'Not allowed', 'Use the link in your email.');
-  const token = await tokenFrom(request, url);
-  const payload = await verifyToken(env, token, 'u');
-  if (!payload) return page(400, 'Invalid link', 'This unsubscribe link is not valid. Reply to any newsletter email and Bailey will remove you by hand.');
-  if (request.method === 'GET') {
-    return page(200, 'Unsubscribe', 'Press the button to stop getting project updates from bailey-forbes.com.', { token, label: 'Unsubscribe' });
+  try {
+    if (await addSubscriber(env, payload.e)) {
+      return page(200, 'You are subscribed', 'You will get an email when a project ships a major release. Every email has an unsubscribe link.');
+    }
+  } catch {
+    // Fall through to the same answer as a refusal.
   }
-  await env.DB.prepare('DELETE FROM subscribers WHERE email = ?').bind(payload.e).run();
-  return page(200, 'You are unsubscribed', 'Your address has been deleted. You will not get any more project updates.');
+  return page(502, 'Try again later', 'Your subscription could not be saved just now. Please press the link in your email again later.');
 }
 
 function validEvents(value) {
@@ -269,11 +277,52 @@ function validEvents(value) {
   return events;
 }
 
-async function send(request, env, base) {
+/** The broadcast name for these events: the prefix, then each event's short hash. */
+export async function broadcastName(events) {
+  const keys = await Promise.all(events.map((event) => hex(event.id, 6)));
+  return `${BROADCAST_PREFIX} ${keys.join(' ')}`;
+}
+
+/** Our broadcasts as {id, status, keys}, newest first, or undefined if Resend could not be read. */
+async function ourBroadcasts(env) {
+  const found = [];
+  let after = '';
+  for (let pageIndex = 0; pageIndex < MAX_BROADCAST_PAGES; pageIndex += 1) {
+    const response = await resend(env, 'GET', `/broadcasts?limit=100${after ? `&after=${encodeURIComponent(after)}` : ''}`);
+    if (!response.ok) return undefined;
+    const list = await response.json();
+    const items = Array.isArray(list?.data) ? list.data : [];
+    for (const item of items) {
+      const name = typeof item?.name === 'string' ? item.name : '';
+      if (!name.startsWith(`${BROADCAST_PREFIX} `)) continue;
+      found.push({ id: String(item.id), status: String(item.status ?? ''), keys: name.slice(BROADCAST_PREFIX.length + 1).split(' ').filter(Boolean) });
+    }
+    if (!list?.has_more || items.length === 0) break;
+    after = String(items[items.length - 1].id);
+  }
+  return found;
+}
+
+function updateBody(events) {
+  const subject = events.length === 1 ? `Bailey Forbes project update: ${events[0].title}` : `Bailey Forbes project updates: ${events.length} releases`;
+  const label = (event) => `${event.project ? `${event.project}: ` : ''}${event.title}`;
+  const text = [
+    'New on bailey-forbes.com:',
+    '',
+    ...events.flatMap((event) => [`- ${label(event)}`, `  ${event.href}`, '']),
+    'You get this because you confirmed a subscription at bailey-forbes.com.',
+    'Unsubscribe: {{{RESEND_UNSUBSCRIBE_URL}}}',
+  ].join('\n');
+  const items = events.map((event) => `<li><a href="${escapeHtml(event.href)}">${escapeHtml(label(event))}</a></li>`).join('');
+  const html = `<p>New on bailey-forbes.com:</p><ul>${items}</ul><p>You get this because you confirmed a subscription at bailey-forbes.com. <a href="{{{RESEND_UNSUBSCRIBE_URL}}}">Unsubscribe</a></p>`;
+  return { subject: plain(subject, 200), text, html };
+}
+
+async function send(request, env) {
   const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
   const reply = (status, body) => new Response(JSON.stringify(body), { status, headers });
   if (request.method !== 'POST') return reply(405, { message: 'Use POST.' });
-  if (!env.DB || !env.RESEND_API_KEY || !env.NEWSLETTER_FROM || !env.NEWSLETTER_SIGNING_KEY || !env.NEWSLETTER_SEND_TOKEN) {
+  if (!configured(env, 'RESEND_API_KEY', 'NEWSLETTER_FROM', 'NEWSLETTER_SEND_TOKEN')) {
     return reply(503, { message: 'Newsletter not configured.' });
   }
   const presented = (request.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
@@ -286,53 +335,37 @@ async function send(request, env, base) {
   const events = validEvents(data?.events);
   if (!events) return reply(400, { message: 'Invalid events.' });
 
-  const placeholders = events.map(() => '?').join(', ');
-  const already = await env.DB.prepare(`SELECT id FROM sent_events WHERE id IN (${placeholders})`).bind(...events.map((event) => event.id)).all();
-  const done = new Set((already?.results ?? []).map((row) => row.id));
-  const fresh = events.filter((event) => !done.has(event.id));
-  if (fresh.length === 0) return reply(200, { message: 'Nothing new.', sent: [], recipients: 0 });
+  try {
+    const existing = await ourBroadcasts(env);
+    if (!existing) return reply(502, { message: 'Could not read existing broadcasts; nothing sent.' });
+    const keyed = await Promise.all(events.map(async (event) => ({ event, key: await hex(event.id, 6) })));
+    const announced = new Set(existing.filter((item) => item.status !== 'draft').flatMap((item) => item.keys));
+    const fresh = keyed.filter(({ key }) => !announced.has(key));
+    if (fresh.length === 0) return reply(200, { message: 'Nothing new.', sent: [], broadcast: null });
 
-  const rows = await env.DB.prepare("SELECT email FROM subscribers WHERE status = 'confirmed' ORDER BY email").all();
-  const recipients = (rows?.results ?? []).map((row) => row.email);
-
-  const subject = fresh.length === 1 ? `Bailey Forbes project update: ${fresh[0].title}` : `Bailey Forbes project updates: ${fresh.length} releases`;
-  const lines = fresh.flatMap((event) => [`- ${event.project ? `${event.project}: ` : ''}${event.title}`, `  ${event.href}`, '']);
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(fresh.map((event) => event.id).join('\n'))));
-  const runKey = Array.from(digest.slice(0, 16), (byte) => byte.toString(16).padStart(2, '0')).join('');
-
-  for (let start = 0; start < recipients.length; start += BATCH_SIZE) {
-    const chunk = recipients.slice(start, start + BATCH_SIZE);
-    const emails = await Promise.all(chunk.map(async (email) => {
-      const unsubscribeLink = await unsubscribeUrl(env, base, email);
-      return {
+    // A draft for exactly these events means an earlier run created it and
+    // stopped before sending; send that one instead of a second copy.
+    const freshKeys = fresh.map(({ key }) => key);
+    const draft = existing.find((item) => item.status === 'draft' && item.keys.length === freshKeys.length && item.keys.every((key) => freshKeys.includes(key)));
+    let broadcastId = draft?.id;
+    if (!broadcastId) {
+      const freshEvents = fresh.map(({ event }) => event);
+      const created = await resend(env, 'POST', '/broadcasts', {
+        segment_id: env.NEWSLETTER_SEGMENT_ID,
         from: env.NEWSLETTER_FROM,
-        to: [email],
-        subject: plain(subject, 200),
-        text: ['New on bailey-forbes.com:', '', ...lines, 'You get this because you confirmed a subscription at bailey-forbes.com.', `Unsubscribe: ${unsubscribeLink}`].join('\n'),
-        headers: { 'List-Unsubscribe': `<${unsubscribeLink}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
-      };
-    }));
-    try {
-      const response = await fetch('https://api.resend.com/emails/batch', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${env.RESEND_API_KEY}`,
-          'Content-Type': 'application/json',
-          // A retried run within 24 hours with the same subscribers sends nothing twice.
-          'Idempotency-Key': `newsletter-${runKey}-${start / BATCH_SIZE}`,
-        },
-        body: JSON.stringify(emails),
-        signal: AbortSignal.timeout(20000),
+        name: await broadcastName(freshEvents),
+        ...updateBody(freshEvents),
       });
-      if (!response.ok) return reply(502, { message: `Email service refused batch ${start / BATCH_SIZE + 1}; nothing marked sent.` });
-    } catch {
-      return reply(502, { message: `Email service unreachable at batch ${start / BATCH_SIZE + 1}; nothing marked sent.` });
+      if (!created.ok) return reply(502, { message: 'Email service refused the broadcast; nothing sent.' });
+      broadcastId = (await created.json())?.id;
+      if (typeof broadcastId !== 'string' || !broadcastId) return reply(502, { message: 'Email service gave no broadcast id; nothing sent.' });
     }
+    const sent = await resend(env, 'POST', `/broadcasts/${encodeURIComponent(broadcastId)}/send`, {});
+    if (!sent.ok) return reply(502, { message: 'Email service did not send the broadcast; the next run sends the draft.' });
+    return reply(200, { message: 'Sent.', sent: fresh.map(({ event }) => event.id), broadcast: broadcastId });
+  } catch {
+    return reply(502, { message: 'Email service unreachable; nothing sent.' });
   }
-
-  const stamp = new Date().toISOString();
-  await env.DB.batch(fresh.map((event) => env.DB.prepare('INSERT OR IGNORE INTO sent_events (id, sent_at, recipients) VALUES (?, ?, ?)').bind(event.id, stamp, recipients.length)));
-  return reply(200, { message: recipients.length ? 'Sent.' : 'No confirmed subscribers yet; events recorded.', sent: fresh.map((event) => event.id), recipients: recipients.length });
 }
 
 export default {
@@ -342,8 +375,7 @@ export default {
     switch (url.pathname) {
       case '/api/newsletter/subscribe': return subscribe(request, env, base);
       case '/newsletter/confirm': return confirm(request, env, url);
-      case '/newsletter/unsubscribe': return unsubscribe(request, env, url);
-      case '/api/newsletter/send': return send(request, env, base);
+      case '/api/newsletter/send': return send(request, env);
       default: return new Response(JSON.stringify({ message: 'Not found.' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
     }
   },

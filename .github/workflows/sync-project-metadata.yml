@@ -136,8 +136,9 @@ jobs:
       # NEWSLETTER_SEND_TOKEN are set it only lists what it found. A failure
       # here leaves the metadata commit in place and fails the run, so it shows
       # in Actions; the events of that run are not retried by the next sync,
-      # whose window starts after it. The Worker records each event it sent,
-      # so no event is emailed twice.
+      # whose window starts after it. The Worker names each Resend broadcast
+      # after the events it announces and checks those names first, so no
+      # event is emailed twice.
       - name: Notify newsletter subscribers
         if: steps.diff.outputs.changed == 'true'
         env:

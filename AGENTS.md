@@ -98,7 +98,7 @@ anything under `src/`.
 | `scripts/` | The metadata sync and the project-to-repository mapping (`project-sources.mjs`) |
 | `tools/` | The build, the icon extractor, the contrast check, the rendered audit |
 | `contact-worker/` | The contact API (separate Worker) |
-| `newsletter-worker/` | The newsletter API (separate Worker, D1 for subscribers) |
+| `newsletter-worker/` | The newsletter API (separate Worker; subscribers are a Resend segment) |
 | `.github/workflows/` | Pages deploy, typecheck, metadata sync, notify, Dependabot auto-merge |
 | `docs/agents/` | The multi-repo, deployment and KeyQuorum references |
 | `.claude/` | Claude Code hook and settings. `.claude/skills/` is gitignored and installed at session start |
