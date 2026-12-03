@@ -29,6 +29,10 @@ no route on the domain.
 - A broadcast is named `Project update` plus one short hash per event, and the send route
   reads existing broadcasts before creating one. Keep that check, or events are emailed
   twice.
+- Email copy lives in `templates.mjs` only. Keep each template's `{{{NAME}}}`
+  placeholders and its `variables` list in step (the tests check this).
+- `POST /api/newsletter/email` is bearer-only, like `/send`, so the Worker is never an
+  open relay. Its template list (`DIRECT_TEMPLATES`) never includes `confirm`.
 - The sign-up answer is the same whether or not the address is already subscribed.
 - The API enforces exact hostnames and the action `newsletter` itself. Do not relax
   either.

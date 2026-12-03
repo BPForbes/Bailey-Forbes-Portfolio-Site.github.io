@@ -6,6 +6,7 @@
  *   GET  /newsletter/confirm?t=...    page with a button that confirms
  *   POST /newsletter/confirm          confirms (the button)
  *   POST /api/newsletter/send         the metadata sync's migration events (bearer token)
+ *   POST /api/newsletter/email        one templated email to one address (bearer token)
  *
  * Subscribers are Resend contacts in one segment (NEWSLETTER_SEGMENT_ID). An
  * address is added only when its owner presses the button on the confirmation
@@ -19,7 +20,18 @@
  * unsubscribe state, so this Worker has no unsubscribe route. Each broadcast is
  * named after the events it announces, and the send route reads the existing
  * broadcasts first, so no event is announced twice.
+ *
+ * Email content lives in templates.mjs. With NEWSLETTER_RESEND_TEMPLATES set to
+ * "on", single emails are sent with the copies published to Resend (by alias),
+ * so they can be edited in Resend's dashboard; a template Resend does not have
+ * falls back to the local copy. Broadcasts always use the local copy.
+ *
+ * The public route only ever sends the confirmation template to the address
+ * typed in the form. Sending another template to an arbitrary address needs the
+ * bearer token, so the Worker cannot be used to mail strangers.
  */
+
+import { TEMPLATES, render, requiredKeys } from './templates.mjs';
 
 const origins = new Set(['https://bailey-forbes.com', 'https://www.bailey-forbes.com']);
 const hostnames = new Set(['bailey-forbes.com', 'www.bailey-forbes.com']);
@@ -141,6 +153,38 @@ async function hex(text, bytes) {
   return Array.from(digest.slice(0, bytes), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
+/** Templates the bearer-token route may send. Confirmation needs a signed link and goes only through sign-up. */
+const DIRECT_TEMPLATES = new Set(['message', 'welcome']);
+
+/**
+ * Send one template to one address. Uses the template published to Resend when
+ * NEWSLETTER_RESEND_TEMPLATES is "on", and the local copy otherwise or when
+ * Resend refuses the template (not published, renamed). Returns the Response.
+ */
+async function sendTemplate(env, name, to, variables, { idempotencyKey, subject } = {}) {
+  const template = TEMPLATES[name];
+  const headers = idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {};
+  if (env.NEWSLETTER_RESEND_TEMPLATES === 'on' && template.resend) {
+    const viaResend = await resend(env, 'POST', '/emails', {
+      from: env.NEWSLETTER_FROM,
+      to: [to],
+      ...(subject ? { subject } : {}),
+      template: { id: template.alias, variables },
+    }, headers);
+    // 409: already sent with this key. 429 and 5xx: retrying elsewhere would not help.
+    if (viaResend.ok || viaResend.status === 409 || viaResend.status === 429 || viaResend.status >= 500) return viaResend;
+    if (idempotencyKey) headers['Idempotency-Key'] = `${idempotencyKey}/local`;
+  }
+  const rendered = render(template, variables);
+  return resend(env, 'POST', '/emails', {
+    from: env.NEWSLETTER_FROM,
+    to: [to],
+    subject: subject || rendered.subject,
+    html: rendered.html,
+    text: rendered.text,
+  }, headers);
+}
+
 const configured = (env, ...names) => names.every((name) => Boolean(env[name])) && segmentShape.test(env.NEWSLETTER_SEGMENT_ID ?? '');
 
 async function subscribe(request, env, base) {
@@ -192,18 +236,9 @@ async function subscribe(request, env, base) {
     // it once however often the form is submitted.
     const slot = Math.floor(Date.now() / 1000 / RESEND_COOLDOWN_SECONDS) * RESEND_COOLDOWN_SECONDS;
     const confirmToken = await signToken(env, { p: 'c', e: email, x: slot + RESEND_COOLDOWN_SECONDS + CONFIRM_TTL_SECONDS });
-    const response = await resend(env, 'POST', '/emails', {
-      from: env.NEWSLETTER_FROM,
-      to: [email],
-      subject: 'Confirm your subscription to Bailey Forbes project updates',
-      text: [
-        'Someone, hopefully you, asked to get emails from bailey-forbes.com when one of Bailey Forbes\'s projects ships a major release.',
-        '',
-        `Confirm within 48 hours: ${base}/newsletter/confirm?t=${confirmToken}`,
-        '',
-        'If this was not you, ignore this email. Your address is not stored, and nothing is sent unless it is confirmed.',
-      ].join('\n'),
-    }, { 'Idempotency-Key': `newsletter-confirm/${await hex(email, 16)}/${slot}` });
+    const response = await sendTemplate(env, 'confirm', email, { CONFIRM_URL: `${base}/newsletter/confirm?t=${confirmToken}` }, {
+      idempotencyKey: `newsletter-confirm/${await hex(email, 16)}/${slot}`,
+    });
     // 409: the same key is in flight or was used, so the email is already on its way.
     if (!response.ok && response.status !== 409) return reply(502, 'Could not send the confirmation email. Please try again later.');
     return reply(200, 'Check your inbox for a link to confirm your subscription.');
@@ -249,16 +284,7 @@ async function addSubscriber(env, email) {
 async function sendWelcome(env, email) {
   if (!env.NEWSLETTER_FROM) return;
   try {
-    await resend(env, 'POST', '/emails', {
-      from: env.NEWSLETTER_FROM,
-      to: [email],
-      subject: 'You are subscribed to Bailey Forbes project updates',
-      text: [
-        'Thanks for confirming. You will get an email from bailey-forbes.com when one of Bailey Forbes\'s projects is promoted to its main branch or ships a new major version.',
-        '',
-        'Every update has a link to unsubscribe.',
-      ].join('\n'),
-    }, { 'Idempotency-Key': `newsletter-welcome/${await hex(email, 16)}` });
+    await sendTemplate(env, 'welcome', email, {}, { idempotencyKey: `newsletter-welcome/${await hex(email, 16)}` });
   } catch {
     // The subscription is saved; the welcome is optional.
   }
@@ -330,16 +356,60 @@ async function ourBroadcasts(env) {
 function updateBody(events) {
   const subject = events.length === 1 ? `Bailey Forbes project update: ${events[0].title}` : `Bailey Forbes project updates: ${events.length} releases`;
   const label = (event) => `${event.project ? `${event.project}: ` : ''}${event.title}`;
-  const text = [
-    'New on bailey-forbes.com:',
-    '',
-    ...events.flatMap((event) => [`- ${label(event)}`, `  ${event.href}`, '']),
-    'You get this because you confirmed a subscription at bailey-forbes.com.',
-    'Unsubscribe: {{{RESEND_UNSUBSCRIBE_URL}}}',
-  ].join('\n');
-  const items = events.map((event) => `<li><a href="${escapeHtml(event.href)}">${escapeHtml(label(event))}</a></li>`).join('');
-  const html = `<p>New on bailey-forbes.com:</p><ul>${items}</ul><p>You get this because you confirmed a subscription at bailey-forbes.com. <a href="{{{RESEND_UNSUBSCRIBE_URL}}}">Unsubscribe</a></p>`;
-  return { subject: plain(subject, 200), text, html };
+  const itemsText = events.flatMap((event) => [`- ${label(event)}`, `  ${event.href}`, '']).join('\n');
+  const itemsHtml = events.map((event) => `<li style="margin-bottom:6px"><a style="color:#0969da" href="${escapeHtml(event.href)}">${escapeHtml(label(event))}</a></li>`).join('');
+  return render(TEMPLATES.update, { SUBJECT: plain(subject, 200), ITEMS_HTML: itemsHtml, ITEMS_TEXT: itemsText }, { rawHtml: ['ITEMS_HTML'] });
+}
+
+async function authorized(request, env) {
+  const presented = (request.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+  return Boolean(presented) && sameSecret(presented, env.NEWSLETTER_SEND_TOKEN);
+}
+
+/**
+ * One templated email to one address, for tests and one-off notes. Bearer token
+ * only: a public route that mails any address would be an open relay.
+ */
+async function direct(request, env) {
+  const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
+  const reply = (status, body) => new Response(JSON.stringify(body), { status, headers });
+  if (request.method !== 'POST') return reply(405, { message: 'Use POST.' });
+  if (!env.RESEND_API_KEY || !env.NEWSLETTER_FROM || !env.NEWSLETTER_SEND_TOKEN) return reply(503, { message: 'Newsletter not configured.' });
+  if (!(await authorized(request, env))) return reply(401, { message: 'Unauthorized.' });
+
+  const { text, tooLarge } = await readBounded(request, 16384);
+  if (tooLarge) return reply(413, { message: 'Too large.' });
+  let data;
+  try { data = JSON.parse(text); } catch { return reply(400, { message: 'Invalid JSON.' }); }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return reply(400, { message: 'Invalid request.' });
+  const to = typeof data.to === 'string' ? data.to.trim() : '';
+  if (!to || to.length > 254 || !emailShape.test(to)) return reply(400, { message: 'Invalid recipient.' });
+  const name = data.template;
+  if (typeof name !== 'string' || !DIRECT_TEMPLATES.has(name)) {
+    return reply(400, { message: `Unknown template. Use one of: ${[...DIRECT_TEMPLATES].join(', ')}.` });
+  }
+  const template = TEMPLATES[name];
+  const given = data.variables ?? {};
+  if (!given || typeof given !== 'object' || Array.isArray(given)) return reply(400, { message: 'Invalid variables.' });
+  const declared = new Set(template.variables.map((item) => item.key));
+  const variables = {};
+  for (const [key, value] of Object.entries(given)) {
+    if (!declared.has(key) || typeof value !== 'string' || value.length > 2000) return reply(400, { message: `Invalid variable ${plain(key, 50)}.` });
+    variables[key] = value.replace(/\r\n?/g, '\n');
+  }
+  const missing = requiredKeys(template).filter((key) => !variables[key]);
+  if (missing.length) return reply(400, { message: `Missing variables: ${missing.join(', ')}.` });
+  const subject = data.subject === undefined ? undefined : plain(data.subject, 200);
+  if (data.subject !== undefined && !subject) return reply(400, { message: 'Invalid subject.' });
+
+  try {
+    const response = await sendTemplate(env, name, to, variables, { subject });
+    if (!response.ok) return reply(502, { message: 'Email service refused the email.' });
+    const receipt = await response.json();
+    return reply(200, { message: 'Sent.', id: typeof receipt?.id === 'string' ? receipt.id : null });
+  } catch {
+    return reply(502, { message: 'Email service unreachable.' });
+  }
 }
 
 async function send(request, env) {
@@ -349,8 +419,7 @@ async function send(request, env) {
   if (!configured(env, 'RESEND_API_KEY', 'NEWSLETTER_FROM', 'NEWSLETTER_SEND_TOKEN')) {
     return reply(503, { message: 'Newsletter not configured.' });
   }
-  const presented = (request.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
-  if (!presented || !(await sameSecret(presented, env.NEWSLETTER_SEND_TOKEN))) return reply(401, { message: 'Unauthorized.' });
+  if (!(await authorized(request, env))) return reply(401, { message: 'Unauthorized.' });
 
   const { text, tooLarge } = await readBounded(request, 65536);
   if (tooLarge) return reply(413, { message: 'Too large.' });
@@ -400,6 +469,7 @@ export default {
       case '/api/newsletter/subscribe': return subscribe(request, env, base);
       case '/newsletter/confirm': return confirm(request, env, url);
       case '/api/newsletter/send': return send(request, env);
+      case '/api/newsletter/email': return direct(request, env);
       default: return new Response(JSON.stringify({ message: 'Not found.' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
     }
   },

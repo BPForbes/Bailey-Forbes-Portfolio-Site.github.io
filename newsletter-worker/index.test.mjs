@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import worker, { BROADCAST_PREFIX, broadcastName, signToken, verifyToken } from './index.mjs';
+import { TEMPLATES, render, requiredKeys } from './templates.mjs';
 
 const environment = (overrides = {}) => ({
   NEWSLETTER_RATE_LIMITER: { limit: async () => ({ success: true }) },
@@ -196,7 +197,7 @@ test('send creates and sends one broadcast to the segment, with Resend\'s unsubs
   assert.equal(created.name, await broadcastName([event, second]));
   assert.match(created.text, /Unsubscribe: \{\{\{RESEND_UNSUBSCRIBE_URL\}\}\}/);
   assert.match(created.html, /href="\{\{\{RESEND_UNSUBSCRIBE_URL\}\}\}"/);
-  assert.match(created.html, /<a href="https:\/\/github\.com\/BPForbes\/Bailey-Forbes-Flinstone\/pull\/371">flinstone: Promote develop to main<\/a>/);
+  assert.match(created.html, /<a [^>]*href="https:\/\/github\.com\/BPForbes\/Bailey-Forbes-Flinstone\/pull\/371">flinstone: Promote develop to main<\/a>/);
   assert.ok(!JSON.stringify(created).includes('test-send-token'));
 });
 
@@ -238,4 +239,74 @@ test('broadcast names hold one short hash per event after the prefix', async () 
 test('the old unsubscribe route is gone and unknown paths are 404', async () => {
   assert.equal((await worker.fetch(new Request(`${base}/newsletter/unsubscribe`), environment())).status, 404);
   assert.equal((await worker.fetch(new Request(`${base}/`), environment())).status, 404);
+});
+
+const emailRequest = (body, token = 'test-send-token') =>
+  new Request(`${base}/api/newsletter/email`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+test('the direct email route needs the bearer token and a known template', async (t) => {
+  const calls = mockProviders(t);
+  const env = environment();
+  const good = { to: 'reader@example.com', template: 'message', variables: { MESSAGE: 'Hello' } };
+  assert.equal((await worker.fetch(emailRequest(good, 'wrong'), env)).status, 401);
+  assert.equal((await worker.fetch(emailRequest(good), { ...env, NEWSLETTER_SEND_TOKEN: undefined })).status, 503);
+  assert.equal((await worker.fetch(emailRequest({ ...good, template: 'confirm' }), env)).status, 400);
+  assert.equal((await worker.fetch(emailRequest({ ...good, template: 'update' }), env)).status, 400);
+  assert.equal((await worker.fetch(emailRequest({ ...good, to: 'not-an-address' }), env)).status, 400);
+  assert.equal((await worker.fetch(emailRequest({ ...good, variables: {} }), env)).status, 400);
+  assert.equal((await worker.fetch(emailRequest({ ...good, variables: { MESSAGE: 'x', OTHER: 'y' } }), env)).status, 400);
+  assert.equal((await worker.fetch(emailRequest({ ...good, variables: { MESSAGE: 'x'.repeat(2001) } }), env)).status, 400);
+  assert.equal(resendCalls(calls).length, 0);
+});
+
+test('the direct email route sends the rendered template with the given subject', async (t) => {
+  const calls = mockProviders(t);
+  const response = await worker.fetch(emailRequest({ to: 'reader@example.com', template: 'message', subject: 'Message from claude', variables: { MESSAGE: 'Hi <there>' } }), environment());
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { message: 'Sent.', id: 'ok' });
+  const [sent] = resendCalls(calls);
+  assert.equal(sent.route, 'POST /emails');
+  assert.deepEqual(sent.body.to, ['reader@example.com']);
+  assert.equal(sent.body.subject, 'Message from claude');
+  assert.match(sent.body.html, /Hi &lt;there&gt;/);
+  assert.match(sent.body.html, /A message from bailey-forbes\.com/);
+  assert.match(sent.body.text, /Hi <there>/);
+  assert.equal(sent.body.template, undefined);
+});
+
+test('with Resend templates on, emails use the published template and fall back to the local copy', async (t) => {
+  let calls = mockProviders(t);
+  const env = environment({ NEWSLETTER_RESEND_TEMPLATES: 'on' });
+  assert.equal((await worker.fetch(emailRequest({ to: 'reader@example.com', template: 'message', variables: { MESSAGE: 'Hello' } }), env)).status, 200);
+  let sent = resendCalls(calls);
+  assert.equal(sent.length, 1);
+  assert.deepEqual(sent[0].body.template, { id: 'newsletter-message', variables: { MESSAGE: 'Hello' } });
+  assert.equal(sent[0].body.html, undefined);
+  t.mock.restoreAll();
+
+  calls = mockProviders(t, { resend: { 'POST /emails': 422 } });
+  await worker.fetch(subscribeRequest(), env);
+  sent = resendCalls(calls);
+  assert.equal(sent.length, 2);
+  assert.equal(sent[0].body.template.id, 'newsletter-confirm');
+  assert.match(sent[0].body.template.variables.CONFIRM_URL, /\/newsletter\/confirm\?t=/);
+  assert.match(sent[1].options.headers['Idempotency-Key'], /^newsletter-confirm\/[0-9a-f]{32}\/\d+\/local$/);
+  assert.match(sent[1].body.text, /\/newsletter\/confirm\?t=/);
+});
+
+test('templates fill declared variables, escape HTML and leave Resend placeholders', () => {
+  const filled = render(TEMPLATES.message, { MESSAGE: '<b>&</b>' });
+  assert.match(filled.html, /&lt;b&gt;&amp;&lt;\/b&gt;/);
+  assert.match(filled.text, /<b>&<\/b>/);
+  const update = render(TEMPLATES.update, { SUBJECT: 'S', ITEMS_HTML: '<li>x</li>', ITEMS_TEXT: '- x' }, { rawHtml: ['ITEMS_HTML'] });
+  assert.match(update.html, /<li>x<\/li>/);
+  assert.match(update.html, /\{\{\{RESEND_UNSUBSCRIBE_URL\}\}\}/);
+  assert.equal(update.subject, 'S');
+  assert.deepEqual(requiredKeys(TEMPLATES.message), ['MESSAGE']);
+  for (const template of Object.values(TEMPLATES)) {
+    const used = new Set([...`${template.subject}${template.html}${template.text}`.matchAll(/\{\{\{([A-Z0-9_]+)\}\}\}/g)].map((match) => match[1]));
+    used.delete('RESEND_UNSUBSCRIBE_URL');
+    assert.deepEqual([...used].sort(), template.variables.map((item) => item.key).sort(), template.alias);
+    assert.ok(template.variables.length <= 50 && template.alias.length <= 50);
+  }
 });

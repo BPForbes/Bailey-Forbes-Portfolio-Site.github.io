@@ -1,16 +1,15 @@
 /**
  * "Project updates" sign-up on the home page.
  *
- * The form ships with `hidden` and stays hidden until NEWSLETTER_API names the
- * deployed newsletter Worker (newsletter-worker/README.md, step 8), so nothing
+ * The form ships with `hidden` and stays hidden until NEWSLETTER_API (in
+ * newsletter-api.ts) names the deployed newsletter Worker (newsletter-worker/README.md,
+ * step 8), so nothing
  * on the page offers a sign-up that cannot work. With scripting off it also
  * stays hidden, and the rest of the contact section is unchanged.
  */
 import { icon } from './icons.js';
 import { loadTurnstile, TURNSTILE_SITE_KEY, type Turnstile } from './turnstile.js';
-
-/** Origin of the newsletter Worker, e.g. https://portfolio-newsletter.<account>.workers.dev. Empty: form hidden. */
-const NEWSLETTER_API: string = '';
+import { NEWSLETTER_API, subscribe } from './newsletter-api.js';
 
 type Tone = 'wait' | 'ok' | 'error';
 const TONE_ICON: Record<Tone, Parameters<typeof icon>[0]> = {
@@ -63,16 +62,10 @@ if (form && status && NEWSLETTER_API) {
     button.disabled = true;
     notice('Signing you up…', 'wait');
     try {
-      const response = await fetch(`${NEWSLETTER_API}/api/newsletter/subscribe`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, token }),
-        signal: AbortSignal.timeout(30000),
-      });
-      const result = await response.json() as { message?: string };
-      notice(result.message || 'Could not confirm the sign-up. Please try again later.', response.ok ? 'ok' : 'error');
-      if (response.ok) form.reset();
-    } catch { notice('Could not reach the sign-up service. Please try again later.', 'error'); }
-    finally { sending = false; token = ''; button.disabled = true; turnstile?.reset(widget); }
+      const result = await subscribe(String(email ?? ''), token);
+      notice(result.message, result.ok ? 'ok' : 'error');
+      if (result.ok) form.reset();
+    } finally { sending = false; token = ''; button.disabled = true; turnstile?.reset(widget); }
   });
 }
 export {};

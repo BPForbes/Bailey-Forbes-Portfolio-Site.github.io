@@ -832,9 +832,14 @@ A "Project updates" form joins the contact section, below the contact pair. It r
 the contact form's classes, tokens and status tones, so no new token or contrast case is
 needed, and it renders its own Turnstile widget (action `newsletter`) from the shared
 loader in `src/turnstile.ts`. The form ships with `hidden` and stays hidden, with or
-without scripting, until `NEWSLETTER_API` in `src/newsletter.ts` names the deployed
+without scripting, until `NEWSLETTER_API` in `src/newsletter-api.ts` names the deployed
 newsletter Worker. Server messages are written as text, not markup. Interactive browser
 verification is pending that deployment.
+
+The form has a required consent checkbox (`.consent`, a 24 px box with `accent-color`
+from `--accent`). The contact form gains the same kind of box, "Also email me project
+updates", hidden on the same condition; ticking it shows a second Turnstile widget and
+sends a confirmation email to the address typed above after the message is sent.
 
 ## Related instruction files
 
