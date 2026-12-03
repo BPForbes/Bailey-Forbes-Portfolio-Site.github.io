@@ -32,17 +32,18 @@ const SITE = '<a style="' + style.link + '" href="https://bailey-forbes.com/home
 
 /**
  * How each portfolio project appears in an update email: its name as the site's
- * project page titles it, that page, its source repository (when it has one) and
- * an accent for the section's left border. Names and links only; what changed
- * comes from the release data, never from here.
+ * project page titles it, that page, and an accent for the section's left border.
+ * Its source repository is not here: scripts/project-sources.mjs is the one place
+ * that maps projects to repositories, and the sync sends it as each event's
+ * `source`. What changed also comes from the event, never from here.
  *
- * @type {Record<string, { name: string, page: string, source?: string, accent: string }>}
+ * @type {Record<string, { name: string, page: string, accent: string }>}
  */
 export const PROJECTS = {
-  flinstone: { name: 'Flinstone Kernel', page: 'https://bailey-forbes.com/projects/flinstone/', source: 'https://github.com/BPForbes/Bailey-Forbes-Flinstone', accent: '#bc4c00' },
-  keyquorum: { name: 'KeyQuorum', page: 'https://bailey-forbes.com/projects/keyquorum/', source: 'https://github.com/BPForbes/KeyQuorum', accent: '#8250df' },
-  qpu: { name: 'QPU', page: 'https://bailey-forbes.com/projects/qpu/', source: 'https://github.com/BPForbes/BPForbes.QPU.github.io', accent: '#0969da' },
-  'homework-central': { name: 'Homework Central', page: 'https://bailey-forbes.com/projects/homework-central/', source: 'https://github.com/BPForbes/Homework-Central', accent: '#1a7f37' },
+  flinstone: { name: 'Flinstone Kernel', page: 'https://bailey-forbes.com/projects/flinstone/', accent: '#bc4c00' },
+  keyquorum: { name: 'KeyQuorum', page: 'https://bailey-forbes.com/projects/keyquorum/', accent: '#8250df' },
+  qpu: { name: 'QPU', page: 'https://bailey-forbes.com/projects/qpu/', accent: '#0969da' },
+  'homework-central': { name: 'Homework Central', page: 'https://bailey-forbes.com/projects/homework-central/', accent: '#1a7f37' },
   emr: { name: 'Electronic medical record', page: 'https://bailey-forbes.com/projects/emr/', accent: '#cf222e' },
   'mitm-lab': { name: 'Extending MiTM via reverse shells', page: 'https://bailey-forbes.com/projects/mitm-lab/', accent: '#59636e' },
 };
@@ -177,19 +178,20 @@ const sectionStyle = {
  * One project's section of an update email, as HTML and as text.
  *
  * @param {string} projectId
- * @param {{ title: string, href: string, kind?: string, version?: string, summary?: string }[]} events
+ * @param {{ title: string, href: string, kind?: string, version?: string, summary?: string, source?: string }[]} events
  * @returns {{ html: string, text: string }}
  */
 export function projectSection(projectId, events) {
   const info = projectInfo(projectId);
   const versions = [...new Set(events.map((event) => event.version).filter(Boolean))];
+  const source = events.map((event) => event.source).find(Boolean);
   const link = (href, label) => `<a style="${style.link}" href="${escapeHtml(href)}">${escapeHtml(label)}</a>`;
   const items = events.map((event) => {
     const kind = KIND_LABELS[event.kind] ? ` <span style="${sectionStyle.kind}">${escapeHtml(KIND_LABELS[event.kind])}</span>` : '';
     const summary = event.summary ? `<span style="${sectionStyle.summary}">${escapeHtml(event.summary)}</span>` : '';
     return `<li style="margin-bottom:6px">${link(event.href, event.title)}${kind}${summary}</li>`;
   }).join('');
-  const links = [link(info.page, 'Project page'), ...(info.source ? [link(info.source, 'Source')] : [])].join(' &middot; ');
+  const links = [link(info.page, 'Project page'), ...(source ? [link(source, 'Source')] : [])].join(' &middot; ');
   const html = `<div style="${sectionStyle.box} ${escapeHtml(info.accent)}">`
     + `<h2 style="${sectionStyle.name}">${link(info.page, info.name)}</h2>`
     + (versions.length ? `<p style="${sectionStyle.version}">Version ${escapeHtml(versions.join(', '))}</p>` : '')
@@ -203,7 +205,7 @@ export function projectSection(projectId, events) {
       `  ${event.href}`,
     ]),
     `  Project page: ${info.page}`,
-    ...(info.source ? [`  Source: ${info.source}`] : []),
+    ...(source ? [`  Source: ${source}`] : []),
     '',
   ].join('\n');
   return { html, text };

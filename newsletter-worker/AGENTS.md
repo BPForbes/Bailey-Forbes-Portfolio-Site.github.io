@@ -39,9 +39,11 @@ no route on the domain.
 - An event link must start with `https://github.com/BPForbes/` or
   `https://bailey-forbes.com/`. `scripts/lib/newsletter.mjs` enforces the same list.
 - `NEWSLETTER_FROM` must match the verified Resend domain.
-- `PROJECTS` in `templates.mjs` names each project in update emails (name, page, source
-  repository, accent). Keep it to names and links: what changed comes from the event. A
-  new project needs an entry there as well as in `scripts/project-sources.mjs`.
+- `PROJECTS` in `templates.mjs` names each project in update emails (name, site page,
+  accent). Keep repositories out of it: `scripts/project-sources.mjs` is the one map from
+  projects to repositories, and the sync sends the repository as each event's `source`.
+  What changed also comes from the event. A new project without an entry still gets a
+  section, with its id as the name.
 - The newsletter marker (label `newsletter` or a `Newsletter:` line; `no-newsletter` or
   `Newsletter: skip` opts out) is read in `scripts/lib/newsletter.mjs`. Event kinds,
   `version` and `summary` are validated again here; keep both lists in step.

@@ -91,7 +91,7 @@ async function main() {
     }
   }
 
-  const accepted = acceptableEvents(withVersions(events, current.projects));
+  const accepted = acceptableEvents(withVersions(events, current.projects, PROJECT_SOURCES));
   if (accepted.length === 0) {
     process.stdout.write("No migrations since the last sync.\n");
     return;

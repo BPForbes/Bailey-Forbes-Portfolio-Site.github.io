@@ -156,6 +156,18 @@ test("withVersions adds each project's synced version", () => {
     { id: "b", project: "qpu", title: "y", href: "https://github.com/BPForbes/y", date: "2026-10-12", version: "9.9.9" },
     { id: "c", project: "emr", title: "z", href: "https://github.com/BPForbes/z", date: "2026-10-12" },
   ];
-  const out = withVersions(events, { flinstone: { latestVersion: "5.2.2" }, qpu: { latestVersion: "1.0.0" }, emr: { latestVersion: "not a version!" } });
+  const out = withVersions(
+    events,
+    { flinstone: { latestVersion: "5.2.2" }, qpu: { latestVersion: "1.0.0" }, emr: { latestVersion: "not a version!" } },
+    { flinstone: { repo } },
+  );
   assert.deepEqual(out.map((event) => event.version), ["5.2.2", "9.9.9", undefined]);
+  assert.deepEqual(out.map((event) => event.source), [`https://github.com/${repo}`, undefined, undefined]);
+});
+
+test("acceptableEvents drops a source link the Worker would refuse, not the event", () => {
+  const base = { id: "a", project: "x", title: "t", href: "https://github.com/BPForbes/x", date: "2026-10-12" };
+  const out = acceptableEvents([{ ...base, source: "https://github.com/someone/else" }, { ...base, id: "b", source: "https://github.com/BPForbes/x" }]);
+  assert.equal("source" in out[0], false);
+  assert.equal(out[1].source, "https://github.com/BPForbes/x");
 });
