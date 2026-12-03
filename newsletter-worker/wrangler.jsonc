@@ -8,12 +8,11 @@
   "preview_urls": false,
   "routes": [],
   "vars": {
-    "NEWSLETTER_FROM": "Bailey Forbes Projects <updates@bailey-forbes.com>"
+    "NEWSLETTER_FROM": "Bailey Forbes Projects <updates@bailey-forbes.com>",
+    // The id of the Resend segment that holds subscribers (README, setup step 2).
+    // Empty: the Worker answers 503 and sends nothing.
+    "NEWSLETTER_SEGMENT_ID": ""
   },
-  // Created with `wrangler d1 create portfolio-newsletter`.
-  "d1_databases": [
-    { "binding": "DB", "database_name": "portfolio-newsletter", "database_id": "370491c6-5e1f-4d7e-84f5-95bb3d43dba1" }
-  ],
   // Five sign-up attempts per address per minute, counted at Cloudflare's edge.
   "ratelimits": [
     { "name": "NEWSLETTER_RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }

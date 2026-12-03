@@ -7,7 +7,8 @@
  * Compares the snapshot from before the sync with data/project-metadata.json and
  * asks GitHub for promotion pull requests (develop -> main) merged since the old
  * snapshot was written. The events go to the newsletter Worker, which sends one
- * email per run to confirmed subscribers and remembers which events it sent.
+ * Resend broadcast per run to the subscriber segment and skips events an earlier
+ * broadcast already announced.
  *
  * Configuration comes from the environment and is never logged:
  *   NEWSLETTER_SEND_URL    the Worker's /api/newsletter/send address
@@ -106,14 +107,14 @@ async function main() {
     body: JSON.stringify({ events: accepted }),
     signal: AbortSignal.timeout(60000),
   });
-  const result = /** @type {{ message?: string, sent?: string[], recipients?: number }} */ (
+  const result = /** @type {{ message?: string, sent?: string[] }} */ (
     await response.json().catch(() => ({}))
   );
   if (!response.ok) {
     throw new Error(`Newsletter Worker answered ${response.status}: ${result.message ?? "no message"}`);
   }
   process.stdout.write(
-    `Newsletter: ${result.message ?? "sent"} (${(result.sent ?? []).length} new event(s), ${result.recipients ?? 0} recipient(s)).\n`,
+    `Newsletter: ${result.message ?? "sent"} (${(result.sent ?? []).length} new event(s)).\n`,
   );
 }
 
