@@ -11,8 +11,12 @@ Worker has no database.
 
 ## How it fits together
 
-1. A visitor enters an address in the "Project updates" form on the home page. The form
-   is hidden until `NEWSLETTER_API` in `src/newsletter.ts` names this Worker.
+1. A visitor enters an address in the "Project updates" form on the home page and ticks
+   its consent box, or ticks "Also email me project updates" on the contact form, which
+   reuses the address typed there. Both are hidden until `NEWSLETTER_API` in
+   `src/newsletter-api.ts` names this Worker. No Cloudflare feature tells a site a
+   visitor's email address, so a true one-click opt-in is not possible; the box is the
+   shortest honest path.
 2. The Worker checks Turnstile (action `newsletter`, exact hostnames) and a per-client
    rate limit, then emails a confirmation link. Nothing is stored yet, at Resend or here.
    Repeat sign-ups for one address within 10 minutes send one email (a Resend
@@ -35,6 +39,41 @@ Worker has no database.
    (`{{{RESEND_UNSUBSCRIBE_URL}}}`) into every broadcast's text and HTML; Resend does not
    add one on its own. Resend fills in each reader's link, handles the unsubscribe page
    and stops later broadcasts to that contact.
+
+## Email templates
+
+`templates.mjs` holds every email once, as styled HTML plus plain text, with Resend's
+variable syntax (`{{{NAME}}}`):
+
+| Name | Alias in Resend | Variables | Used for |
+|---|---|---|---|
+| `confirm` | `newsletter-confirm` | `CONFIRM_URL` | the confirmation link |
+| `welcome` | `newsletter-welcome` | none | after a confirmation |
+| `message` | `newsletter-message` | `MESSAGE`, `HEADING` (optional) | a plain message to one address |
+| `update` | not published | `SUBJECT`, `ITEMS_HTML`, `ITEMS_TEXT` | project-update broadcasts |
+
+By default the Worker fills these copies itself. To edit them without a code change,
+publish them to Resend once (`node scripts/newsletter-templates.mjs` lists them;
+`RESEND_API_KEY=... node scripts/newsletter-templates.mjs --apply` creates and publishes
+them), then set `NEWSLETTER_RESEND_TEMPLATES` to `"on"` in `wrangler.jsonc` and deploy.
+From then on the Worker sends by alias, so an edit published in Resend's dashboard takes
+effect on the next email. If Resend cannot use a template, the Worker sends its own copy
+instead. Broadcasts cannot use Resend templates, so `update` is always filled here.
+
+## Sending one email by API
+
+`POST /api/newsletter/email` sends the `message` or `welcome` template to one address.
+It needs the same bearer token as the send route, so it is for the owner and the sync,
+never for the public site:
+
+```bash
+curl -X POST https://portfolio-newsletter.<account>.workers.dev/api/newsletter/email \
+  -H "Authorization: Bearer $NEWSLETTER_SEND_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"to":"you@example.com","template":"message","subject":"Message from claude","variables":{"MESSAGE":"Hello."}}'
+```
+
+Only declared variables are accepted (strings, 2,000 characters at most), and required
+ones must be present. The confirmation template cannot be sent this way.
 
 ## Setup (owner steps, in order)
 
@@ -65,7 +104,10 @@ Worker has no database.
 7. In this repository's GitHub settings, add the variable `NEWSLETTER_SEND_URL`
    (`https://portfolio-newsletter.<account>.workers.dev/api/newsletter/send`) and the
    secret `NEWSLETTER_SEND_TOKEN` (the same value as step 5).
-8. Set `NEWSLETTER_API` in `src/newsletter.ts` to the Worker's origin to show the form.
+8. Set `NEWSLETTER_API` in `src/newsletter-api.ts` to the Worker's origin to show the form
+   and the contact form's opt-in box.
+9. Optionally, publish the templates to Resend and turn on `NEWSLETTER_RESEND_TEMPLATES`
+   (see "Email templates" above).
 
 Until steps 7 and 8 are done, the sync only lists what it would announce, and the form
 stays hidden. Rotating `NEWSLETTER_CONFIRM_KEY` invalidates outstanding confirmation

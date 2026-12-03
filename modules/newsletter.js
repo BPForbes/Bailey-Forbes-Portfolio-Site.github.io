@@ -1,6 +1,6 @@
 import { icon } from "./icons.js";
 import { loadTurnstile, TURNSTILE_SITE_KEY } from "./turnstile.js";
-const NEWSLETTER_API = "";
+import { NEWSLETTER_API, subscribe } from "./newsletter-api.js";
 const TONE_ICON = {
   wait: "circle-notch",
   ok: "circle-check",
@@ -60,17 +60,9 @@ if (form && status && NEWSLETTER_API) {
     button.disabled = true;
     notice("Signing you up\u2026", "wait");
     try {
-      const response = await fetch(`${NEWSLETTER_API}/api/newsletter/subscribe`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, token }),
-        signal: AbortSignal.timeout(3e4)
-      });
-      const result = await response.json();
-      notice(result.message || "Could not confirm the sign-up. Please try again later.", response.ok ? "ok" : "error");
-      if (response.ok) form.reset();
-    } catch {
-      notice("Could not reach the sign-up service. Please try again later.", "error");
+      const result = await subscribe(String(email ?? ""), token);
+      notice(result.message, result.ok ? "ok" : "error");
+      if (result.ok) form.reset();
     } finally {
       sending = false;
       token = "";

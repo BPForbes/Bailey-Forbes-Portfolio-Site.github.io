@@ -92,7 +92,7 @@ anything under `src/`.
 |---|---|
 | `home/index.html` | The home page: bento overview, story, the record, contact |
 | `projects/` | Project index, one folder per project (`emr`, `flinstone`, `homework-central`, `keyquorum`, `qpu`), plus the old `*.html` redirects |
-| `src/` | TypeScript sources. `site.ts`, `contact.ts` and `newsletter.ts` are the entry points; `turnstile.ts` loads Turnstile for the two forms. `display.ts` is the Display control. `story.ts` is the home page's motion and replays on every scroll entry. `sheet.ts` is the bottom and side sheet used by the menus. `topics.ts` is the topic list and filter. `apps.ts` holds the lab URLs |
+| `src/` | TypeScript sources. `site.ts`, `contact.ts` and `newsletter.ts` are the entry points (`newsletter-api.ts` is the shared sign-up call); `turnstile.ts` loads Turnstile for the two forms. `display.ts` is the Display control. `story.ts` is the home page's motion and replays on every scroll entry. `sheet.ts` is the bottom and side sheet used by the menus. `topics.ts` is the topic list and filter. `apps.ts` holds the lab URLs |
 | `css/styles.css` | The single stylesheet. Token layer at the top, then compact styles, then the wide layer at the foot |
 | `data/`, `src/generated/` | Generated project facts (do not edit) |
 | `scripts/` | The metadata sync and the project-to-repository mapping (`project-sources.mjs`) |
@@ -157,7 +157,7 @@ The skill set is installed into `.claude/skills/` and is gitignored. Never commi
   not in this repository. If a lab stops attaching, check that before editing code.
 - A notification with the wrong event type is silently ignored. The type must be exactly
   `portfolio-project-updated`.
-- The newsletter form stays hidden until `NEWSLETTER_API` in `src/newsletter.ts` names the
+- The newsletter form stays hidden until `NEWSLETTER_API` in `src/newsletter-api.ts` names the
   deployed Worker, and the sync sends nothing until `NEWSLETTER_SEND_URL` and
   `NEWSLETTER_SEND_TOKEN` are set in GitHub. Never put a subscriber address in the tree.
 - The contact form is not live until the sender domain is verified and the secrets are set.
