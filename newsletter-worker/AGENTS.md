@@ -39,6 +39,12 @@ no route on the domain.
 - An event link must start with `https://github.com/BPForbes/` or
   `https://bailey-forbes.com/`. `scripts/lib/newsletter.mjs` enforces the same list.
 - `NEWSLETTER_FROM` must match the verified Resend domain.
+- `PROJECTS` in `templates.mjs` names each project in update emails (name, page, source
+  repository, accent). Keep it to names and links: what changed comes from the event. A
+  new project needs an entry there as well as in `scripts/project-sources.mjs`.
+- The newsletter marker (label `newsletter` or a `Newsletter:` line; `no-newsletter` or
+  `Newsletter: skip` opts out) is read in `scripts/lib/newsletter.mjs`. Event kinds,
+  `version` and `summary` are validated again here; keep both lists in step.
 - Deploying this Worker, setting its secrets and creating the Resend segment are human
   steps. Do not run `wrangler deploy` or `wrangler secret`, or call Resend with a real key,
   without a request to do it. Do not send a test email or broadcast to a real address.

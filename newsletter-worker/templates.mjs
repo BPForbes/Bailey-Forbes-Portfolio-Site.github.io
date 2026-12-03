@@ -30,6 +30,29 @@ ${inner}
 
 const SITE = '<a style="' + style.link + '" href="https://bailey-forbes.com/home/">bailey-forbes.com</a>';
 
+/**
+ * How each portfolio project appears in an update email: its name as the site's
+ * project page titles it, that page, its source repository (when it has one) and
+ * an accent for the section's left border. Names and links only; what changed
+ * comes from the release data, never from here.
+ *
+ * @type {Record<string, { name: string, page: string, source?: string, accent: string }>}
+ */
+export const PROJECTS = {
+  flinstone: { name: 'Flinstone Kernel', page: 'https://bailey-forbes.com/projects/flinstone/', source: 'https://github.com/BPForbes/Bailey-Forbes-Flinstone', accent: '#bc4c00' },
+  keyquorum: { name: 'KeyQuorum', page: 'https://bailey-forbes.com/projects/keyquorum/', source: 'https://github.com/BPForbes/KeyQuorum', accent: '#8250df' },
+  qpu: { name: 'QPU', page: 'https://bailey-forbes.com/projects/qpu/', source: 'https://github.com/BPForbes/BPForbes.QPU.github.io', accent: '#0969da' },
+  'homework-central': { name: 'Homework Central', page: 'https://bailey-forbes.com/projects/homework-central/', source: 'https://github.com/BPForbes/Homework-Central', accent: '#1a7f37' },
+  emr: { name: 'Electronic medical record', page: 'https://bailey-forbes.com/projects/emr/', accent: '#cf222e' },
+  'mitm-lab': { name: 'Extending MiTM via reverse shells', page: 'https://bailey-forbes.com/projects/mitm-lab/', accent: '#59636e' },
+};
+
+/** A project id the map does not know: its id as the name, the home page as its link. */
+export const projectInfo = (id) => PROJECTS[id] ?? { name: id || 'Bailey Forbes', page: 'https://bailey-forbes.com/home/', accent: '#59636e' };
+
+/** What kind of change an event is, in a word or two, for the email. */
+export const KIND_LABELS = { promotion: 'Released to main', major: 'New major version', marked: 'Update' };
+
 /** @typedef {{ key: string, type: 'string', fallback_value?: string }} Variable */
 /** @typedef {{ alias: string, name: string, subject: string, html: string, text: string, variables: Variable[], resend: boolean }} Template */
 
@@ -43,13 +66,13 @@ export const TEMPLATES = {
     variables: [{ key: 'CONFIRM_URL', type: 'string' }],
     html: shell(
       'Confirm your subscription',
-      `<p style="${style.text}">Someone, hopefully you, asked to get emails from bailey-forbes.com when one of Bailey Forbes's projects ships a major release or promotes its development branch.</p>
+      `<p style="${style.text}">Someone, hopefully you, asked to get emails from bailey-forbes.com when one of Bailey Forbes's projects ships a release.</p>
 <p style="${style.text}"><a style="${style.button}" href="{{{CONFIRM_URL}}}">Confirm subscription</a></p>
 <p style="${style.text}">The link works for 48 hours.</p>`,
       'If this was not you, ignore this email. Your address is not stored, and nothing is sent unless it is confirmed.',
     ),
     text: [
-      'Someone, hopefully you, asked to get emails from bailey-forbes.com when one of Bailey Forbes\'s projects ships a major release or promotes its development branch.',
+      'Someone, hopefully you, asked to get emails from bailey-forbes.com when one of Bailey Forbes\'s projects ships a release.',
       '',
       'Confirm within 48 hours: {{{CONFIRM_URL}}}',
       '',
@@ -65,11 +88,11 @@ export const TEMPLATES = {
     variables: [],
     html: shell(
       'You are subscribed',
-      `<p style="${style.text}">Thanks for confirming. You will get an email from ${SITE} when one of Bailey Forbes's projects is promoted to its main branch or ships a new major version.</p>`,
+      `<p style="${style.text}">Thanks for confirming. You will get an email from ${SITE} when one of Bailey Forbes's projects ships a release: a new version on its main branch, or an update marked for the newsletter.</p>`,
       'Every update has a link to unsubscribe.',
     ),
     text: [
-      'Thanks for confirming. You will get an email from bailey-forbes.com when one of Bailey Forbes\'s projects is promoted to its main branch or ships a new major version.',
+      'Thanks for confirming. You will get an email from bailey-forbes.com when one of Bailey Forbes\'s projects ships a release: a new version on its main branch, or an update marked for the newsletter.',
       '',
       'Every update has a link to unsubscribe.',
     ].join('\n'),
@@ -98,6 +121,7 @@ export const TEMPLATES = {
     resend: false,
     name: 'Newsletter: project update (broadcast)',
     subject: '{{{SUBJECT}}}',
+    // ITEMS_HTML and ITEMS_TEXT hold one section per project (projectSection below).
     variables: [
       { key: 'SUBJECT', type: 'string' },
       { key: 'ITEMS_HTML', type: 'string' },
@@ -105,7 +129,7 @@ export const TEMPLATES = {
     ],
     html: shell(
       'New on bailey-forbes.com',
-      '<ul style="' + style.text + ';padding-left:20px">{{{ITEMS_HTML}}}</ul>',
+      '{{{ITEMS_HTML}}}',
       `You get this because you confirmed a subscription at ${SITE}. <a style="${style.link}" href="{{{RESEND_UNSUBSCRIBE_URL}}}">Unsubscribe</a>`,
     ),
     text: [
@@ -137,6 +161,52 @@ export function render(template, variables = {}, { rawHtml = [] } = {}) {
     return html && !rawHtml.includes(key) ? escapeHtml(found) : found;
   });
   return { subject: fill(template.subject, false), html: fill(template.html, true), text: fill(template.text, false) };
+}
+
+const sectionStyle = {
+  box: 'margin:0 0 18px;padding:4px 0 4px 14px;border-left:4px solid',
+  name: 'margin:0 0 4px;font-size:17px;line-height:1.4',
+  version: 'margin:0 0 8px;font-size:13px;color:#59636e',
+  list: 'margin:0 0 8px;padding-left:18px;font-size:15px;line-height:1.55',
+  kind: 'font-size:12px;color:#59636e',
+  summary: 'display:block;color:#1f2328',
+  links: 'margin:0;font-size:13px',
+};
+
+/**
+ * One project's section of an update email, as HTML and as text.
+ *
+ * @param {string} projectId
+ * @param {{ title: string, href: string, kind?: string, version?: string, summary?: string }[]} events
+ * @returns {{ html: string, text: string }}
+ */
+export function projectSection(projectId, events) {
+  const info = projectInfo(projectId);
+  const versions = [...new Set(events.map((event) => event.version).filter(Boolean))];
+  const link = (href, label) => `<a style="${style.link}" href="${escapeHtml(href)}">${escapeHtml(label)}</a>`;
+  const items = events.map((event) => {
+    const kind = KIND_LABELS[event.kind] ? ` <span style="${sectionStyle.kind}">${escapeHtml(KIND_LABELS[event.kind])}</span>` : '';
+    const summary = event.summary ? `<span style="${sectionStyle.summary}">${escapeHtml(event.summary)}</span>` : '';
+    return `<li style="margin-bottom:6px">${link(event.href, event.title)}${kind}${summary}</li>`;
+  }).join('');
+  const links = [link(info.page, 'Project page'), ...(info.source ? [link(info.source, 'Source')] : [])].join(' &middot; ');
+  const html = `<div style="${sectionStyle.box} ${escapeHtml(info.accent)}">`
+    + `<h2 style="${sectionStyle.name}">${link(info.page, info.name)}</h2>`
+    + (versions.length ? `<p style="${sectionStyle.version}">Version ${escapeHtml(versions.join(', '))}</p>` : '')
+    + `<ul style="${sectionStyle.list}">${items}</ul>`
+    + `<p style="${sectionStyle.links}">${links}</p></div>`;
+  const text = [
+    `${info.name}${versions.length ? ` (version ${versions.join(', ')})` : ''}`,
+    ...events.flatMap((event) => [
+      `- ${event.title}${KIND_LABELS[event.kind] ? ` [${KIND_LABELS[event.kind]}]` : ''}`,
+      ...(event.summary ? [`  ${event.summary}`] : []),
+      `  ${event.href}`,
+    ]),
+    `  Project page: ${info.page}`,
+    ...(info.source ? [`  Source: ${info.source}`] : []),
+    '',
+  ].join('\n');
+  return { html, text };
 }
 
 /** The keys a caller must supply: declared, with no fallback. */

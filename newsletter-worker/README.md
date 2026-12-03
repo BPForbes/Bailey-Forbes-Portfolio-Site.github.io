@@ -1,10 +1,32 @@
 # Portfolio newsletter API
 
-Emails people who opted in when one of the portfolio's projects has a migration:
+Emails people who opted in when one of the portfolio's projects ships a release:
 
 - a promotion pull request merged into a project's default branch (develop to main, or a
-  pull request titled "Promote develop ..."), and
-- a project's synced version moving to a new major `A.0.0` (Flinstone 5.2.2 to 6.0.0).
+  pull request titled "Promote develop ..."),
+- a project's synced version moving to a new major `A.0.0` (Flinstone 5.2.2 to 6.0.0), and
+- any other pull request merged into the default branch that is marked as
+  newsletter-worthy (below).
+
+## Marking a release as newsletter-worthy
+
+The marker lives on the pull request in the project's own repository, so nothing changes
+here to use it:
+
+- **Label:** add the label `newsletter` to a pull request into the default branch.
+- **Line:** or put a line in its description that starts `Newsletter:` followed by one
+  sentence, for example `Newsletter: Flinstone now boots on ARM.` The sentence appears in
+  the email under the pull request's title. It also works on a promotion pull request,
+  to say what the promotion brings.
+- **Opt out:** the label `no-newsletter`, or the line `Newsletter: skip`, keeps a pull
+  request out, a promotion included.
+
+A project announces promotions, new `A.0.0` versions and marked pull requests by
+default. To announce only marked pull requests for a project, set `newsletter: "marked"`
+on its entry in `scripts/project-sources.mjs`. The labels must be created once in each
+project repository (Issues, Labels, New label) before they can be added; the
+`Newsletter:` line needs no setup. Marks are read when the sync runs, so a label added
+after a later sync does not send anything.
 
 Resend keeps the subscriber list (a segment of contacts) and the unsubscribe state. This
 Worker has no database.
@@ -28,8 +50,9 @@ Worker has no database.
    after 48 hours. A welcome email that fails does not undo the subscription.
 4. `.github/workflows/sync-project-metadata.yml` keeps the snapshot from before each sync.
    When the sync commits new facts, `scripts/newsletter-notify.mjs` compares the two and
-   asks GitHub for promotion pull requests merged since the old snapshot, then posts the
-   events to `/api/newsletter/send` with a bearer token.
+   asks GitHub for promotion and marked pull requests merged since the old snapshot, then
+   posts the events, each with its project's synced version, to `/api/newsletter/send`
+   with a bearer token.
 5. The Worker reads the account's broadcasts, skips any event an earlier broadcast
    already announced (each broadcast is named "Project update" plus a short hash per
    event), then creates one broadcast to the segment and sends it. If a run stops between
@@ -51,6 +74,15 @@ variable syntax (`{{{NAME}}}`):
 | `welcome` | `newsletter-welcome` | none | after a confirmation |
 | `message` | `newsletter-message` | `MESSAGE`, `HEADING` (optional) | a plain message to one address |
 | `update` | not published | `SUBJECT`, `ITEMS_HTML`, `ITEMS_TEXT` | project-update broadcasts |
+
+An update has one section per project (`projectSection` and `PROJECTS` in
+`templates.mjs`): the project's name linked to its page on the site, its synced version,
+each change with its link, kind ("Released to main", "New major version", "Update") and
+`Newsletter:` sentence, then links to the project page and its source repository. Each
+project has its own accent on the section's left border. The subject names the project
+and change when there is one project, and the projects when there are several. A project
+the map does not know gets its id as the name and the home page as its link; add it to
+`PROJECTS` when you add a project.
 
 By default the Worker fills these copies itself. To edit them without a code change,
 publish them to Resend once (`node scripts/newsletter-templates.mjs` lists them;
