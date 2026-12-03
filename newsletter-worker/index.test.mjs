@@ -127,6 +127,18 @@ test('confirmed opt-in: the contact is created only when the button is pressed',
   assert.equal(confirmed.status, 200);
   const create = resendCalls(calls).find((call) => call.route === 'POST /contacts');
   assert.deepEqual(create.body, { email: 'reader@example.com', unsubscribed: false, segments: [{ id: 'segment-1' }] });
+  const welcome = resendCalls(calls).at(-1);
+  assert.equal(welcome.route, 'POST /emails');
+  assert.deepEqual(welcome.body.to, ['reader@example.com']);
+  assert.match(welcome.body.subject, /You are subscribed/);
+  assert.match(welcome.options.headers['Idempotency-Key'], /^newsletter-welcome\/[0-9a-f]{32}$/);
+});
+
+test('a failed welcome email does not undo the subscription', async (t) => {
+  const env = environment();
+  const token = await signToken(env, { p: 'c', e: 'a@example.com', x: Math.floor(Date.now() / 1000) + 60 });
+  mockProviders(t, { resend: { 'POST /emails': 500 } });
+  assert.equal((await worker.fetch(formPost(`${base}/newsletter/confirm`, token), env)).status, 200);
 });
 
 test('confirming an existing contact resubscribes it and adds it to the segment', async (t) => {
@@ -136,7 +148,7 @@ test('confirming an existing contact resubscribes it and adds it to the segment'
   const response = await worker.fetch(formPost(`${base}/newsletter/confirm`, token), env);
   assert.equal(response.status, 200);
   const routes = resendCalls(calls).map((call) => call.route);
-  assert.deepEqual(routes, ['GET /contacts/back%40example.com', 'PATCH /contacts/back%40example.com', 'POST /contacts/back%40example.com/segments/segment-1']);
+  assert.deepEqual(routes, ['GET /contacts/back%40example.com', 'PATCH /contacts/back%40example.com', 'POST /contacts/back%40example.com/segments/segment-1', 'POST /emails']);
   assert.deepEqual(resendCalls(calls)[1].body, { unsubscribed: false });
 });
 
