@@ -1,4 +1,4 @@
-const NEWSLETTER_API = "";
+const NEWSLETTER_API = "https://portfolio-newsletter.dx8tsbf5gq.workers.dev";
 async function subscribe(email, token) {
   try {
     const response = await fetch(`${NEWSLETTER_API}/api/newsletter/subscribe`, {

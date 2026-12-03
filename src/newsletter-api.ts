@@ -2,12 +2,12 @@
  * The one call the site makes to the newsletter Worker: ask for a confirmation
  * email. Shared by the "Project updates" form and the contact form's opt-in box.
  *
- * NEWSLETTER_API stays empty until the Worker is deployed (newsletter-worker/README.md,
- * step 8); while it is empty both sign-up controls stay hidden.
+ * NEWSLETTER_API names the newsletter Worker on workers.dev (newsletter-worker/README.md,
+ * step 8). While it is empty both sign-up controls stay hidden.
  */
 
 /** Origin of the newsletter Worker, e.g. https://portfolio-newsletter.<account>.workers.dev. Empty: sign-up hidden. */
-export const NEWSLETTER_API: string = '';
+export const NEWSLETTER_API: string = 'https://portfolio-newsletter.dx8tsbf5gq.workers.dev';
 
 export type SubscribeResult = { ok: boolean; message: string };
 
