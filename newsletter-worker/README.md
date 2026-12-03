@@ -102,7 +102,7 @@ ones must be present. The confirmation template cannot be sent this way.
    node node_modules/wrangler/bin/wrangler.js deploy --config newsletter-worker/wrangler.jsonc
    ```
 7. In this repository's GitHub settings, add the variable `NEWSLETTER_SEND_URL`
-   (`https://portfolio-newsletter.<account>.workers.dev/api/newsletter/send`) and the
+   (`https://portfolio-newsletter.dx8tsbf5gq.workers.dev/api/newsletter/send`) and the
    secret `NEWSLETTER_SEND_TOKEN` (the same value as step 5).
 8. Set `NEWSLETTER_API` in `src/newsletter-api.ts` to the Worker's origin to show the form
    and the contact form's opt-in box.
