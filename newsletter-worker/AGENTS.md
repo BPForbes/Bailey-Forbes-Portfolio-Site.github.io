@@ -24,7 +24,8 @@ no route on the domain.
   never undo the subscription, and it keeps its idempotency key so a repeat press sends
   one.
 - Every broadcast carries `{{{RESEND_UNSUBSCRIBE_URL}}}` in its text and HTML, so Resend
-  gives each reader an unsubscribe link and keeps the state.
+  gives each reader an unsubscribe link and keeps the state. Resend does not add the link
+  on its own, so never drop the placeholder.
 - A broadcast is named `Project update` plus one short hash per event, and the send route
   reads existing broadcasts before creating one. Keep that check, or events are emailed
   twice.
