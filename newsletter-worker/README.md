@@ -31,9 +31,10 @@ Worker has no database.
    event), then creates one broadcast to the segment and sends it. If a run stops between
    creating and sending, the next run sends that draft instead of a second copy. If
    Resend refuses, nothing is sent and the Worker answers with an error.
-6. Every broadcast has Resend's per-reader unsubscribe link (`{{{RESEND_UNSUBSCRIBE_URL}}}`)
-   in its text and HTML. Resend handles the unsubscribe page and stops later broadcasts
-   to that contact.
+6. The Worker writes Resend's per-reader unsubscribe placeholder
+   (`{{{RESEND_UNSUBSCRIBE_URL}}}`) into every broadcast's text and HTML; Resend does not
+   add one on its own. Resend fills in each reader's link, handles the unsubscribe page
+   and stops later broadcasts to that contact.
 
 ## Setup (owner steps, in order)
 
@@ -82,8 +83,8 @@ Resend's older Audiences API (`audienceId`) is deprecated; audiences are now seg
 which is what this Worker uses.
 
 Updates are sent automatically by the sync. A broadcast can also be written and sent by
-hand in Resend's dashboard to the same segment; include the unsubscribe link and send a
-test to yourself first. A hand-sent broadcast is not named "Project update ...", so the
+hand in Resend's dashboard to the same segment. Add the editor's unsubscribe footer
+(Resend does not add one on its own) and send a test to yourself first. A hand-sent broadcast is not named "Project update ...", so the
 sync never treats it as an announcement of a project event.
 
 ## What it stores
