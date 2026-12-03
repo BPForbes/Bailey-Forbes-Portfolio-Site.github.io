@@ -9,9 +9,10 @@
  *
  * Subscribers are Resend contacts in one segment (NEWSLETTER_SEGMENT_ID). An
  * address is added only when its owner presses the button on the confirmation
- * page, so an unconfirmed address is stored nowhere. The confirmation link
- * carries an HMAC-signed token (NEWSLETTER_CONFIRM_KEY); a plain GET never
- * changes anything, because mail scanners follow links.
+ * page, so an unconfirmed address is stored nowhere, and then gets one short
+ * welcome email. The confirmation link carries an HMAC-signed token
+ * (NEWSLETTER_CONFIRM_KEY); a plain GET never changes anything, because mail
+ * scanners follow links.
  *
  * Updates go out as Resend broadcasts to that segment. Resend replaces
  * {{{RESEND_UNSUBSCRIBE_URL}}} with each reader's own link and keeps the
@@ -241,6 +242,28 @@ async function addSubscriber(env, email) {
   return added.ok || added.status === 409 || added.status === 422;
 }
 
+/**
+ * One short welcome email after a confirmation. It is a courtesy: a failure is
+ * ignored, and pressing the button twice in a day sends it once (idempotency key).
+ */
+async function sendWelcome(env, email) {
+  if (!env.NEWSLETTER_FROM) return;
+  try {
+    await resend(env, 'POST', '/emails', {
+      from: env.NEWSLETTER_FROM,
+      to: [email],
+      subject: 'You are subscribed to Bailey Forbes project updates',
+      text: [
+        'Thanks for confirming. You will get an email from bailey-forbes.com when one of Bailey Forbes\'s projects is promoted to its main branch or ships a new major version.',
+        '',
+        'Every update has a link to unsubscribe.',
+      ].join('\n'),
+    }, { 'Idempotency-Key': `newsletter-welcome/${await hex(email, 16)}` });
+  } catch {
+    // The subscription is saved; the welcome is optional.
+  }
+}
+
 async function confirm(request, env, url) {
   if (!configured(env, 'RESEND_API_KEY', 'NEWSLETTER_CONFIRM_KEY')) return page(503, 'Not available', 'The newsletter is not available yet.');
   if (request.method !== 'GET' && request.method !== 'POST') return page(405, 'Not allowed', 'Use the link in your email.');
@@ -252,6 +275,7 @@ async function confirm(request, env, url) {
   }
   try {
     if (await addSubscriber(env, payload.e)) {
+      await sendWelcome(env, payload.e);
       return page(200, 'You are subscribed', 'You will get an email when a project ships a major release. Every email has an unsubscribe link.');
     }
   } catch {

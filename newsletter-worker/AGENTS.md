@@ -20,7 +20,9 @@ no route on the domain.
   artifact, a broadcast name or a test fixture.
 - Opt-in stays confirmed: an address becomes a contact only when its owner presses the
   button on the confirmation page. A plain GET never confirms, because mail scanners
-  follow links.
+  follow links. The welcome email after a confirmation is optional: its failure must
+  never undo the subscription, and it keeps its idempotency key so a repeat press sends
+  one.
 - Every broadcast carries `{{{RESEND_UNSUBSCRIBE_URL}}}` in its text and HTML, so Resend
   gives each reader an unsubscribe link and keeps the state.
 - A broadcast is named `Project update` plus one short hash per event, and the send route
