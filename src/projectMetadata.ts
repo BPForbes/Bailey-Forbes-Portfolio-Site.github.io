@@ -186,6 +186,12 @@ function softKey(event: TimelineEvent): string {
  * back, since an upstream project that has explicitly published zero releases
  * meant that, and stale curated rows should not reappear underneath it.
  *
+ * A non-empty generated list is extended, never replaced: a curated row newer
+ * than everything the repository lists, under a version it does not list,
+ * still shows. A repository's contract can lag its own releases (Flinstone's
+ * stopped at 5.0.0 while main shipped through 5.2.2), and the reader should
+ * see the release rather than the lag.
+ *
  * Sorted newest-first here rather than trusted from either source: a
  * generated contract already sorts its own list, but `data.ts` is
  * hand-maintained prose migrated in whatever order a static page happened to
@@ -194,7 +200,29 @@ function softKey(event: TimelineEvent): string {
  * reader sees.
  */
 export function namedReleasesFor(project: ProjectId): readonly NamedRelease[] {
-  const releases = repositoryMetadata(project)?.namedReleases ?? PORTFOLIO.namedReleases[project] ?? [];
+  const curated = PORTFOLIO.namedReleases[project] ?? [];
+  const generated = repositoryMetadata(project)?.namedReleases;
+  let releases: readonly NamedRelease[] = curated;
+  if (generated !== undefined && generated.length === 0) {
+    releases = [];
+  } else if (generated !== undefined) {
+    // The repository's own list wins wherever it reaches. A curated row is
+    // kept only when it is newer than the newest generated row and names a
+    // version the generated list does not, so a release the repository has
+    // shipped but not yet listed still shows, and a generated list that
+    // groups older versions differently is never doubled.
+    const newestGenerated = generated.reduce(
+      (newest, release) => (release.startDate > newest ? release.startDate : newest),
+      "",
+    );
+    const generatedVersions = new Set(generated.map((release) => release.version));
+    releases = [
+      ...generated,
+      ...curated.filter(
+        (release) => release.startDate > newestGenerated && !generatedVersions.has(release.version),
+      ),
+    ];
+  }
   return [...releases].sort(
     (left, right) => right.startDate.localeCompare(left.startDate) || right.version.localeCompare(left.version),
   );

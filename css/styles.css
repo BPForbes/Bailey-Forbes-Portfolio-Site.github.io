@@ -2292,6 +2292,23 @@ code {
   border-color: var(--action);
 }
 
+/* A development layer is half filled: on the trunk, not yet released. */
+.tl-item[data-kind="prerelease"] .tl-mark::before {
+  background: linear-gradient(90deg, var(--action) 50%, var(--surface-page) 50%);
+  border-color: var(--action);
+}
+
+/* Main and In development views of one project's timeline. */
+.tl-branch-switch {
+  margin-bottom: var(--space-3);
+}
+
+.tl-branch-note {
+  margin: 0 0 var(--space-3);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
 /* Date and counter share the first line, the title takes the second. Letting
    these wrap freely put the counter in a different place on every row. */
 .tl-head {
