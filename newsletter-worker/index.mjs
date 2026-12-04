@@ -523,6 +523,20 @@ export async function verifyWebhook(secret, headers, body, nowSeconds = Math.flo
 }
 
 /**
+ * Whether the contact is in NEWSLETTER_SEGMENT_ID. Resend's documented payload lists
+ * segment_ids, but the live contact.updated delivery leaves them out, so they are
+ * read from the contact's segments when absent. Undefined when that read fails.
+ */
+async function inNewsletterSegment(env, contact) {
+  if (Array.isArray(contact.segment_ids)) return contact.segment_ids.includes(env.NEWSLETTER_SEGMENT_ID);
+  const response = await resend(env, 'GET', `/contacts/${encodeURIComponent(contact.id)}/segments`);
+  if (response.status === 404) return false;
+  if (!response.ok) return undefined;
+  const list = await response.json();
+  return Array.isArray(list?.data) && list.data.some((segment) => segment?.id === env.NEWSLETTER_SEGMENT_ID);
+}
+
+/**
  * Resend's contact webhook. A newsletter contact (one in NEWSLETTER_SEGMENT_ID)
  * that has become unsubscribed, through the link in an update email or the
  * dashboard, is deleted, so the address is not kept. Contacts outside the segment
@@ -544,9 +558,11 @@ async function resendEvents(request, env) {
 
   const contact = event?.data;
   if (event?.type !== 'contact.updated' || contact?.unsubscribed !== true) return reply(200, { message: 'Ignored.' });
-  if (!Array.isArray(contact.segment_ids) || !contact.segment_ids.includes(env.NEWSLETTER_SEGMENT_ID)) return reply(200, { message: 'Not a newsletter contact.' });
   if (typeof contact.id !== 'string' || !contactIdShape.test(contact.id)) return reply(400, { message: 'Invalid contact.' });
   try {
+    const inSegment = await inNewsletterSegment(env, contact);
+    if (inSegment === undefined) return reply(502, { message: 'Could not read the contact\'s segments.' });
+    if (!inSegment) return reply(200, { message: 'Not a newsletter contact.' });
     const deleted = await resend(env, 'DELETE', `/contacts/${encodeURIComponent(contact.id)}`);
     if (!deleted.ok && deleted.status !== 404) return reply(502, { message: 'Email service did not delete the contact.' });
     return reply(200, { message: 'Deleted.' });
