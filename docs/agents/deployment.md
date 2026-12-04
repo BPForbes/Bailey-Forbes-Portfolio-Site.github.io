@@ -80,7 +80,9 @@ repository. Do not change `CNAME` on your own.
 - A second Worker, `portfolio-newsletter`, on its workers.dev address only. Subscribers
   are Resend contacts in one segment (`NEWSLETTER_SEGMENT_ID`), never in this repository.
 - Confirmed opt-in: the email link opens a page, and only its button adds the contact.
-  Updates are Resend broadcasts to the segment, with Resend's per-reader unsubscribe link.
+  Updates are Resend broadcasts to the segment, one per project and scoped to that
+  project's Resend topic (`NEWSLETTER_TOPICS`, on by default), with Resend's per-reader
+  unsubscribe link. Visitors narrow what they get with the site's topic filter.
   Resend's signed `contact.updated` webhook tells the Worker about an unsubscribe, and the
   Worker deletes that contact.
 - `sync-project-metadata.yml` keeps the pre-sync snapshot and, when it commits new facts,

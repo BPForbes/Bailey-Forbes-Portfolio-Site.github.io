@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import worker, { BROADCAST_PREFIX, broadcastName, signToken, updateBody, verifyToken, verifyWebhook } from './index.mjs';
-import { PROJECTS, TEMPLATES, projectSection, render, requiredKeys } from './templates.mjs';
+import worker, { BROADCAST_PREFIX, broadcastName, signToken, topicMap, updateBody, verifyToken, verifyWebhook } from './index.mjs';
+import { PROJECTS, TEMPLATES, projectList, projectSection, render, requiredKeys } from './templates.mjs';
 
 const environment = (overrides = {}) => ({
   NEWSLETTER_RATE_LIMITER: { limit: async () => ({ success: true }) },
@@ -11,6 +11,7 @@ const environment = (overrides = {}) => ({
   NEWSLETTER_SEGMENT_ID: 'segment-1',
   NEWSLETTER_CONFIRM_KEY: 'test-confirm-key-for-unit-tests-only',
   NEWSLETTER_SEND_TOKEN: 'test-send-token',
+  NEWSLETTER_TOPICS: { flinstone: 'topic-flinstone', keyquorum: 'topic-keyquorum', qpu: 'topic-qpu', 'homework-central': 'topic-hc' },
   ...overrides,
 });
 
@@ -91,7 +92,8 @@ test('sign-up only emails a confirmation link and stores nothing at Resend', asy
   const sent = resendCalls(calls);
   assert.deepEqual(sent.map((call) => call.route), ['POST /emails']);
   assert.deepEqual(sent[0].body.to, ['reader@example.com']);
-  assert.match(sent[0].options.headers['Idempotency-Key'], /^newsletter-confirm\/[0-9a-f]{32}\/\d+$/);
+  assert.match(sent[0].options.headers['Idempotency-Key'], /^newsletter-confirm\/[0-9a-f]{32}\/[0-9a-f]{8}\/\d+$/);
+  assert.match(sent[0].body.text, /releases of every one of Bailey Forbes's projects/);
   assert.ok(!sent[0].options.headers['Idempotency-Key'].includes('reader'), 'the key does not name the address');
 });
 
@@ -128,12 +130,16 @@ test('confirmed opt-in: the contact is created only when the button is pressed',
   const confirmed = await worker.fetch(formPost(`${base}/newsletter/confirm`, link.searchParams.get('t')), env);
   assert.equal(confirmed.status, 200);
   const create = resendCalls(calls).find((call) => call.route === 'POST /contacts');
-  assert.deepEqual(create.body, { email: 'reader@example.com', unsubscribed: false, segments: [{ id: 'segment-1' }] });
+  const everyTopic = ['topic-flinstone', 'topic-keyquorum', 'topic-qpu', 'topic-hc'].map((id) => ({ id, subscription: 'opt_in' }));
+  assert.deepEqual(create.body, { email: 'reader@example.com', unsubscribed: false, segments: [{ id: 'segment-1' }], topics: everyTopic });
   const welcome = resendCalls(calls).at(-1);
   assert.equal(welcome.route, 'POST /emails');
   assert.deepEqual(welcome.body.to, ['reader@example.com']);
   assert.match(welcome.body.subject, /You are subscribed/);
-  assert.match(welcome.options.headers['Idempotency-Key'], /^newsletter-welcome\/[0-9a-f]{32}$/);
+  assert.match(welcome.options.headers['Idempotency-Key'], /^newsletter-welcome\/[0-9a-f]{32}\/[0-9a-f]{8}$/);
+  const manage = welcome.body.text.match(/https:\/\/bailey-forbes\.com\/home\/#newsletter-manage=(\S+)/);
+  assert.ok(manage, 'the welcome email links to the site in preferences mode');
+  assert.equal((await verifyToken(env, manage[1], 'm'))?.e, 'reader@example.com');
 });
 
 test('a failed welcome email does not undo the subscription', async (t) => {
@@ -150,8 +156,9 @@ test('confirming an existing contact resubscribes it and adds it to the segment'
   const response = await worker.fetch(formPost(`${base}/newsletter/confirm`, token), env);
   assert.equal(response.status, 200);
   const routes = resendCalls(calls).map((call) => call.route);
-  assert.deepEqual(routes, ['GET /contacts/back%40example.com', 'PATCH /contacts/back%40example.com', 'POST /contacts/back%40example.com/segments/segment-1', 'POST /emails']);
+  assert.deepEqual(routes, ['GET /contacts/back%40example.com', 'PATCH /contacts/back%40example.com', 'POST /contacts/back%40example.com/segments/segment-1', 'PATCH /contacts/back%40example.com/topics', 'POST /emails']);
   assert.deepEqual(resendCalls(calls)[1].body, { unsubscribed: false });
+  assert.ok(resendCalls(calls)[3].body.every((topic) => topic.subscription === 'opt_in'), 'no choice means every project');
 });
 
 test('a failed save says so instead of claiming a subscription', async (t) => {
@@ -186,16 +193,20 @@ test('send needs the bearer token and well-formed events', async (t) => {
   assert.equal(calls.length, 0);
 });
 
-test('send creates and sends one broadcast to the segment, with Resend\'s unsubscribe link', async (t) => {
+test('send makes one broadcast per project, to that project\'s topic, with Resend\'s unsubscribe link', async (t) => {
   const calls = mockProviders(t);
   const response = await worker.fetch(sendRequest([event, second]), environment());
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { message: 'Sent.', sent: [event.id, second.id], broadcast: 'broadcast-new' });
+  assert.deepEqual(await response.json(), { message: 'Sent.', sent: [event.id, second.id], skipped: [], broadcasts: ['broadcast-new', 'broadcast-new'] });
   const routes = resendCalls(calls).map((call) => call.route);
-  assert.deepEqual(routes, ['GET /broadcasts', 'POST /broadcasts', 'POST /broadcasts/broadcast-new/send']);
-  const created = resendCalls(calls)[1].body;
+  assert.deepEqual(routes, ['GET /broadcasts', 'POST /broadcasts', 'POST /broadcasts/broadcast-new/send', 'POST /broadcasts', 'POST /broadcasts/broadcast-new/send']);
+  const [created, other] = resendCalls(calls).filter((call) => call.route === 'POST /broadcasts').map((call) => call.body);
   assert.equal(created.segment_id, 'segment-1');
-  assert.equal(created.name, await broadcastName([event, second]));
+  assert.equal(created.topic_id, 'topic-flinstone');
+  assert.equal(other.topic_id, 'topic-keyquorum');
+  assert.equal(created.name, await broadcastName([event]));
+  assert.ok(!created.html.includes('KeyQuorum'), 'a project\'s email holds only that project');
+  assert.match(created.html, /href="https:\/\/bailey-forbes\.com\/home\/#newsletter-form">Change which projects you get<\/a>/);
   assert.match(created.text, /Unsubscribe: \{\{\{RESEND_UNSUBSCRIBE_URL\}\}\}/);
   assert.match(created.html, /href="\{\{\{RESEND_UNSUBSCRIBE_URL\}\}\}"/);
   assert.match(created.html, /<a [^>]*href="https:\/\/github\.com\/BPForbes\/Bailey-Forbes-Flinstone\/pull\/371">Promote develop to main<\/a>/);
@@ -208,7 +219,7 @@ test('an event already in a sent broadcast is not announced again', async (t) =>
   const name = await broadcastName([event]);
   const calls = mockProviders(t, { broadcasts: [{ id: 'old', name, status: 'sent' }, { id: 'other', name: 'Spring sale', status: 'sent' }] });
   const env = environment();
-  assert.deepEqual(await (await worker.fetch(sendRequest([event]), env)).json(), { message: 'Nothing new.', sent: [], broadcast: null });
+  assert.deepEqual(await (await worker.fetch(sendRequest([event]), env)).json(), { message: 'Nothing new.', sent: [], skipped: [], broadcasts: [] });
   const mixed = await (await worker.fetch(sendRequest([event, second]), env)).json();
   assert.deepEqual(mixed.sent, [second.id]);
   const created = resendCalls(calls).find((call) => call.route === 'POST /broadcasts').body;
@@ -219,7 +230,7 @@ test('a draft left by a stopped run is sent instead of a second copy', async (t)
   const name = await broadcastName([event]);
   const calls = mockProviders(t, { broadcasts: [{ id: 'draft-1', name, status: 'draft' }] });
   const response = await (await worker.fetch(sendRequest([event]), environment())).json();
-  assert.equal(response.broadcast, 'draft-1');
+  assert.deepEqual(response.broadcasts, ['draft-1']);
   assert.deepEqual(resendCalls(calls).map((call) => call.route), ['GET /broadcasts', 'POST /broadcasts/draft-1/send']);
 });
 
@@ -293,7 +304,7 @@ test('with Resend templates on, emails use the published template and fall back 
   assert.equal(sent.length, 2);
   assert.equal(sent[0].body.template.id, 'newsletter-confirm');
   assert.match(sent[0].body.template.variables.CONFIRM_URL, /\/newsletter\/confirm\?t=/);
-  assert.match(sent[1].options.headers['Idempotency-Key'], /^newsletter-confirm\/[0-9a-f]{32}\/\d+\/local$/);
+  assert.match(sent[1].options.headers['Idempotency-Key'], /^newsletter-confirm\/[0-9a-f]{32}\/[0-9a-f]{8}\/\d+\/local$/);
   assert.match(sent[1].body.text, /\/newsletter\/confirm\?t=/);
 });
 
@@ -452,4 +463,170 @@ test('without segment_ids in the delivery, the contact\'s segments are read befo
   t.mock.restoreAll();
   mockProviders(t, { resend: { [`GET /contacts/${id}/segments`]: 500 } });
   assert.equal((await worker.fetch(await signedWebhook(event), env)).status, 502);
+});
+
+test('the topic map keeps known projects with well-formed ids, from an object or JSON text', () => {
+  assert.deepEqual([...topicMap({ NEWSLETTER_TOPICS: { qpu: 'q-1', flinstone: 'f-1', nope: 'x', keyquorum: 'bad id' } })], [['flinstone', 'f-1'], ['qpu', 'q-1']]);
+  assert.deepEqual([...topicMap({ NEWSLETTER_TOPICS: '{"qpu":"q-1"}' })], [['qpu', 'q-1']]);
+  assert.equal(topicMap({ NEWSLETTER_TOPICS: 'not json' }).size, 0);
+  assert.equal(topicMap({}).size, 0);
+});
+
+test('without project topics, sign-ups and sends are refused', async (t) => {
+  const calls = mockProviders(t);
+  const env = environment({ NEWSLETTER_TOPICS: {} });
+  assert.equal((await worker.fetch(subscribeRequest(), env)).status, 503);
+  assert.equal((await worker.fetch(sendRequest([event]), env)).status, 503);
+  assert.equal(calls.length, 0);
+});
+
+test('a sign-up narrowed to some projects confirms exactly those', async (t) => {
+  const env = environment();
+  const calls = mockProviders(t);
+  const response = await worker.fetch(subscribeRequest({ email: 'reader@example.com', token: 'turnstile', projects: ['qpu', 'keyquorum', 'qpu'] }), env);
+  assert.equal(response.status, 200);
+  const email = resendCalls(calls)[0];
+  assert.match(email.body.text, /releases of KeyQuorum and QPU\./);
+  const link = confirmLink(email);
+  assert.match(await (await worker.fetch(new Request(link), env)).text(), /releases of KeyQuorum and QPU/);
+  await worker.fetch(formPost(`${base}/newsletter/confirm`, link.searchParams.get('t')), env);
+  const create = resendCalls(calls).find((call) => call.route === 'POST /contacts');
+  assert.deepEqual(create.body.topics, [
+    { id: 'topic-flinstone', subscription: 'opt_out' },
+    { id: 'topic-keyquorum', subscription: 'opt_in' },
+    { id: 'topic-qpu', subscription: 'opt_in' },
+    { id: 'topic-hc', subscription: 'opt_out' },
+  ]);
+  assert.match(resendCalls(calls).at(-1).body.text, /releases of KeyQuorum and QPU/);
+});
+
+test('a sign-up with no project, an unknown one or one without a topic is refused', async (t) => {
+  for (const projects of [[], ['nope'], ['emr'], 'qpu']) {
+    const calls = mockProviders(t);
+    assert.equal((await worker.fetch(subscribeRequest({ email: 'a@example.com', token: 'turnstile', projects }), environment())).status, 400);
+    assert.equal(resendCalls(calls).length, 0);
+    t.mock.restoreAll();
+  }
+});
+
+test('different choices in one window each get their own confirmation', async (t) => {
+  const calls = mockProviders(t);
+  const env = environment();
+  await worker.fetch(subscribeRequest({ email: 'a@example.com', token: 'turnstile', projects: ['qpu'] }), env);
+  await worker.fetch(subscribeRequest({ email: 'a@example.com', token: 'turnstile' }), env);
+  const [a, b] = resendCalls(calls);
+  assert.notEqual(a.options.headers['Idempotency-Key'], b.options.headers['Idempotency-Key']);
+});
+
+test('projectList joins names for a sentence', () => {
+  assert.equal(projectList(['qpu']), 'QPU');
+  assert.equal(projectList(['keyquorum', 'qpu']), 'KeyQuorum and QPU');
+  assert.equal(projectList(['flinstone', 'keyquorum', 'qpu']), 'Flinstone Kernel, KeyQuorum and QPU');
+});
+
+const preferencesRequest = (body, origin = 'https://bailey-forbes.com') =>
+  new Request(`${base}/api/newsletter/preferences`, { method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+const manageToken = (env, email = 'reader@example.com') => signToken(env, { p: 'm', e: email, x: Math.floor(Date.now() / 1000) + 600 });
+
+test('preferences need the site\'s origin and a live preferences token', async (t) => {
+  const calls = mockProviders(t);
+  const env = environment();
+  const token = await manageToken(env);
+  assert.equal((await worker.fetch(preferencesRequest({ t: token, action: 'read' }, 'https://evil.example'), env)).status, 403);
+  assert.equal((await worker.fetch(preferencesRequest({ t: 'not-a-token', action: 'read' }), env)).status, 400);
+  const confirmOnly = await signToken(env, { p: 'c', e: 'reader@example.com', x: Math.floor(Date.now() / 1000) + 600 });
+  assert.equal((await worker.fetch(preferencesRequest({ t: confirmOnly, action: 'delete' }), env)).status, 400, 'a confirmation link cannot manage');
+  const expired = await signToken(env, { p: 'm', e: 'reader@example.com', x: 1 });
+  assert.equal((await worker.fetch(preferencesRequest({ t: expired, action: 'delete' }), env)).status, 400);
+  assert.equal(resendCalls(calls).length, 0);
+});
+
+test('reading preferences reports the address and its projects; unset topics count as on', async (t) => {
+  const env = environment();
+  mockProviders(t, { resend: {
+    'GET /contacts/reader%40example.com': { object: 'contact', id: 'c-1' },
+    'GET /contacts/reader%40example.com/topics': { data: [{ id: 'topic-flinstone', subscription: 'opt_out' }, { id: 'topic-qpu', subscription: 'opt_in' }] },
+  } });
+  const response = await worker.fetch(preferencesRequest({ t: await manageToken(env), action: 'read' }), env);
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.email, 'reader@example.com');
+  assert.deepEqual(body.projects, ['keyquorum', 'qpu', 'homework-central']);
+  assert.equal(body.all, false);
+});
+
+test('reading preferences for an address no longer subscribed says so', async (t) => {
+  const env = environment();
+  mockProviders(t);
+  assert.equal((await worker.fetch(preferencesRequest({ t: await manageToken(env), action: 'read' }), env)).status, 404);
+});
+
+test('saving preferences sets exactly the chosen topics, or every one', async (t) => {
+  const env = environment();
+  const token = await manageToken(env);
+  const calls = mockProviders(t);
+  const narrowed = await worker.fetch(preferencesRequest({ t: token, action: 'save', projects: ['flinstone'] }), env);
+  assert.equal(narrowed.status, 200);
+  assert.match((await narrowed.json()).message, /releases of Flinstone Kernel/);
+  const patch = resendCalls(calls).at(-1);
+  assert.equal(patch.route, 'PATCH /contacts/reader%40example.com/topics');
+  assert.deepEqual(patch.body.map((topic) => topic.subscription), ['opt_in', 'opt_out', 'opt_out', 'opt_out']);
+  const everything = await (await worker.fetch(preferencesRequest({ t: token, action: 'save' }), env)).json();
+  assert.equal(everything.all, true);
+  assert.ok(resendCalls(calls).at(-1).body.every((topic) => topic.subscription === 'opt_in'));
+  assert.equal((await worker.fetch(preferencesRequest({ t: token, action: 'save', projects: ['emr'] }), env)).status, 400);
+});
+
+test('removing an address deletes the contact; one already gone counts as removed', async (t) => {
+  const env = environment();
+  let calls = mockProviders(t);
+  assert.equal((await worker.fetch(preferencesRequest({ t: await manageToken(env), action: 'delete' }), env)).status, 200);
+  assert.equal(resendCalls(calls).at(-1).route, 'DELETE /contacts/reader%40example.com');
+  t.mock.restoreAll();
+  calls = mockProviders(t, { resend: { 'DELETE /contacts/reader%40example.com': 404 } });
+  assert.equal((await worker.fetch(preferencesRequest({ t: await manageToken(env), action: 'delete' }), env)).status, 200);
+  t.mock.restoreAll();
+  mockProviders(t, { resend: { 'DELETE /contacts/reader%40example.com': 500 } });
+  assert.equal((await worker.fetch(preferencesRequest({ t: await manageToken(env), action: 'delete' }), env)).status, 502);
+});
+
+test('preferences are rate limited per client', async (t) => {
+  const calls = mockProviders(t);
+  const env = environment({ NEWSLETTER_RATE_LIMITER: { limit: async () => ({ success: false }) } });
+  assert.equal((await worker.fetch(preferencesRequest({ t: await manageToken(env), action: 'read' }), env)).status, 429);
+  assert.equal(calls.length, 0);
+});
+
+test('a project without a topic is skipped and reported, not mailed to everyone', async (t) => {
+  const calls = mockProviders(t);
+  const emr = { id: 'marked:emr:1', project: 'emr', title: 'EMR note', href: 'https://bailey-forbes.com/projects/emr/' };
+  const body = await (await worker.fetch(sendRequest([emr, event]), environment())).json();
+  assert.deepEqual(body.sent, [event.id]);
+  assert.deepEqual(body.skipped, [emr.id]);
+  assert.equal(resendCalls(calls).filter((call) => call.route === 'POST /broadcasts').length, 1);
+});
+
+test('a failed project stops the run and reports what already went out', async (t) => {
+  let created = 0;
+  const calls = mockProviders(t);
+  t.mock.restoreAll();
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    const route = `${options?.method ?? 'GET'} ${new URL(String(url)).pathname}`;
+    calls.push({ route });
+    if (route === 'GET /broadcasts') return Response.json({ data: [], has_more: false });
+    if (route === 'POST /broadcasts') { created += 1; return created === 1 ? Response.json({ id: 'b-1' }) : Response.json({ message: 'no' }, { status: 422 }); }
+    return Response.json({ id: 'ok' });
+  });
+  const response = await worker.fetch(sendRequest([event, second]), environment());
+  assert.equal(response.status, 502);
+  const body = await response.json();
+  assert.deepEqual(body.sent, [event.id]);
+  assert.deepEqual(body.broadcasts, ['b-1']);
+});
+
+test('a welcome sent by hand gets a preferences link', async (t) => {
+  const calls = mockProviders(t);
+  const response = await worker.fetch(emailRequest({ to: 'Reader@example.com', template: 'welcome' }), environment());
+  assert.equal(response.status, 200);
+  assert.match(resendCalls(calls)[0].body.text, /#newsletter-manage=/);
 });

@@ -27,6 +27,7 @@ const TOPIC_KIND_LABELS = {
   platform: "Platforms",
   practice: "Practice"
 };
+const TOPIC_FILTER_CHANGE = "topicfilterchange";
 const BY_ID = new Map(TOPICS.map((topic) => [topic.id, topic]));
 function topicById(id) {
   return BY_ID.get(id);
@@ -105,6 +106,7 @@ function mountTopicFilters() {
       const text = selected.size === 0 ? "Showing everything." : `Showing ${parts.join(" and ")} tagged ${labels.join(" or ")}.`;
       for (const status of statuses) status.textContent = text;
     }
+    document.dispatchEvent(new CustomEvent(TOPIC_FILTER_CHANGE, { detail: { selected: [...selected] } }));
     const url = new URL(window.location.href);
     const value = serializeTopics(selected);
     if (value) url.searchParams.set("topics", value);
@@ -182,10 +184,12 @@ function mountTopicFilters() {
 }
 export {
   TOPICS,
+  TOPIC_FILTER_CHANGE,
   TOPIC_KIND_LABELS,
   matchesSelection,
   mountTopicFilters,
   parseTopicsParam,
   serializeTopics,
-  topicById
+  topicById,
+  topicsOf
 };

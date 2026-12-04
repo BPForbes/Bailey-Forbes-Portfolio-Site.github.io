@@ -843,6 +843,16 @@ widget and sends a confirmation email to the address typed above after the messa
 sent. Both the sign-up note and the sign-up answer ask people to check their spam folder
 if the confirmation does not arrive.
 
+A subscription covers every project by default. The form has no project checkboxes of
+its own: it follows the page's topic filter (B4, `src/topics.ts`, which announces each
+change as a `topicfilterchange` event), and a line above the address says which
+projects the current selection would email, using the same OR match the filter shows.
+Only the four tiles marked `data-newsletter-project` count, because only those projects
+ship releases. The contact form's box always signs up for every project. The welcome
+email's link opens the same form in preferences mode (`#newsletter-manage=<token>`,
+read and then removed from the address bar): the address fields hide, "Save my choice"
+saves the filter's selection, and a ghost button removes the address.
+
 ## Related instruction files
 
 These files refer to each other. A change to one that affects another should update both.

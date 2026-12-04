@@ -31,6 +31,14 @@ no route on the domain.
   `RESEND_WEBHOOK_SECRET` (with a five-minute window) before reading it, and deletes the
   contact only when it is unsubscribed and in `NEWSLETTER_SEGMENT_ID`. Never act on an
   unsigned delivery, and never delete a contact outside the segment.
+- Each project that ships releases has a Resend topic, on by default, listed in
+  `NEWSLETTER_TOPICS`. A contact is always given an explicit setting for every topic, so
+  "every project" stays the default whatever a topic's own default is. A release goes out
+  as one broadcast per project with that project's `topic_id`; an event whose project has
+  no topic is skipped and reported, never sent to the whole segment.
+- `POST /api/newsletter/preferences` acts only on a signed token of purpose `m` (the
+  welcome email's link to the site), never on an address in the request. A confirmation
+  token (`c`) cannot manage.
 - A broadcast is named `Project update` plus one short hash per event, and the send route
   reads existing broadcasts before creating one. Keep that check, or events are emailed
   twice.
