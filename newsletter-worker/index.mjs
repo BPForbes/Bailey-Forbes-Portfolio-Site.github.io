@@ -39,6 +39,12 @@ import { TEMPLATES, projectInfo, projectSection, render, requiredKeys } from './
 
 const origins = new Set(['https://bailey-forbes.com', 'https://www.bailey-forbes.com']);
 const hostnames = new Set(['bailey-forbes.com', 'www.bailey-forbes.com']);
+/**
+ * The page renders one Turnstile widget for both email forms (src/turnstile.ts), with
+ * the contact form's action, so the contact Worker needs no change. Tokens are still
+ * single-use: each sign-up spends its own.
+ */
+const TURNSTILE_ACTION = 'contact';
 const linkPrefixes = ['https://github.com/BPForbes/', 'https://bailey-forbes.com/'];
 const eventId = /^[A-Za-z0-9:._#/-]{1,200}$/;
 const tokenShape = /^[A-Za-z0-9_-]{10,1024}\.[A-Za-z0-9_-]{20,128}$/;
@@ -238,7 +244,7 @@ async function subscribe(request, env, base) {
     });
     if (!verify.ok) return reply(503, 'Verification unavailable. Please try again.');
     const result = await verify.json();
-    if (result.success !== true || !hostnames.has(result.hostname) || result.action !== 'newsletter') {
+    if (result.success !== true || !hostnames.has(result.hostname) || result.action !== TURNSTILE_ACTION) {
       return reply(400, 'Verification expired or failed. Please try again.');
     }
 
@@ -253,7 +259,7 @@ async function subscribe(request, env, base) {
     });
     // 409: the same key is in flight or was used, so the email is already on its way.
     if (!response.ok && response.status !== 409) return reply(502, 'Could not send the confirmation email. Please try again later.');
-    return reply(200, 'Check your inbox for a link to confirm your subscription.');
+    return reply(200, 'Check your inbox for a link to confirm your subscription. If it is not there, look in your spam folder.');
   } catch {
     return reply(503, 'Sign-up is unavailable right now. Please try again later.');
   }

@@ -580,7 +580,6 @@
           <p class="source-note">Your message is sent to Bailey through Resend. Cloudflare Turnstile checks for automated submissions.</p>
           <label class="consent" data-newsletter-optin hidden><input name="updates" type="checkbox"><span>Also email me project updates. I agree to get them at the address above, after I confirm by email, and can unsubscribe at any time.</span></label>
           <div data-turnstile></div>
-          <div data-turnstile-newsletter hidden></div>
           <button class="btn btn-primary" type="submit" disabled>Send message</button>
           <p id="contact-status" class="contact-status" role="status" aria-live="polite">Loading verification…</p>
           <noscript>Please use the email link below; the form requires JavaScript.</noscript>
@@ -623,8 +622,7 @@
           <p>Get an email when one of these projects ships a release. You confirm by email first, and every update has an unsubscribe link.</p>
           <label>Your email<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
           <label class="consent"><input name="consent" type="checkbox" required><span>I agree to get project update emails from bailey-forbes.com and can unsubscribe at any time.</span></label>
-          <p class="source-note">Your address is kept only to send these updates, through Resend. Cloudflare Turnstile checks for automated sign-ups.</p>
-          <div data-turnstile></div>
+          <p class="source-note">Your address is kept only to send these updates, through Resend. The Cloudflare Turnstile check in the contact form above also covers sign-ups. If the confirmation email does not arrive, check your spam folder.</p>
           <button class="btn btn-primary" type="submit" disabled>Subscribe</button>
           <p id="newsletter-status" class="contact-status" role="status" aria-live="polite">Loading verification…</p>
         </form>

@@ -11,7 +11,7 @@ export const NEWSLETTER_API: string = 'https://portfolio-newsletter.dx8tsbf5gq.w
 
 export type SubscribeResult = { ok: boolean; message: string };
 
-/** Request a confirmation email for `email`. `token` is a Turnstile token for the action `newsletter`. */
+/** Request a confirmation email for `email`. `token` is a token from the page's shared Turnstile widget (src/turnstile.ts). */
 export async function subscribe(email: string, token: string): Promise<SubscribeResult> {
   try {
     const response = await fetch(`${NEWSLETTER_API}/api/newsletter/subscribe`, {

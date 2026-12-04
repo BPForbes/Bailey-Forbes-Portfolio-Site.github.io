@@ -39,8 +39,9 @@ no route on the domain.
 - `POST /api/newsletter/email` is bearer-only, like `/send`, so the Worker is never an
   open relay. Its template list (`DIRECT_TEMPLATES`) never includes `confirm`.
 - The sign-up answer is the same whether or not the address is already subscribed.
-- The API enforces exact hostnames and the action `newsletter` itself. Do not relax
-  either.
+- The API enforces exact hostnames and the action `contact` itself: the page renders one
+  Turnstile widget for both email forms (`src/turnstile.ts`), and each sign-up spends its
+  own single-use token. Do not relax either check.
 - An event link must start with `https://github.com/BPForbes/` or
   `https://bailey-forbes.com/`. `scripts/lib/newsletter.mjs` enforces the same list.
 - `NEWSLETTER_FROM` must match the verified Resend domain.
