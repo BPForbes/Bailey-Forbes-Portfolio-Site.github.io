@@ -12,7 +12,7 @@ anything that decides what is published. Root instructions: [`AGENTS.md`](../../
 | Contact API | `contact-worker/wrangler.jsonc`, `contact-worker/index.mjs` | `portfolio-contact.<account>.workers.dev` only | Manual `wrangler deploy`, after secrets and sender are ready |
 | Newsletter API | `newsletter-worker/wrangler.jsonc`, `newsletter-worker/index.mjs`, a Resend segment | `portfolio-newsletter.<account>.workers.dev` only | Manual `wrangler deploy`, after the segment, secrets and sender are ready |
 | Typecheck | `.github/workflows/typecheck.yml` | Nothing; it gates pull requests and pushes | Pull request and push to `main` |
-| Metadata refresh | `.github/workflows/sync-project-metadata.yml` | Commits generated data, which then deploys; then posts migrations to the newsletter API when configured | Daily, manual, or `portfolio-project-updated` |
+| Metadata refresh | `.github/workflows/sync-project-metadata.yml` | Commits generated data and release articles, which then deploy; then posts migrations to the newsletter API when configured | Daily, manual, or `portfolio-project-updated` |
 
 ## GitHub Pages (the live site today)
 
@@ -91,6 +91,12 @@ repository. Do not change `CNAME` on your own.
   a `Newsletter:` line, see `newsletter-worker/README.md`) to the Worker with the `NEWSLETTER_SEND_TOKEN`
   secret, passed through `env:` only. With `NEWSLETTER_SEND_URL` or the secret unset it
   lists the events and sends nothing.
+- Before the commit, the same job plans those events (`--plan`) and, when there are any,
+  installs Playwright's Chromium and runs `scripts/release-pages.mjs`: one release article
+  per project under `projects/<id>/releases/`, with pictures of the project's public build,
+  committed with the metadata. The notify step (`--events`) then waits up to 15 minutes
+  (`NEWSLETTER_LIVE_TIMEOUT_SECONDS`) for the articles to be live before it sends. The
+  pictures are files in this repository, so there is no image storage to set up.
 - Secrets `TURNSTILE_SECRET`, `RESEND_API_KEY` (full access, because a sending-only key
   cannot manage contacts or broadcasts), `NEWSLETTER_CONFIRM_KEY`, `NEWSLETTER_SEND_TOKEN` and `RESEND_WEBHOOK_SECRET` (the Resend webhook's signing secret) are Worker secrets set with `wrangler secret put`. The send
   token is also a GitHub Actions secret; the URL is a repository variable.

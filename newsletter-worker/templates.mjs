@@ -192,7 +192,13 @@ const sectionStyle = {
   kind: 'font-size:12px;color:#59636e',
   summary: 'display:block;color:#1f2328',
   links: 'margin:0;font-size:13px',
+  picture: 'margin:4px 0 12px',
+  image: 'display:block;max-width:100%;height:auto;border:1px solid #d8dee4;border-radius:8px',
+  button: 'margin:0 0 12px',
 };
+
+/** Shown width in the email: the card's inner width at most. */
+const PICTURE_WIDTH = 500;
 
 /**
  * One project's section of an update email, as HTML and as text.
@@ -212,10 +218,27 @@ export function projectSection(projectId, events) {
     return `<li style="margin-bottom:6px">${link(event.href, event.title)}${kind}${summary}</li>`;
   }).join('');
   const links = [link(info.page, 'Project page'), ...(source ? [link(source, 'Source')] : [])].join(' &middot; ');
+  // One release article per project per run, so the first event that names one speaks for all.
+  const article = events.map((event) => event.article).find(Boolean);
+  const image = events.map((event) => event.image).find(Boolean);
+  let picture = '';
+  if (image) {
+    const width = Math.min(PICTURE_WIDTH, image.width);
+    const height = Math.round((image.height * width) / image.width);
+    const tag = (src) => `<img src="${escapeHtml(src)}" alt="${escapeHtml(image.alt)}" width="${width}" height="${height}" style="${sectionStyle.image}">`;
+    const shown = image.still
+      // Outlook for Windows shows only a GIF's first frame, so it gets the still picture instead.
+      ? `<!--[if mso]>${tag(image.still)}<![endif]--><!--[if !mso]><!-->${tag(image.src)}<!--<![endif]-->`
+      : tag(image.src);
+    picture = `<p style="${sectionStyle.picture}">${article ? `<a href="${escapeHtml(article)}">${shown}</a>` : shown}</p>`;
+  }
+  const button = article ? `<p style="${sectionStyle.button}"><a style="${style.button}" href="${escapeHtml(article)}">Read what changed</a></p>` : '';
   const html = `<div style="${sectionStyle.box} ${escapeHtml(info.accent)}">`
     + `<h2 style="${sectionStyle.name}">${link(info.page, info.name)}</h2>`
     + (versions.length ? `<p style="${sectionStyle.version}">Version ${escapeHtml(versions.join(', '))}</p>` : '')
+    + picture
     + `<ul style="${sectionStyle.list}">${items}</ul>`
+    + button
     + `<p style="${sectionStyle.links}">${links}</p></div>`;
   const text = [
     `${info.name}${versions.length ? ` (version ${versions.join(', ')})` : ''}`,
@@ -224,6 +247,7 @@ export function projectSection(projectId, events) {
       ...(event.summary ? [`  ${event.summary}`] : []),
       `  ${event.href}`,
     ]),
+    ...(article ? [`  Read what changed: ${article}`] : []),
     `  Project page: ${info.page}`,
     ...(source ? [`  Source: ${source}`] : []),
     '',

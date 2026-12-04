@@ -630,3 +630,43 @@ test('a welcome sent by hand gets a preferences link', async (t) => {
   assert.equal(response.status, 200);
   assert.match(resendCalls(calls)[0].body.text, /#newsletter-manage=/);
 });
+
+const article = 'https://bailey-forbes.com/projects/flinstone/releases/5.3.0/';
+const picture = { src: `${article}after.gif`, still: `${article}after.png`, alt: 'The Flinstone Kernel lab terminal.', width: 600, height: 400 };
+
+test('send keeps a release article and its picture, and refuses ones from anywhere else', async (t) => {
+  const calls = mockProviders(t);
+  const bad = [
+    { ...event, article: 'https://evil.example/projects/flinstone/releases/5.3.0/' },
+    { ...event, article: 'https://bailey-forbes.com/home/' },
+    { ...event, article, image: { ...picture, src: 'https://evil.example/after.gif' } },
+    { ...event, article, image: { ...picture, still: `${article}after.gif` } },
+    { ...event, article, image: { ...picture, width: 0 } },
+    { ...event, article, image: { ...picture, alt: '' } },
+    { ...event, article, image: 'after.png' },
+  ];
+  for (const item of bad) assert.equal((await worker.fetch(sendRequest([item]), environment())).status, 400, JSON.stringify(item));
+  const response = await worker.fetch(sendRequest([{ ...event, article, image: picture }]), environment());
+  assert.equal(response.status, 200);
+  const created = resendCalls(calls).find((call) => call.route === 'POST /broadcasts').body;
+  assert.match(created.html, /<a [^>]*href="https:\/\/bailey-forbes\.com\/projects\/flinstone\/releases\/5\.3\.0\/">Read what changed<\/a>/);
+  assert.match(created.html, /src="https:\/\/bailey-forbes\.com\/projects\/flinstone\/releases\/5\.3\.0\/after\.gif"/);
+  assert.match(created.text, /Read what changed: https:\/\/bailey-forbes\.com\/projects\/flinstone\/releases\/5\.3\.0\//);
+});
+
+test('the release picture is scaled to the email, linked to the article, and still for Outlook', () => {
+  const { html, text } = projectSection('flinstone', [{ ...event, article, image: { ...picture, width: 1200, height: 800 } }]);
+  assert.match(html, /<!--\[if mso\]><img src="[^"]+after\.png"[^>]* width="500" height="333"/);
+  assert.match(html, /<!--\[if !mso\]><!--><img src="[^"]+after\.gif" alt="The Flinstone Kernel lab terminal\." width="500" height="333"/);
+  assert.match(html, /<a href="https:\/\/bailey-forbes\.com\/projects\/flinstone\/releases\/5\.3\.0\/"><!--\[if mso\]>/);
+  assert.ok(html.indexOf('after.gif') < html.indexOf('<ul'), 'the picture comes before the list of changes');
+  assert.ok(!text.includes('after.gif'), 'the text version links the article, not the picture');
+
+  const stillOnly = projectSection('keyquorum', [{ ...second, image: { src: 'https://bailey-forbes.com/projects/keyquorum/releases/2.0.0/after.png', alt: 'The KeyQuorum Lab.', width: 300, height: 200 } }]);
+  assert.ok(!stillOnly.html.includes('[if mso]'), 'a PNG needs no Outlook fallback');
+  assert.match(stillOnly.html, /width="300" height="200"/);
+  assert.ok(!stillOnly.html.includes('Read what changed'), 'no button without an article');
+
+  const plain = projectSection('flinstone', [event]);
+  assert.ok(!plain.html.includes('<img') && !plain.html.includes('Read what changed'));
+});

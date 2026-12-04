@@ -66,6 +66,21 @@ const EVENT_KINDS = new Set(['promotion', 'major', 'marked']);
 const versionText = /^[0-9A-Za-z.+-]{1,40}$/;
 /** An event's `source` is its project's repository, from scripts/project-sources.mjs. */
 const SOURCE_PREFIX = 'https://github.com/BPForbes/';
+// A release article and its pictures, written by scripts/release-pages.mjs on the site itself.
+const articleUrl = /^https:\/\/bailey-forbes\.com\/projects\/[a-z0-9-]{1,40}\/releases\/[A-Za-z0-9][A-Za-z0-9.-]{0,63}\/$/;
+const pictureUrl = /^https:\/\/bailey-forbes\.com\/projects\/[a-z0-9-]{1,40}\/releases\/[A-Za-z0-9][A-Za-z0-9.-]{0,63}\/after\.(png|gif)$/;
+const pictureSide = (value) => Number.isInteger(value) && value >= 1 && value <= 4000;
+
+/** An event's picture, checked: undefined when absent, null when present but wrong. */
+function validImage(raw) {
+  if (raw === undefined) return undefined;
+  if (!raw || typeof raw !== 'object') return null;
+  const alt = plain(raw.alt, 200);
+  const still = raw.still === undefined ? undefined : raw.still;
+  if (typeof raw.src !== 'string' || !pictureUrl.test(raw.src) || !alt || !pictureSide(raw.width) || !pictureSide(raw.height)) return null;
+  if (still !== undefined && (typeof still !== 'string' || !pictureUrl.test(still) || !still.endsWith('.png'))) return null;
+  return { src: raw.src, ...(still ? { still } : {}), alt, width: raw.width, height: raw.height };
+}
 /** Broadcast names start with this, then one short hash per announced event. */
 export const BROADCAST_PREFIX = 'Project update';
 /** Pages of 100 broadcasts read before sending; the newest come first. */
@@ -481,11 +496,15 @@ function validEvents(value) {
     const version = typeof raw.version === 'string' && versionText.test(raw.version) ? raw.version : undefined;
     const summary = raw.summary === undefined ? undefined : plain(raw.summary, 300);
     const source = typeof raw.source === 'string' && raw.source.startsWith(SOURCE_PREFIX) && !/\s/.test(raw.source) && raw.source.length <= 200 ? raw.source : undefined;
+    const article = typeof raw.article === 'string' && articleUrl.test(raw.article) ? raw.article : undefined;
+    const image = validImage(raw.image);
     if (raw.version !== undefined && !version) return undefined;
     if (raw.source !== undefined && !source) return undefined;
+    if (raw.article !== undefined && !article) return undefined;
+    if (image === null) return undefined;
     if (!eventId.test(id) || seen.has(id) || !title || !linkPrefixes.some((prefix) => href.startsWith(prefix)) || /\s/.test(href) || href.length > 500) return undefined;
     seen.add(id);
-    events.push({ id, href, title, project, ...(kind ? { kind } : {}), ...(version ? { version } : {}), ...(summary ? { summary } : {}), ...(source ? { source } : {}) });
+    events.push({ id, href, title, project, ...(kind ? { kind } : {}), ...(version ? { version } : {}), ...(summary ? { summary } : {}), ...(source ? { source } : {}), ...(article ? { article } : {}), ...(image ? { image } : {}) });
   }
   return events;
 }
