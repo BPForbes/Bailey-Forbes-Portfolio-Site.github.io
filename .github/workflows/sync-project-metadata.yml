@@ -60,6 +60,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # The newsletter step at the end compares against the snapshot as it was
+      # before this run, so keep a copy outside the working tree.
+      - name: Keep the previous snapshot
+        run: cp data/project-metadata.json "$RUNNER_TEMP/previous-project-metadata.json" || true
+
       - name: Fetch and regenerate project metadata
         env:
           # Passed through the environment rather than interpolated into the
@@ -97,6 +102,31 @@ jobs:
             git --no-pager diff --stat -- data/project-metadata.json data/commit-bodies.json src/generated/projectMetadata.ts
           fi
 
+      # Finds what this sync will email about, before anything is pushed, so the
+      # release articles and their pictures go out in the same commit as the
+      # metadata. Sends nothing: the last step does, once the push is live.
+      - name: Plan the newsletter
+        id: plan
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PORTFOLIO_GITHUB_TOKEN: ${{ secrets.PORTFOLIO_GITHUB_TOKEN }}
+        run: node scripts/newsletter-notify.mjs --previous "$RUNNER_TEMP/previous-project-metadata.json" --plan "$RUNNER_TEMP/newsletter-events.json"
+
+      # Chromium for the release pictures, at the version package-lock.json pins
+      # for playwright. Only when there is a release to photograph.
+      - name: Install the browser for release pictures
+        if: steps.diff.outputs.changed == 'true' && steps.plan.outputs.events != '0' && steps.plan.outputs.events != ''
+        run: npx playwright install --with-deps chromium-headless-shell
+
+      # One article per project released (projects/<id>/releases/<version>/),
+      # with a picture of the live project from scripts/release-scenes.mjs and
+      # the last release's picture as "before". A scene that fails leaves the
+      # article without pictures; it never stops the sync.
+      - name: Write release articles
+        if: steps.diff.outputs.changed == 'true' && steps.plan.outputs.events != '0' && steps.plan.outputs.events != ''
+        run: node scripts/release-pages.mjs --events "$RUNNER_TEMP/newsletter-events.json"
+
       - name: Commit refreshed metadata
         if: steps.diff.outputs.changed == 'true'
         run: |
@@ -115,6 +145,8 @@ jobs:
           # Only the generated artefacts. Nothing else in the tree is this job's
           # to touch, and js/ is gitignored and rebuilt at deploy time anyway.
           git add data/project-metadata.json data/commit-bodies.json src/generated/projectMetadata.ts
+          # The release articles and pictures, when this sync found a release.
+          if [ -f data/releases.json ]; then git add -- data/releases.json 'projects/*/releases'; fi
           git commit -m "chore(portfolio): sync project metadata"
           # Someone may have pushed while this ran; rebase rather than fail.
           git pull --rebase origin "${GITHUB_REF_NAME}"
@@ -123,3 +155,25 @@ jobs:
           # and typecheck.yml runs on its own. This workflow has no push
           # trigger, so it cannot re-trigger itself.
           git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      # Emails newsletter subscribers about migrations (a develop -> main
+      # promotion, or a project reaching a new A.0.0) found in what was just
+      # published: the events the plan step found. Runs only after the push
+      # above succeeded, so an email never announces data that did not reach
+      # main, and it first waits (up to 15 minutes) for each release article
+      # and its picture to be live on bailey-forbes.com; an article still
+      # missing then is linked without its picture. Until NEWSLETTER_SEND_URL
+      # and NEWSLETTER_SEND_TOKEN are set it only lists what it found. A
+      # failure here leaves the metadata commit in place and fails the run, so
+      # it shows in Actions; the events of that run are not retried by the next
+      # sync, whose window starts after it. The Worker names each Resend
+      # broadcast after the events it announces and checks those names first,
+      # so no event is emailed twice.
+      - name: Notify newsletter subscribers
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PORTFOLIO_GITHUB_TOKEN: ${{ secrets.PORTFOLIO_GITHUB_TOKEN }}
+          NEWSLETTER_SEND_URL: ${{ vars.NEWSLETTER_SEND_URL }}
+          NEWSLETTER_SEND_TOKEN: ${{ secrets.NEWSLETTER_SEND_TOKEN }}
+        run: node scripts/newsletter-notify.mjs --events "$RUNNER_TEMP/newsletter-events.json"

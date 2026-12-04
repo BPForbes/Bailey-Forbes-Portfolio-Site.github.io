@@ -1,0 +1,228 @@
+# Portfolio newsletter API
+
+Emails people who opted in when one of the portfolio's projects ships a release:
+
+- a promotion pull request merged into a project's default branch (develop to main, or a
+  pull request titled "Promote develop ..."),
+- a project's synced version moving to a new major `A.0.0` (Flinstone 5.2.2 to 6.0.0), and
+- any other pull request merged into the default branch that is marked as
+  newsletter-worthy (below).
+
+## Marking a release as newsletter-worthy
+
+The marker lives on the pull request in the project's own repository, so nothing changes
+here to use it:
+
+- **Label:** add the label `newsletter` to a pull request into the default branch.
+- **Line:** or put a line in its description that starts `Newsletter:` followed by one
+  sentence, for example `Newsletter: Flinstone now boots on ARM.` The sentence appears in
+  the email under the pull request's title. It also works on a promotion pull request,
+  to say what the promotion brings.
+- **Opt out:** the label `no-newsletter`, or the line `Newsletter: skip`, keeps a pull
+  request out, a promotion included.
+
+A project announces promotions, new `A.0.0` versions and marked pull requests by
+default. To announce only marked pull requests for a project, set `newsletter: "marked"`
+on its entry in `scripts/project-sources.mjs`. The labels must be created once in each
+project repository (Issues, Labels, New label) before they can be added; the
+`Newsletter:` line needs no setup. Marks are read when the sync runs, so a label added
+after a later sync does not send anything.
+
+A subscription covers every project. A visitor can narrow it with the site's own topic
+filter (the "Filter by topic" tile on the home page): the projects the filter keeps are
+the ones emailed. Each project that ships releases is a Resend topic, on by default
+(`NEWSLETTER_TOPICS`), and each release is one email sent only to its project's topic.
+
+Resend keeps the subscriber list (a segment of contacts). When someone unsubscribes, Resend
+tells this Worker and the Worker deletes that contact, so the address is not kept. This
+Worker has no database.
+
+## How it fits together
+
+1. A visitor enters an address in the "Project updates" form on the home page and ticks
+   its consent box, or ticks "Also email me project updates" on the contact form, which
+   reuses the address typed there and always covers every project. A line above the
+   form's address says which projects the topic filter's current selection would email;
+   with nothing selected, that is every project. Both are hidden until `NEWSLETTER_API` in
+   `src/newsletter-api.ts` names this Worker. No Cloudflare feature tells a site a
+   visitor's email address, so a true one-click opt-in is not possible; the box is the
+   shortest honest path.
+2. The Worker checks Turnstile (action `contact`, exact hostnames) and a per-client
+   rate limit, then emails a confirmation link. The link carries the chosen projects, if
+   any, signed. Nothing is stored yet, at Resend or here.
+   Repeat sign-ups for one address within 10 minutes send one email (a Resend
+   idempotency key).
+3. The link opens a page with a "Confirm subscription" button. Only the press confirms:
+   the Worker then adds the address as a subscribed contact in the segment
+   `NEWSLETTER_SEGMENT_ID` (or resubscribes an existing contact and adds it), sets every
+   project topic to exactly the confirmed choice, and sends one short welcome email. The
+   welcome email links to the site's form in preferences mode
+   (`/home/#newsletter-manage=<token>`, purpose `m`, 30 days), where the topic filter
+   changes the choice through `POST /api/newsletter/preferences` and a button removes the
+   address. Signing up again with another selection also replaces the choice, after its
+   own confirmation; every update's footer points there. The link is signed with `NEWSLETTER_CONFIRM_KEY` and expires
+   after 48 hours. A welcome email that fails does not undo the subscription.
+4. `.github/workflows/sync-project-metadata.yml` keeps the snapshot from before each sync.
+   When the sync commits new facts, `scripts/newsletter-notify.mjs` compares the two and
+   asks GitHub for promotion and marked pull requests merged since the old snapshot, then
+   posts the events, each with its project's synced version, to `/api/newsletter/send`
+   with a bearer token. In the workflow this happens in two steps: before the commit,
+   `--plan` writes the events to a file and `scripts/release-pages.mjs` writes a release
+   article for each project in it (below); after the push, `--events` sends that file.
+5. The Worker reads the account's broadcasts, skips any event an earlier broadcast
+   already announced (each broadcast is named "Project update" plus a short hash per
+   event), then creates one broadcast per project, scoped to that project's topic
+   (`topic_id`), and sends it. An event for a project without a topic is skipped and
+   listed in the answer. If a run stops between
+   creating and sending, the next run sends that draft instead of a second copy. If
+   Resend refuses, that project and the ones after it are not sent, and the Worker
+   answers with an error that lists what already went out.
+6. The Worker writes Resend's per-reader unsubscribe placeholder
+   (`{{{RESEND_UNSUBSCRIBE_URL}}}`) into every broadcast's text and HTML; Resend does not
+   add one on its own. Resend fills in each reader's link, handles the unsubscribe page
+   and stops later broadcasts to that contact.
+7. Resend then sends a signed `contact.updated` webhook to
+   `/api/newsletter/resend-events`. The Worker checks the signature (`RESEND_WEBHOOK_SECRET`),
+   and if the contact is in the segment and now unsubscribed, deletes the contact. A
+   failed delete answers 502 so Resend retries. Someone who signs up again later goes
+   through the confirmation email like any new address.
+
+## Email templates
+
+`templates.mjs` holds every email once, as styled HTML plus plain text, with Resend's
+variable syntax (`{{{NAME}}}`):
+
+| Name | Alias in Resend | Variables | Used for |
+|---|---|---|---|
+| `confirm` | `newsletter-confirm` | `CONFIRM_URL`, `PROJECTS` (optional) | the confirmation link |
+| `welcome` | `newsletter-welcome` | `PREFERENCES_URL`, `PROJECTS` (optional) | after a confirmation |
+| `message` | `newsletter-message` | `MESSAGE`, `HEADING` (optional) | a plain message to one address |
+| `update` | not published | `SUBJECT`, `ITEMS_HTML`, `ITEMS_TEXT` | project-update broadcasts |
+
+An update has one section per project (`projectSection` and `PROJECTS` in
+`templates.mjs`): the project's name linked to its page on the site, its synced version,
+each change with its link, kind ("Released to main", "New major version", "Update") and
+`Newsletter:` sentence, then links to the project page and its source repository. The
+repository comes with the event (`source`, from `scripts/project-sources.mjs`), so the
+Worker keeps no copy of that mapping. Each project has its own accent on the section's
+left border. The subject names the project
+and change when there is one project, and the projects when there are several. A project
+the map does not know gets its id as the name and the home page as its link; add a name,
+page and accent to `PROJECTS` when you add a project.
+
+### Release articles and pictures
+
+Each project in an update gets a page on the site, `projects/<id>/releases/<version>/`
+(or the date when there is no version), written by `scripts/release-pages.mjs` and
+committed with the metadata. It lists the release's pull requests and `Newsletter:`
+sentences, with links; it summarises nothing. For Flinstone, KeyQuorum and QPU the job
+opens the project's public build in a headless browser (the scenes are in
+`scripts/release-scenes.mjs`), saves `after.png` and, when the scene takes frames,
+`after.gif` (ffmpeg, 600 px wide, kept only under 1 MB). The previous release's
+`after.png` is the "before", and the page ends with the live lab. Homework Central has
+no public build, so its articles have no pictures. A scene that fails leaves the article
+without pictures and says why in the run; it never stops the sync.
+
+The events then carry `article` and `image`. The Worker accepts only addresses under
+`https://bailey-forbes.com/projects/<id>/releases/`. The email shows the one picture
+(the GIF, with the PNG for Outlook, which shows only a GIF's first frame) linked to the
+article, then a "Read what changed" button. Before sending, the notify step waits up to
+`NEWSLETTER_LIVE_TIMEOUT_SECONDS` (900 by default) for each article and picture to be
+live; an article still missing then is linked without its picture. The pictures are
+files in the site's repository, so there is nothing to set up for image storage.
+
+By default the Worker fills these copies itself. To edit them without a code change,
+publish them to Resend once (`node scripts/newsletter-templates.mjs` lists them;
+`RESEND_API_KEY=... node scripts/newsletter-templates.mjs --apply` creates and publishes
+them), then set `NEWSLETTER_RESEND_TEMPLATES` to `"on"` in `wrangler.jsonc` and deploy.
+From then on the Worker sends by alias, so an edit published in Resend's dashboard takes
+effect on the next email. If Resend cannot use a template, the Worker sends its own copy
+instead. Broadcasts cannot use Resend templates, so `update` is always filled here.
+
+## Sending one email by API
+
+`POST /api/newsletter/email` sends the `message` or `welcome` template to one address.
+It needs the same bearer token as the send route, so it is for the owner and the sync,
+never for the public site:
+
+```bash
+curl -X POST https://portfolio-newsletter.<account>.workers.dev/api/newsletter/email \
+  -H "Authorization: Bearer $NEWSLETTER_SEND_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"to":"you@example.com","template":"message","subject":"Message from claude","variables":{"MESSAGE":"Hello."}}'
+```
+
+Only declared variables are accepted (strings, 2,000 characters at most), and required
+ones must be present. The confirmation template cannot be sent this way.
+
+## Setup (owner steps, in order)
+
+1. In Resend, verify the sending domain if it is not already. `NEWSLETTER_FROM` in
+   `wrangler.jsonc` must be on that domain. Create an API key for this Worker with full
+   access: it reads and writes contacts and broadcasts, which a sending-only key cannot.
+   The contact form's key can stay as it is.
+2. In Resend, create a segment (for example "Project updates") and put its id in
+   `NEWSLETTER_SEGMENT_ID` in `wrangler.jsonc`. The id is not a secret. The account's
+   default segment works too, but then every contact in it gets the updates. Then create
+   one topic per project that ships releases (Topics, default subscription Opt-in, which
+   cannot be changed later) and list them in `NEWSLETTER_TOPICS` as project id to topic
+   id. Until at least one is listed, sign-ups and sends answer 503.
+3. Optionally, set the unsubscribe page's title, colours and logo under Resend's
+   unsubscribe page settings.
+4. In the Turnstile widget for bailey-forbes.com, nothing changes: the page renders one
+   widget for both forms, with the contact form's site key and action `contact`.
+5. Set the secrets (each prompts for its value; never put one in a file):
+   ```bash
+   npx wrangler secret put TURNSTILE_SECRET --config newsletter-worker/wrangler.jsonc
+   npx wrangler secret put RESEND_API_KEY --config newsletter-worker/wrangler.jsonc          # the full-access key from step 1
+   npx wrangler secret put NEWSLETTER_CONFIRM_KEY --config newsletter-worker/wrangler.jsonc  # 32+ random bytes
+   npx wrangler secret put NEWSLETTER_SEND_TOKEN --config newsletter-worker/wrangler.jsonc   # 32+ random bytes
+   npx wrangler secret put RESEND_WEBHOOK_SECRET --config newsletter-worker/wrangler.jsonc   # the whsec_ secret from step 10
+   ```
+6. Validate and deploy:
+   ```bash
+   node --test newsletter-worker/index.test.mjs
+   node node_modules/wrangler/bin/wrangler.js deploy --dry-run --config newsletter-worker/wrangler.jsonc
+   node node_modules/wrangler/bin/wrangler.js deploy --config newsletter-worker/wrangler.jsonc
+   ```
+7. In this repository's GitHub settings, add the variable `NEWSLETTER_SEND_URL`
+   (`https://portfolio-newsletter.dx8tsbf5gq.workers.dev/api/newsletter/send`) and the
+   secret `NEWSLETTER_SEND_TOKEN` (the same value as step 5).
+8. Set `NEWSLETTER_API` in `src/newsletter-api.ts` to the Worker's origin to show the form
+   and the contact form's opt-in box.
+9. Optionally, publish the templates to Resend and turn on `NEWSLETTER_RESEND_TEMPLATES`
+   (see "Email templates" above).
+10. To delete unsubscribed addresses: in Resend, open Webhooks, add an endpoint with the
+    URL `https://portfolio-newsletter.dx8tsbf5gq.workers.dev/api/newsletter/resend-events`
+    and the event `contact.updated`, then copy its signing secret (it starts with
+    `whsec_`) into the `RESEND_WEBHOOK_SECRET` Worker secret. Until it is set, the route
+    answers 503 and unsubscribed contacts stay in Resend, marked unsubscribed.
+
+Until steps 7 and 8 are done, the sync only lists what it would announce, and the form
+stays hidden. Rotating `NEWSLETTER_CONFIRM_KEY` invalidates outstanding confirmation
+links only; existing subscribers are not affected.
+
+## Resend limits and sending by hand
+
+On Resend's free plan (as listed on resend.com/pricing, read 2026-12-03), marketing
+covers 1,000 contacts and 3 segments with no cap on broadcasts, and transactional email
+is 100 a day and 3,000 a month. Broadcasts count against the contact limit only. The
+confirmation and welcome emails are transactional, so they share the daily limit with
+anything else sent from the same Resend account, such as the contact form.
+
+Resend's older Audiences API (`audienceId`) is deprecated; audiences are now segments,
+which is what this Worker uses.
+
+Updates are sent automatically by the sync. A broadcast can also be written and sent by
+hand in Resend's dashboard to the same segment. Add the editor's unsubscribe footer
+(Resend does not add one on its own) and send a test to yourself first. A hand-sent broadcast is not named "Project update ...", so the
+sync never treats it as an announcement of a project event.
+
+## What it stores
+
+Nothing in Cloudflare. At Resend: a contact (the address) in one segment, with its
+project topic choices, created only
+after the confirmation press and deleted when it unsubscribes (step 10), the broadcasts
+sent, and the confirmation and welcome emails in Resend's email log, which deleting the
+contact does not clear. Broadcast
+names carry short hashes of event ids, never addresses. Deleting the segment or a contact
+in Resend removes it.

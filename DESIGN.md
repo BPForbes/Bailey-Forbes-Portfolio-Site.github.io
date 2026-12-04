@@ -826,6 +826,33 @@ its encrypted API key are ready. Automated backend tests and TypeScript compile
 pass; production email delivery and interactive browser verification remain
 pending those prerequisites.
 
+## Newsletter sign-up addition (2026-12-02)
+A "Project updates" form joins the contact section, below the contact pair. It reuses
+the contact form's classes, tokens and status tones, so no new token or contrast case is
+needed. The whole section has one Turnstile widget, in the contact form (action
+`contact`, from `src/turnstile.ts`), which covers both forms; each submit spends its own
+single-use token and the widget renews the next one by itself. The form ships with `hidden` and stays hidden, with or
+without scripting, until `NEWSLETTER_API` in `src/newsletter-api.ts` names the deployed
+newsletter Worker. Server messages are written as text, not markup. Interactive browser
+verification is pending that deployment.
+
+The form has a required consent checkbox (`.consent`, a 24 px box with `accent-color`
+from `--accent`). The contact form gains the same kind of box, "Also email me project
+updates", hidden on the same condition; ticking it spends a second token from the same
+widget and sends a confirmation email to the address typed above after the message is
+sent. Both the sign-up note and the sign-up answer ask people to check their spam folder
+if the confirmation does not arrive.
+
+A subscription covers every project by default. The form has no project checkboxes of
+its own: it follows the page's topic filter (B4, `src/topics.ts`, which announces each
+change as a `topicfilterchange` event), and a line above the address says which
+projects the current selection would email, using the same OR match the filter shows.
+Only the four tiles marked `data-newsletter-project` count, because only those projects
+ship releases. The contact form's box always signs up for every project. The welcome
+email's link opens the same form in preferences mode (`#newsletter-manage=<token>`,
+read and then removed from the address bar): the address fields hide, "Save my choice"
+saves the filter's selection, and a ghost button removes the address.
+
 ## Related instruction files
 
 These files refer to each other. A change to one that affects another should update both.

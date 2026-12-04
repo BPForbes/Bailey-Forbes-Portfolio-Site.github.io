@@ -1,0 +1,32 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "portfolio-newsletter",
+  "main": "index.mjs",
+  "account_id": "8ef26ceeda68e802067b590ffcc1e79d",
+  "compatibility_date": "2026-09-16",
+  "workers_dev": true,
+  "preview_urls": false,
+  "routes": [],
+  "vars": {
+    "NEWSLETTER_FROM": "Bailey Forbes Projects <updates@bailey-forbes.com>",
+    // The id of the Resend segment that holds subscribers (README, setup step 2).
+    // Empty: the Worker answers 503 and sends nothing.
+    "NEWSLETTER_SEGMENT_ID": "be70a08f-150e-423d-9713-816d486e141e",
+    // One Resend topic per project that ships releases (README, setup step 2). Not secret.
+    // Each release goes only to its project's topic. Empty: sign-ups and sends answer 503.
+    "NEWSLETTER_TOPICS": {
+      "flinstone": "cfe32c4e-a017-4078-b6bd-10932f63b04b",
+      "keyquorum": "1bb39e6f-f517-4b5c-9e53-1b302a34d290",
+      "qpu": "7db86798-c74f-4a53-bd23-d950c77b0d31",
+      "homework-central": "8f4cc170-2dc4-4238-9fc1-503b9745350d"
+    },
+    // "on": single emails use the templates published to Resend (scripts/newsletter-templates.mjs),
+    // so they can be edited in Resend's dashboard. Empty: the copies in templates.mjs are used.
+    "NEWSLETTER_RESEND_TEMPLATES": ""
+  },
+  // Five sign-up attempts per address per minute, counted at Cloudflare's edge.
+  "ratelimits": [
+    { "name": "NEWSLETTER_RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }
+  ],
+  "observability": { "enabled": false }
+}
