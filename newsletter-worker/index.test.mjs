@@ -420,7 +420,6 @@ test('the webhook deletes nothing unless signed, configured and about an unsubsc
     unsubscribed({ unsubscribed: false }),
     { ...unsubscribed(), type: 'contact.created' },
     unsubscribed({ segment_ids: ['some-other-segment'] }),
-    unsubscribed({ segment_ids: undefined }),
   ]) {
     assert.equal((await worker.fetch(await signedWebhook(event), env)).status, 200);
   }
@@ -436,4 +435,20 @@ test('a failed delete asks Resend to retry; a contact already gone counts as del
   t.mock.restoreAll();
   mockProviders(t, { resend: { [route]: 404 } });
   assert.equal((await worker.fetch(await signedWebhook(unsubscribed()), env)).status, 200);
+});
+
+test('without segment_ids in the delivery, the contact\'s segments are read before deleting', async (t) => {
+  const env = environment({ RESEND_WEBHOOK_SECRET: webhookSecret });
+  const id = 'e169aa45-1ecf-4183-9955-b1499d5701d3';
+  const event = unsubscribed({ segment_ids: undefined });
+  let calls = mockProviders(t, { resend: { [`GET /contacts/${id}/segments`]: { object: 'list', data: [{ id: 'segment-1', name: 'General' }] } } });
+  assert.equal((await worker.fetch(await signedWebhook(event), env)).status, 200);
+  assert.deepEqual(resendCalls(calls).map((call) => call.route), [`GET /contacts/${id}/segments`, `DELETE /contacts/${id}`]);
+  t.mock.restoreAll();
+  calls = mockProviders(t, { resend: { [`GET /contacts/${id}/segments`]: { object: 'list', data: [{ id: 'another' }] } } });
+  assert.equal((await worker.fetch(await signedWebhook(event), env)).status, 200);
+  assert.deepEqual(resendCalls(calls).map((call) => call.route), [`GET /contacts/${id}/segments`]);
+  t.mock.restoreAll();
+  mockProviders(t, { resend: { [`GET /contacts/${id}/segments`]: 500 } });
+  assert.equal((await worker.fetch(await signedWebhook(event), env)).status, 502);
 });
