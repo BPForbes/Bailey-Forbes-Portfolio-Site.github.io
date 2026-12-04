@@ -81,6 +81,8 @@ repository. Do not change `CNAME` on your own.
   are Resend contacts in one segment (`NEWSLETTER_SEGMENT_ID`), never in this repository.
 - Confirmed opt-in: the email link opens a page, and only its button adds the contact.
   Updates are Resend broadcasts to the segment, with Resend's per-reader unsubscribe link.
+  Resend's signed `contact.updated` webhook tells the Worker about an unsubscribe, and the
+  Worker deletes that contact.
 - `sync-project-metadata.yml` keeps the pre-sync snapshot and, when it commits new facts,
   runs `scripts/newsletter-notify.mjs`. That script posts release events (promotion pull
   requests, new `A.0.0` versions, and pull requests marked with the `newsletter` label or
@@ -88,7 +90,7 @@ repository. Do not change `CNAME` on your own.
   secret, passed through `env:` only. With `NEWSLETTER_SEND_URL` or the secret unset it
   lists the events and sends nothing.
 - Secrets `TURNSTILE_SECRET`, `RESEND_API_KEY` (full access, because a sending-only key
-  cannot manage contacts or broadcasts), `NEWSLETTER_CONFIRM_KEY` and `NEWSLETTER_SEND_TOKEN` are Worker secrets set with `wrangler secret put`. The send
+  cannot manage contacts or broadcasts), `NEWSLETTER_CONFIRM_KEY`, `NEWSLETTER_SEND_TOKEN` and `RESEND_WEBHOOK_SECRET` (the Resend webhook's signing secret) are Worker secrets set with `wrangler secret put`. The send
   token is also a GitHub Actions secret; the URL is a repository variable.
 - Validate before deploy: `node --test newsletter-worker/index.test.mjs`, then
   `node node_modules/wrangler/bin/wrangler.js deploy --dry-run --config newsletter-worker/wrangler.jsonc`.

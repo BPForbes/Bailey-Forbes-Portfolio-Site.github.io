@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import worker, { BROADCAST_PREFIX, broadcastName, signToken, updateBody, verifyToken } from './index.mjs';
+import worker, { BROADCAST_PREFIX, broadcastName, signToken, updateBody, verifyToken, verifyWebhook } from './index.mjs';
 import { PROJECTS, TEMPLATES, projectSection, render, requiredKeys } from './templates.mjs';
 
 const environment = (overrides = {}) => ({
@@ -360,4 +360,80 @@ test('send keeps kind, version and summary, and refuses a bad version', async (t
   assert.match(created.html, /Version 2\.1\.0/);
   assert.match(created.html, />Update</);
   assert.match(created.html, /href="https:\/\/github\.com\/BPForbes\/KeyQuorum">Source</);
+});
+
+// Svix's published test vector (docs.svix.com/receiving/verifying-payloads/how-manual).
+const svixVector = {
+  secret: 'whsec_plJ3nmyCDGBKInavdOK15jsl',
+  id: 'msg_loFOjxBNrRLzqYUf',
+  timestamp: '1731705121',
+  body: '{"event_type":"ping","data":{"success":true}}',
+  signature: 'v1,rAvfW3dJ/X/qxhsaXPOyyCGmRKsaKWcsNccKXlIktD0=',
+};
+const svixHeaders = (id, timestamp, signature) => new Headers({ 'svix-id': id, 'svix-timestamp': timestamp, 'svix-signature': signature });
+
+/** A webhook secret for tests and a signer that matches verifyWebhook. */
+const webhookSecret = `whsec_${Buffer.from('test-only-webhook-key-material-32').toString('base64')}`;
+async function signedWebhook(event, { secret = webhookSecret, timestamp = String(Math.floor(Date.now() / 1000)) } = {}) {
+  const body = JSON.stringify(event);
+  const key = await crypto.subtle.importKey('raw', Buffer.from(secret.slice(6), 'base64'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const mac = Buffer.from(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`msg_1.${timestamp}.${body}`))).toString('base64');
+  return new Request(`${base}/api/newsletter/resend-events`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'svix-id': 'msg_1', 'svix-timestamp': timestamp, 'svix-signature': `v1,${mac}` },
+    body,
+  });
+}
+const unsubscribed = (overrides = {}) => ({
+  type: 'contact.updated',
+  created_at: '2026-12-04T17:00:00.000Z',
+  data: { id: 'e169aa45-1ecf-4183-9955-b1499d5701d3', email: 'reader@example.com', segment_ids: ['segment-1'], unsubscribed: true, ...overrides },
+});
+
+test('webhook signatures follow Svix, including its published test vector', async () => {
+  const { secret, id, timestamp, body, signature } = svixVector;
+  const at = Number(timestamp);
+  assert.equal(await verifyWebhook(secret, svixHeaders(id, timestamp, signature), body, at), true);
+  assert.equal(await verifyWebhook(secret, svixHeaders(id, timestamp, `v1,bm9wZQ== ${signature}`), body, at), true);
+  assert.equal(await verifyWebhook(secret, svixHeaders(id, timestamp, signature), `${body} `, at), false);
+  assert.equal(await verifyWebhook(secret, svixHeaders('msg_other', timestamp, signature), body, at), false);
+  assert.equal(await verifyWebhook(secret, svixHeaders(id, timestamp, signature.replace('v1', 'v2')), body, at), false);
+  assert.equal(await verifyWebhook(secret, svixHeaders(id, timestamp, signature), body, at + 301), false);
+  assert.equal(await verifyWebhook('not-a-secret', svixHeaders(id, timestamp, signature), body, at), false);
+});
+
+test('an unsubscribed newsletter contact is deleted from Resend', async (t) => {
+  const calls = mockProviders(t);
+  const response = await worker.fetch(await signedWebhook(unsubscribed()), environment({ RESEND_WEBHOOK_SECRET: webhookSecret }));
+  assert.equal(response.status, 200);
+  assert.deepEqual(resendCalls(calls).map((call) => call.route), ['DELETE /contacts/e169aa45-1ecf-4183-9955-b1499d5701d3']);
+});
+
+test('the webhook deletes nothing unless signed, configured and about an unsubscribed newsletter contact', async (t) => {
+  const calls = mockProviders(t);
+  const env = environment({ RESEND_WEBHOOK_SECRET: webhookSecret });
+  assert.equal((await worker.fetch(await signedWebhook(unsubscribed()), environment())).status, 503);
+  assert.equal((await worker.fetch(await signedWebhook(unsubscribed(), { secret: `whsec_${Buffer.from('another-key').toString('base64')}` }), env)).status, 401);
+  assert.equal((await worker.fetch(await signedWebhook(unsubscribed(), { timestamp: '1000' }), env)).status, 401);
+  assert.equal((await worker.fetch(new Request(`${base}/api/newsletter/resend-events`), env)).status, 405);
+  for (const event of [
+    unsubscribed({ unsubscribed: false }),
+    { ...unsubscribed(), type: 'contact.created' },
+    unsubscribed({ segment_ids: ['some-other-segment'] }),
+    unsubscribed({ segment_ids: undefined }),
+  ]) {
+    assert.equal((await worker.fetch(await signedWebhook(event), env)).status, 200);
+  }
+  assert.equal((await worker.fetch(await signedWebhook(unsubscribed({ id: '../broadcasts' })), env)).status, 400);
+  assert.deepEqual(resendCalls(calls), []);
+});
+
+test('a failed delete asks Resend to retry; a contact already gone counts as deleted', async (t) => {
+  const env = environment({ RESEND_WEBHOOK_SECRET: webhookSecret });
+  const route = 'DELETE /contacts/e169aa45-1ecf-4183-9955-b1499d5701d3';
+  mockProviders(t, { resend: { [route]: 500 } });
+  assert.equal((await worker.fetch(await signedWebhook(unsubscribed()), env)).status, 502);
+  t.mock.restoreAll();
+  mockProviders(t, { resend: { [route]: 404 } });
+  assert.equal((await worker.fetch(await signedWebhook(unsubscribed()), env)).status, 200);
 });

@@ -28,7 +28,8 @@ project repository (Issues, Labels, New label) before they can be added; the
 `Newsletter:` line needs no setup. Marks are read when the sync runs, so a label added
 after a later sync does not send anything.
 
-Resend keeps the subscriber list (a segment of contacts) and the unsubscribe state. This
+Resend keeps the subscriber list (a segment of contacts). When someone unsubscribes, Resend
+tells this Worker and the Worker deletes that contact, so the address is not kept. This
 Worker has no database.
 
 ## How it fits together
@@ -62,6 +63,11 @@ Worker has no database.
    (`{{{RESEND_UNSUBSCRIBE_URL}}}`) into every broadcast's text and HTML; Resend does not
    add one on its own. Resend fills in each reader's link, handles the unsubscribe page
    and stops later broadcasts to that contact.
+7. Resend then sends a signed `contact.updated` webhook to
+   `/api/newsletter/resend-events`. The Worker checks the signature (`RESEND_WEBHOOK_SECRET`),
+   and if the contact is in the segment and now unsubscribed, deletes the contact. A
+   failed delete answers 502 so Resend retries. Someone who signs up again later goes
+   through the confirmation email like any new address.
 
 ## Email templates
 
@@ -128,6 +134,7 @@ ones must be present. The confirmation template cannot be sent this way.
    npx wrangler secret put RESEND_API_KEY --config newsletter-worker/wrangler.jsonc          # the full-access key from step 1
    npx wrangler secret put NEWSLETTER_CONFIRM_KEY --config newsletter-worker/wrangler.jsonc  # 32+ random bytes
    npx wrangler secret put NEWSLETTER_SEND_TOKEN --config newsletter-worker/wrangler.jsonc   # 32+ random bytes
+   npx wrangler secret put RESEND_WEBHOOK_SECRET --config newsletter-worker/wrangler.jsonc   # the whsec_ secret from step 10
    ```
 6. Validate and deploy:
    ```bash
@@ -142,6 +149,11 @@ ones must be present. The confirmation template cannot be sent this way.
    and the contact form's opt-in box.
 9. Optionally, publish the templates to Resend and turn on `NEWSLETTER_RESEND_TEMPLATES`
    (see "Email templates" above).
+10. To delete unsubscribed addresses: in Resend, open Webhooks, add an endpoint with the
+    URL `https://portfolio-newsletter.dx8tsbf5gq.workers.dev/api/newsletter/resend-events`
+    and the event `contact.updated`, then copy its signing secret (it starts with
+    `whsec_`) into the `RESEND_WEBHOOK_SECRET` Worker secret. Until it is set, the route
+    answers 503 and unsubscribed contacts stay in Resend, marked unsubscribed.
 
 Until steps 7 and 8 are done, the sync only lists what it would announce, and the form
 stays hidden. Rotating `NEWSLETTER_CONFIRM_KEY` invalidates outstanding confirmation
@@ -165,8 +177,9 @@ sync never treats it as an announcement of a project event.
 
 ## What it stores
 
-Nothing in Cloudflare. At Resend: a contact (the address and its subscription state) in
-one segment, created only after the confirmation press, the broadcasts sent, and the
-confirmation and welcome emails in Resend's email log. Broadcast
+Nothing in Cloudflare. At Resend: a contact (the address) in one segment, created only
+after the confirmation press and deleted when it unsubscribes (step 10), the broadcasts
+sent, and the confirmation and welcome emails in Resend's email log, which deleting the
+contact does not clear. Broadcast
 names carry short hashes of event ids, never addresses. Deleting the segment or a contact
 in Resend removes it.
