@@ -61,6 +61,11 @@ no route on the domain.
 - The newsletter marker (label `newsletter` or a `Newsletter:` line; `no-newsletter` or
   `Newsletter: skip` opts out) is read in `scripts/lib/newsletter.mjs`. Event kinds,
   `version` and `summary` are validated again here; keep both lists in step.
+- An event's `article` and `image` come from `scripts/release-pages.mjs`. The Worker takes
+  them only under `https://bailey-forbes.com/projects/<id>/releases/<slug>/` (a picture
+  must be that folder's `after.png` or `after.gif`, and a `still` must be a PNG) and
+  refuses the whole send otherwise. Keep that check and `scripts/lib/release-articles.mjs`
+  in step.
 - Deploying this Worker, setting its secrets and creating the Resend segment are human
   steps. Do not run `wrangler deploy` or `wrangler secret`, or call Resend with a real key,
   without a request to do it. Do not send a test email or broadcast to a real address.

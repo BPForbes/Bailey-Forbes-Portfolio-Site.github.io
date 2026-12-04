@@ -66,7 +66,9 @@ Worker has no database.
    When the sync commits new facts, `scripts/newsletter-notify.mjs` compares the two and
    asks GitHub for promotion and marked pull requests merged since the old snapshot, then
    posts the events, each with its project's synced version, to `/api/newsletter/send`
-   with a bearer token.
+   with a bearer token. In the workflow this happens in two steps: before the commit,
+   `--plan` writes the events to a file and `scripts/release-pages.mjs` writes a release
+   article for each project in it (below); after the push, `--events` sends that file.
 5. The Worker reads the account's broadcasts, skips any event an earlier broadcast
    already announced (each broadcast is named "Project update" plus a short hash per
    event), then creates one broadcast per project, scoped to that project's topic
@@ -107,6 +109,27 @@ left border. The subject names the project
 and change when there is one project, and the projects when there are several. A project
 the map does not know gets its id as the name and the home page as its link; add a name,
 page and accent to `PROJECTS` when you add a project.
+
+### Release articles and pictures
+
+Each project in an update gets a page on the site, `projects/<id>/releases/<version>/`
+(or the date when there is no version), written by `scripts/release-pages.mjs` and
+committed with the metadata. It lists the release's pull requests and `Newsletter:`
+sentences, with links; it summarises nothing. For Flinstone, KeyQuorum and QPU the job
+opens the project's public build in a headless browser (the scenes are in
+`scripts/release-scenes.mjs`), saves `after.png` and, when the scene takes frames,
+`after.gif` (ffmpeg, 600 px wide, kept only under 1 MB). The previous release's
+`after.png` is the "before", and the page ends with the live lab. Homework Central has
+no public build, so its articles have no pictures. A scene that fails leaves the article
+without pictures and says why in the run; it never stops the sync.
+
+The events then carry `article` and `image`. The Worker accepts only addresses under
+`https://bailey-forbes.com/projects/<id>/releases/`. The email shows the one picture
+(the GIF, with the PNG for Outlook, which shows only a GIF's first frame) linked to the
+article, then a "Read what changed" button. Before sending, the notify step waits up to
+`NEWSLETTER_LIVE_TIMEOUT_SECONDS` (900 by default) for each article and picture to be
+live; an article still missing then is linked without its picture. The pictures are
+files in the site's repository, so there is nothing to set up for image storage.
 
 By default the Worker fills these copies itself. To edit them without a code change,
 publish them to Resend once (`node scripts/newsletter-templates.mjs` lists them;

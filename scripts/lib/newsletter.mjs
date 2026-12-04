@@ -232,3 +232,59 @@ export function acceptableEvents(events) {
     return rest;
   });
 }
+
+/**
+ * Wait until each event's release article answers on the live site, so the email
+ * never links a page, or shows a picture, that is not deployed yet. Polls every
+ * `intervalMs` until `timeoutMs`; an article still missing then keeps its link
+ * (it will be live shortly) but loses its picture.
+ *
+ * @param {Array<NewsletterEvent & { article?: string, image?: object }>} events
+ * @param {object} [options]
+ * @param {number} [options.timeoutMs]
+ * @param {number} [options.intervalMs]
+ * @param {(url: string) => Promise<boolean>} [options.isLive]
+ * @param {(ms: number) => Promise<void>} [options.sleep]
+ * @param {() => number} [options.now]
+ * @param {(line: string) => void} [options.log]
+ */
+export async function waitForArticles(events, options = {}) {
+  const {
+    timeoutMs = 900000,
+    intervalMs = 20000,
+    isLive = async (url) => {
+      try {
+        const response = await fetch(url, { method: "HEAD", redirect: "follow", signal: AbortSignal.timeout(15000) });
+        return response.ok;
+      } catch {
+        return false;
+      }
+    },
+    sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    now = () => Date.now(),
+    log = () => {},
+  } = options;
+  // An article counts as live once its picture is too, since both come from one deploy.
+  const checks = new Map();
+  for (const event of events) {
+    if (typeof event.article !== "string" || checks.has(event.article)) continue;
+    const image = /** @type {{ src?: string } | undefined} */ (event.image);
+    checks.set(event.article, image?.src ? [event.article, image.src] : [event.article]);
+  }
+  const pending = new Set(checks.keys());
+  const deadline = now() + timeoutMs;
+  while (pending.size > 0) {
+    for (const article of [...pending]) {
+      const answers = await Promise.all((checks.get(article) ?? []).map((url) => isLive(url)));
+      if (answers.every(Boolean)) pending.delete(article);
+    }
+    if (pending.size === 0 || now() >= deadline) break;
+    await sleep(intervalMs);
+  }
+  for (const article of pending) log(`! ${article} is not live yet; sending its link without the picture`);
+  return events.map((event) => {
+    if (typeof event.article !== "string" || !pending.has(event.article) || !event.image) return event;
+    const { image: _image, ...rest } = event;
+    return rest;
+  });
+}
