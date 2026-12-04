@@ -15,10 +15,10 @@
     // One Resend topic per project that ships releases (README, setup step 2). Not secret.
     // Each release goes only to its project's topic. Empty: sign-ups and sends answer 503.
     "NEWSLETTER_TOPICS": {
-      "flinstone": "863e7e56-43ce-443e-abcd-eaa6060de560",
-      "keyquorum": "9f676d4d-ca31-45a3-9bcf-392693a692ce",
-      "qpu": "6ab9eaa4-374a-4d34-aa2c-58f91bc2ef48",
-      "homework-central": "62be934f-0bea-4ec1-97ee-4e43a73dbad2"
+      "flinstone": "cfe32c4e-a017-4078-b6bd-10932f63b04b",
+      "keyquorum": "1bb39e6f-f517-4b5c-9e53-1b302a34d290",
+      "qpu": "7db86798-c74f-4a53-bd23-d950c77b0d31",
+      "homework-central": "8f4cc170-2dc4-4238-9fc1-503b9745350d"
     },
     // "on": single emails use the templates published to Resend (scripts/newsletter-templates.mjs),
     // so they can be edited in Resend's dashboard. Empty: the copies in templates.mjs are used.
