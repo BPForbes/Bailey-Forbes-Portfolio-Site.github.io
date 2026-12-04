@@ -22,7 +22,7 @@ const subscribeRequest = (body = { email: 'Reader@Example.com', token: 'turnstil
  * A stand-in for Turnstile and the parts of the Resend API the Worker uses.
  * `resend` maps "METHOD /path" (path without query) to a status or a body.
  */
-function mockProviders(t, { verification = { success: true, hostname: 'bailey-forbes.com', action: 'newsletter' }, resend = {}, broadcasts = [] } = {}) {
+function mockProviders(t, { verification = { success: true, hostname: 'bailey-forbes.com', action: 'contact' }, resend = {}, broadcasts = [] } = {}) {
   const calls = [];
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     const target = new URL(String(url));
@@ -73,8 +73,8 @@ test('sign-up is rate limited per client', async (t) => {
   assert.equal(calls.length, 0);
 });
 
-test('Turnstile must pass for this site and the newsletter action', async (t) => {
-  for (const verification of [{ success: false }, { success: true, hostname: 'evil.example', action: 'newsletter' }, { success: true, hostname: 'bailey-forbes.com', action: 'contact' }]) {
+test('Turnstile must pass for this site and the shared email action', async (t) => {
+  for (const verification of [{ success: false }, { success: true, hostname: 'evil.example', action: 'contact' }, { success: true, hostname: 'bailey-forbes.com', action: 'newsletter' }, { success: true, hostname: 'bailey-forbes.com', action: 'login' }]) {
     const calls = mockProviders(t, { verification });
     assert.equal((await worker.fetch(subscribeRequest(), environment())).status, 400);
     assert.equal(resendCalls(calls).length, 0);
@@ -87,6 +87,7 @@ test('sign-up only emails a confirmation link and stores nothing at Resend', asy
   const response = await worker.fetch(subscribeRequest(), environment());
   assert.equal(response.status, 200);
   assert.equal(response.headers.get('Access-Control-Allow-Origin'), 'https://bailey-forbes.com');
+  assert.match((await response.clone().json()).message, /spam folder/);
   const sent = resendCalls(calls);
   assert.deepEqual(sent.map((call) => call.route), ['POST /emails']);
   assert.deepEqual(sent[0].body.to, ['reader@example.com']);

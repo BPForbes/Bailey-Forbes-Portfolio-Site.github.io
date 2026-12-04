@@ -40,7 +40,7 @@ Worker has no database.
    `src/newsletter-api.ts` names this Worker. No Cloudflare feature tells a site a
    visitor's email address, so a true one-click opt-in is not possible; the box is the
    shortest honest path.
-2. The Worker checks Turnstile (action `newsletter`, exact hostnames) and a per-client
+2. The Worker checks Turnstile (action `contact`, exact hostnames) and a per-client
    rate limit, then emails a confirmation link. Nothing is stored yet, at Resend or here.
    Repeat sign-ups for one address within 10 minutes send one email (a Resend
    idempotency key).
@@ -126,8 +126,8 @@ ones must be present. The confirmation template cannot be sent this way.
    default segment works too, but then every contact in it gets the updates.
 3. Optionally, set the unsubscribe page's title, colours and logo under Resend's
    unsubscribe page settings.
-4. In the Turnstile widget for bailey-forbes.com, nothing changes: the form uses the same
-   site key as the contact form, with the action `newsletter`.
+4. In the Turnstile widget for bailey-forbes.com, nothing changes: the page renders one
+   widget for both forms, with the contact form's site key and action `contact`.
 5. Set the secrets (each prompts for its value; never put one in a file):
    ```bash
    npx wrangler secret put TURNSTILE_SECRET --config newsletter-worker/wrangler.jsonc

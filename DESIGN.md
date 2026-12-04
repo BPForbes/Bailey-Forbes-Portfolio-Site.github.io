@@ -830,16 +830,19 @@ pending those prerequisites.
 ## Newsletter sign-up addition (2026-12-02)
 A "Project updates" form joins the contact section, below the contact pair. It reuses
 the contact form's classes, tokens and status tones, so no new token or contrast case is
-needed, and it renders its own Turnstile widget (action `newsletter`) from the shared
-loader in `src/turnstile.ts`. The form ships with `hidden` and stays hidden, with or
+needed. The whole section has one Turnstile widget, in the contact form (action
+`contact`, from `src/turnstile.ts`), which covers both forms; each submit spends its own
+single-use token and the widget renews the next one by itself. The form ships with `hidden` and stays hidden, with or
 without scripting, until `NEWSLETTER_API` in `src/newsletter-api.ts` names the deployed
 newsletter Worker. Server messages are written as text, not markup. Interactive browser
 verification is pending that deployment.
 
 The form has a required consent checkbox (`.consent`, a 24 px box with `accent-color`
 from `--accent`). The contact form gains the same kind of box, "Also email me project
-updates", hidden on the same condition; ticking it shows a second Turnstile widget and
-sends a confirmation email to the address typed above after the message is sent.
+updates", hidden on the same condition; ticking it spends a second token from the same
+widget and sends a confirmation email to the address typed above after the message is
+sent. Both the sign-up note and the sign-up answer ask people to check their spam folder
+if the confirmation does not arrive.
 
 ## Related instruction files
 

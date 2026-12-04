@@ -1,5 +1,5 @@
 import { icon } from './icons.js';
-import { loadTurnstile, TURNSTILE_SITE_KEY, type Turnstile } from './turnstile.js';
+import { sharedVerification } from './turnstile.js';
 import { NEWSLETTER_API, subscribe } from './newsletter-api.js';
 
 const form = document.querySelector<HTMLFormElement>('#contact-form');
@@ -14,25 +14,19 @@ const TONE_ICON: Record<Tone, Parameters<typeof icon>[0]> = {
 
 if (form && status) {
   const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
-  const container = form.querySelector<HTMLElement>('[data-turnstile]')!;
-  let token = '';
+  const verification = sharedVerification();
   let sending = false;
-  let widget = '';
-  let turnstile: Turnstile | undefined;
   /*
    * Optional opt-in to project updates, reusing the address typed above. It is
-   * hidden until the newsletter Worker exists. Ticking it renders a second
-   * Turnstile widget with the action `newsletter`, because each token is spent
-   * by one Worker. The box only asks for a confirmation email: nobody is
-   * subscribed until they press the button in it.
+   * hidden until the newsletter Worker exists. The page's one Turnstile widget
+   * covers it too: sending with the box ticked spends a second token, which
+   * the widget makes on its own once the first is spent. The box only asks for
+   * a confirmation email: nobody is subscribed until they press the button in it.
    */
   const optIn = form.querySelector<HTMLElement>('[data-newsletter-optin]');
   const optInBox = optIn?.querySelector<HTMLInputElement>('input[type="checkbox"]');
-  const optInWidget = form.querySelector<HTMLElement>('[data-turnstile-newsletter]');
-  let updatesToken = '';
-  let updatesWidget = '';
   const wantsUpdates = () => Boolean(NEWSLETTER_API && optInBox?.checked);
-  const refresh = () => { button.disabled = sending || !token || (wantsUpdates() && !updatesToken); };
+  const refresh = () => { button.disabled = sending || verification?.state !== 'ready'; };
   /*
    * Peak-End Rule: this line is the last thing a visitor sees for the task
    * the page most wants completed, so "sent", "failed" and "still working"
@@ -54,40 +48,26 @@ if (form && status) {
     status.append(words);
     status.dataset.tone = tone;
   };
-  loadTurnstile().then(api => {
-    turnstile = api;
-    widget = api.render(container, {
-      sitekey: TURNSTILE_SITE_KEY, action: 'contact', size: 'flexible', theme: 'auto',
-      callback: (value: string) => { token = value; refresh(); if (status.textContent === 'Loading verification…') notice('Ready to send.'); },
-      'expired-callback': () => { token = ''; button.disabled = true; notice('Verification expired. Please verify again.', 'error'); },
-      'error-callback': () => { token = ''; button.disabled = true; notice('Verification unavailable. Please use the email link.', 'error'); }
-    });
-  }, () => notice('Verification could not load. Please use the email link.', 'error'));
-  if (NEWSLETTER_API && optIn && optInBox && optInWidget) {
-    optIn.hidden = false;
-    optInBox.addEventListener('change', () => {
-      optInWidget.hidden = !optInBox.checked;
-      refresh();
-      if (!optInBox.checked || updatesWidget) return;
-      loadTurnstile().then(api => {
-        turnstile = api;
-        updatesWidget = api.render(optInWidget, {
-          sitekey: TURNSTILE_SITE_KEY, action: 'newsletter', size: 'flexible', theme: 'auto',
-          callback: (value: string) => { updatesToken = value; refresh(); },
-          'expired-callback': () => { updatesToken = ''; refresh(); },
-          'error-callback': () => { updatesToken = ''; refresh(); notice('Project updates are unavailable right now. Untick the box to send your message.', 'error'); },
-        });
-      }, () => notice('Project updates are unavailable right now. Untick the box to send your message.', 'error'));
-    });
-  }
+  verification?.onChange(state => {
+    refresh();
+    if (sending) return;
+    if (state === 'ready' && /^(Loading verification|Verification expired)/.test(status.textContent ?? '')) notice('Ready to send.');
+    if (state === 'expired') notice('Verification expired. Please verify again.', 'error');
+    if (state === 'unavailable') notice('Verification unavailable. Please use the email link.', 'error');
+  });
+  if (!verification) notice('Verification could not load. Please use the email link.', 'error');
+  if (NEWSLETTER_API && optIn) optIn.hidden = false;
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    if (sending || !token || (wantsUpdates() && !updatesToken) || !form.reportValidity()) return;
+    if (sending || !verification || verification.state !== 'ready' || !form.reportValidity()) return;
     const fields = new FormData(form);
+    const updates = wantsUpdates();
     sending = true;
-    button.disabled = true;
+    refresh();
     notice('Sending your message…', 'wait');
     try {
+      const token = await verification.take();
+      if (!token) { notice('Verification expired. Please verify again.', 'error'); return; }
       const response = await fetch('https://portfolio-contact.dx8tsbf5gq.workers.dev/api/contact', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: fields.get('name'), email: fields.get('email'), message: fields.get('message'), token }),
@@ -96,18 +76,18 @@ if (form && status) {
       const result = await response.json() as { message?: string };
       let text = result.message || 'Could not confirm delivery. Please use the email link.';
       let ok = response.ok;
-      if (ok && wantsUpdates()) {
-        const updates = await subscribe(String(fields.get('email') ?? ''), updatesToken);
-        text = `${text} ${updates.ok ? updates.message : `Project updates: ${updates.message}`}`;
-        ok = updates.ok;
+      if (ok && updates) {
+        const updatesToken = await verification.take();
+        const signUp = updatesToken
+          ? await subscribe(String(fields.get('email') ?? ''), updatesToken)
+          : { ok: false, message: 'Verification ran out. Please use the Project updates form below.' };
+        text = `${text} ${signUp.ok ? signUp.message : `Project updates: ${signUp.message}`}`;
+        ok = signUp.ok;
       }
       notice(text, ok ? 'ok' : 'error');
-      if (response.ok) { form.reset(); if (optInWidget) optInWidget.hidden = true; }
+      if (response.ok) form.reset();
     } catch { notice('Could not confirm delivery. Your message is still here; please use the email link.', 'error'); }
-    finally {
-      sending = false; token = ''; button.disabled = true; turnstile?.reset(widget);
-      if (updatesWidget) { updatesToken = ''; turnstile?.reset(updatesWidget); }
-    }
+    finally { sending = false; refresh(); }
   });
 }
 export {};
