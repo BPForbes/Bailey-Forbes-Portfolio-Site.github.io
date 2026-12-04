@@ -15,11 +15,13 @@ import { mountDisplayControl } from "./display.js";
 import { createSheet } from "./sheet.js";
 import { mountStory } from "./story.js";
 import { mountTopicFilters } from "./topics.js";
+import { mountBuildSwitches } from "./buildSwitch.js";
 import { mountGuestWindows } from "./guestWindow.js";
 import { renderLanguageChart } from "./languageChart.js";
 import { mountNamedReleases } from "./releases.js";
 import { mountProjectMotifs } from "./projectMotif.js";
 import { mountTimelineWindow, type TimelineCard } from "./timeline.js";
+import { developmentFor, type DevelopmentLine } from "./development.js";
 import { ROUTES } from "./routes.js";
 import type { NamedRelease, ProjectId } from "./types.js";
 
@@ -259,7 +261,44 @@ function renderTimeline(mount: HTMLElement): void {
     };
   });
 
+  // A development mount is main plus one layer on top: every build on the
+  // project's develop branch since main, folded into the version they lead to.
+  const onlyProject = allowed.length === 1 ? allowed[0] : undefined;
+  if (mount.getAttribute("data-timeline-branch") === "develop" && onlyProject !== undefined) {
+    const line = developmentFor(onlyProject);
+    if (line !== undefined) {
+      cards.unshift(developmentCard(line, onlyProject));
+    }
+  }
+
   mountTimelineWindow(mount, cards, { hideProjectChip });
+}
+
+/** One card for a whole development line, its builds listed inside. */
+function developmentCard(line: DevelopmentLine, project: ProjectId): TimelineCard {
+  const first = line.builds[0];
+  const last = line.builds[line.builds.length - 1];
+  const span = first === undefined || last === undefined
+    ? ""
+    : `${formatEventDate(first.date)} to ${formatEventDate(last.date)}`;
+  const list = line.builds
+    .map((build) => `- **Build ${build.build}** (${formatEventDate(build.date)}): ${build.title}`)
+    .join("\n");
+  const count = line.builds.length;
+  return {
+    date: last?.date ?? "",
+    dateLabel: last === undefined ? "" : formatEventDate(last.date),
+    kind: "prerelease",
+    title: `${line.versionLine} (in development)`,
+    summary: `${count} development builds toward ${line.version}, shown as one layer. None is a release yet.`,
+    detail: `${count} development builds toward ${line.version}, shown as one layer. None is a release yet.\n\n${list}`,
+    href: line.url,
+    facts: [
+      ["Project", PORTFOLIO.projects[project]],
+      ["Builds", span === "" ? String(count) : `${count}, ${span}`],
+      ["Source", line.url],
+    ],
+  };
 }
 
 document.querySelectorAll<HTMLElement>("[data-timeline]").forEach(renderTimeline);
@@ -269,6 +308,7 @@ mountNamedReleases((mount): readonly NamedRelease[] => {
   return isProjectId(key) ? namedReleasesFor(key) : [];
 });
 
+mountBuildSwitches();
 mountGuestWindows();
 mountDecks();
 mountProjectMotifs();
