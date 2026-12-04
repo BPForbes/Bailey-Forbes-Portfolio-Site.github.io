@@ -12,6 +12,14 @@
     // The id of the Resend segment that holds subscribers (README, setup step 2).
     // Empty: the Worker answers 503 and sends nothing.
     "NEWSLETTER_SEGMENT_ID": "be70a08f-150e-423d-9713-816d486e141e",
+    // One Resend topic per project that ships releases (README, setup step 2). Not secret.
+    // Each release goes only to its project's topic. Empty: sign-ups and sends answer 503.
+    "NEWSLETTER_TOPICS": {
+      "flinstone": "863e7e56-43ce-443e-abcd-eaa6060de560",
+      "keyquorum": "9f676d4d-ca31-45a3-9bcf-392693a692ce",
+      "qpu": "6ab9eaa4-374a-4d34-aa2c-58f91bc2ef48",
+      "homework-central": "62be934f-0bea-4ec1-97ee-4e43a73dbad2"
+    },
     // "on": single emails use the templates published to Resend (scripts/newsletter-templates.mjs),
     // so they can be edited in Resend's dashboard. Empty: the copies in templates.mjs are used.
     "NEWSLETTER_RESEND_TEMPLATES": ""

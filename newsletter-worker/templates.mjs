@@ -51,6 +51,15 @@ export const PROJECTS = {
 /** A project id the map does not know: its id as the name, the home page as its link. */
 export const projectInfo = (id) => PROJECTS[id] ?? { name: id || 'Bailey Forbes', page: 'https://bailey-forbes.com/home/', accent: '#59636e' };
 
+/** Project names joined for a sentence: "QPU", "KeyQuorum and QPU", "Flinstone Kernel, KeyQuorum and QPU". */
+export function projectList(ids) {
+  const names = ids.map((id) => projectInfo(id).name);
+  return names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+}
+
+/** The site's sign-up form. Signing up again there with another choice replaces the old one. */
+const FORM = 'https://bailey-forbes.com/home/#newsletter-form';
+
 /** What kind of change an event is, in a word or two, for the email. */
 export const KIND_LABELS = { promotion: 'Released to main', major: 'New major version', marked: 'Update' };
 
@@ -64,16 +73,19 @@ export const TEMPLATES = {
     resend: true,
     name: 'Newsletter: confirm subscription',
     subject: 'Confirm your subscription to Bailey Forbes project updates',
-    variables: [{ key: 'CONFIRM_URL', type: 'string' }],
+    variables: [
+      { key: 'CONFIRM_URL', type: 'string' },
+      { key: 'PROJECTS', type: 'string', fallback_value: 'every one of Bailey Forbes\'s projects' },
+    ],
     html: shell(
       'Confirm your subscription',
-      `<p style="${style.text}">Someone, hopefully you, asked to get emails from bailey-forbes.com when one of Bailey Forbes's projects ships a release.</p>
+      `<p style="${style.text}">Someone, hopefully you, asked to get emails from bailey-forbes.com about releases of {{{PROJECTS}}}.</p>
 <p style="${style.text}"><a style="${style.button}" href="{{{CONFIRM_URL}}}">Confirm subscription</a></p>
 <p style="${style.text}">The link works for 48 hours.</p>`,
       'If this was not you, ignore this email. Your address is not stored, and nothing is sent unless it is confirmed.',
     ),
     text: [
-      'Someone, hopefully you, asked to get emails from bailey-forbes.com when one of Bailey Forbes\'s projects ships a release.',
+      'Someone, hopefully you, asked to get emails from bailey-forbes.com about releases of {{{PROJECTS}}}.',
       '',
       'Confirm within 48 hours: {{{CONFIRM_URL}}}',
       '',
@@ -86,14 +98,21 @@ export const TEMPLATES = {
     resend: true,
     name: 'Newsletter: welcome',
     subject: 'You are subscribed to Bailey Forbes project updates',
-    variables: [],
+    variables: [
+      { key: 'PREFERENCES_URL', type: 'string' },
+      { key: 'PROJECTS', type: 'string', fallback_value: 'every one of Bailey Forbes\'s projects' },
+    ],
     html: shell(
       'You are subscribed',
-      `<p style="${style.text}">Thanks for confirming. You will get an email from ${SITE} when one of Bailey Forbes's projects ships a release: a new version on its main branch, or an update marked for the newsletter.</p>`,
+      `<p style="${style.text}">Thanks for confirming. You will get an email from ${SITE} about releases of {{{PROJECTS}}}: a new version on its main branch, or an update marked for the newsletter.</p>
+<p style="${style.text}"><a style="${style.button}" href="{{{PREFERENCES_URL}}}">Change what you get</a></p>
+<p style="${style.text}">That link opens the site's topic filter, where you can narrow the emails to the projects you care about or remove your address. It works for 30 days.</p>`,
       'Every update has a link to unsubscribe.',
     ),
     text: [
-      'Thanks for confirming. You will get an email from bailey-forbes.com when one of Bailey Forbes\'s projects ships a release: a new version on its main branch, or an update marked for the newsletter.',
+      'Thanks for confirming. You will get an email from bailey-forbes.com about releases of {{{PROJECTS}}}: a new version on its main branch, or an update marked for the newsletter.',
+      '',
+      'Change what you get, or remove your address, with the site\'s topic filter (the link works for 30 days): {{{PREFERENCES_URL}}}',
       '',
       'Every update has a link to unsubscribe.',
     ].join('\n'),
@@ -131,13 +150,14 @@ export const TEMPLATES = {
     html: shell(
       'New on bailey-forbes.com',
       '{{{ITEMS_HTML}}}',
-      `You get this because you confirmed a subscription at ${SITE}. <a style="${style.link}" href="{{{RESEND_UNSUBSCRIBE_URL}}}">Unsubscribe</a>`,
+      `You get this because you confirmed a subscription at ${SITE}. <a style="${style.link}" href="${FORM}">Change which projects you get</a> by signing up again with the site's topic filter. <a style="${style.link}" href="{{{RESEND_UNSUBSCRIBE_URL}}}">Unsubscribe</a>`,
     ),
     text: [
       'New on bailey-forbes.com:',
       '',
       '{{{ITEMS_TEXT}}}',
       'You get this because you confirmed a subscription at bailey-forbes.com.',
+      `Change which projects you get by signing up again with the site's topic filter: ${FORM}`,
       'Unsubscribe: {{{RESEND_UNSUBSCRIBE_URL}}}',
     ].join('\n'),
   },

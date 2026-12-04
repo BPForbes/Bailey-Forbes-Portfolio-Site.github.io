@@ -28,6 +28,11 @@ project repository (Issues, Labels, New label) before they can be added; the
 `Newsletter:` line needs no setup. Marks are read when the sync runs, so a label added
 after a later sync does not send anything.
 
+A subscription covers every project. A visitor can narrow it with the site's own topic
+filter (the "Filter by topic" tile on the home page): the projects the filter keeps are
+the ones emailed. Each project that ships releases is a Resend topic, on by default
+(`NEWSLETTER_TOPICS`), and each release is one email sent only to its project's topic.
+
 Resend keeps the subscriber list (a segment of contacts). When someone unsubscribes, Resend
 tells this Worker and the Worker deletes that contact, so the address is not kept. This
 Worker has no database.
@@ -36,18 +41,26 @@ Worker has no database.
 
 1. A visitor enters an address in the "Project updates" form on the home page and ticks
    its consent box, or ticks "Also email me project updates" on the contact form, which
-   reuses the address typed there. Both are hidden until `NEWSLETTER_API` in
+   reuses the address typed there and always covers every project. A line above the
+   form's address says which projects the topic filter's current selection would email;
+   with nothing selected, that is every project. Both are hidden until `NEWSLETTER_API` in
    `src/newsletter-api.ts` names this Worker. No Cloudflare feature tells a site a
    visitor's email address, so a true one-click opt-in is not possible; the box is the
    shortest honest path.
 2. The Worker checks Turnstile (action `contact`, exact hostnames) and a per-client
-   rate limit, then emails a confirmation link. Nothing is stored yet, at Resend or here.
+   rate limit, then emails a confirmation link. The link carries the chosen projects, if
+   any, signed. Nothing is stored yet, at Resend or here.
    Repeat sign-ups for one address within 10 minutes send one email (a Resend
    idempotency key).
 3. The link opens a page with a "Confirm subscription" button. Only the press confirms:
    the Worker then adds the address as a subscribed contact in the segment
-   `NEWSLETTER_SEGMENT_ID` (or resubscribes an existing contact and adds it), and sends
-   one short welcome email. The link is signed with `NEWSLETTER_CONFIRM_KEY` and expires
+   `NEWSLETTER_SEGMENT_ID` (or resubscribes an existing contact and adds it), sets every
+   project topic to exactly the confirmed choice, and sends one short welcome email. The
+   welcome email links to the site's form in preferences mode
+   (`/home/#newsletter-manage=<token>`, purpose `m`, 30 days), where the topic filter
+   changes the choice through `POST /api/newsletter/preferences` and a button removes the
+   address. Signing up again with another selection also replaces the choice, after its
+   own confirmation; every update's footer points there. The link is signed with `NEWSLETTER_CONFIRM_KEY` and expires
    after 48 hours. A welcome email that fails does not undo the subscription.
 4. `.github/workflows/sync-project-metadata.yml` keeps the snapshot from before each sync.
    When the sync commits new facts, `scripts/newsletter-notify.mjs` compares the two and
@@ -56,9 +69,12 @@ Worker has no database.
    with a bearer token.
 5. The Worker reads the account's broadcasts, skips any event an earlier broadcast
    already announced (each broadcast is named "Project update" plus a short hash per
-   event), then creates one broadcast to the segment and sends it. If a run stops between
+   event), then creates one broadcast per project, scoped to that project's topic
+   (`topic_id`), and sends it. An event for a project without a topic is skipped and
+   listed in the answer. If a run stops between
    creating and sending, the next run sends that draft instead of a second copy. If
-   Resend refuses, nothing is sent and the Worker answers with an error.
+   Resend refuses, that project and the ones after it are not sent, and the Worker
+   answers with an error that lists what already went out.
 6. The Worker writes Resend's per-reader unsubscribe placeholder
    (`{{{RESEND_UNSUBSCRIBE_URL}}}`) into every broadcast's text and HTML; Resend does not
    add one on its own. Resend fills in each reader's link, handles the unsubscribe page
@@ -76,8 +92,8 @@ variable syntax (`{{{NAME}}}`):
 
 | Name | Alias in Resend | Variables | Used for |
 |---|---|---|---|
-| `confirm` | `newsletter-confirm` | `CONFIRM_URL` | the confirmation link |
-| `welcome` | `newsletter-welcome` | none | after a confirmation |
+| `confirm` | `newsletter-confirm` | `CONFIRM_URL`, `PROJECTS` (optional) | the confirmation link |
+| `welcome` | `newsletter-welcome` | `PREFERENCES_URL`, `PROJECTS` (optional) | after a confirmation |
 | `message` | `newsletter-message` | `MESSAGE`, `HEADING` (optional) | a plain message to one address |
 | `update` | not published | `SUBJECT`, `ITEMS_HTML`, `ITEMS_TEXT` | project-update broadcasts |
 
@@ -123,7 +139,10 @@ ones must be present. The confirmation template cannot be sent this way.
    The contact form's key can stay as it is.
 2. In Resend, create a segment (for example "Project updates") and put its id in
    `NEWSLETTER_SEGMENT_ID` in `wrangler.jsonc`. The id is not a secret. The account's
-   default segment works too, but then every contact in it gets the updates.
+   default segment works too, but then every contact in it gets the updates. Then create
+   one topic per project that ships releases (Topics, default subscription Opt-in, which
+   cannot be changed later) and list them in `NEWSLETTER_TOPICS` as project id to topic
+   id. Until at least one is listed, sign-ups and sends answer 503.
 3. Optionally, set the unsubscribe page's title, colours and logo under Resend's
    unsubscribe page settings.
 4. In the Turnstile widget for bailey-forbes.com, nothing changes: the page renders one
@@ -177,7 +196,8 @@ sync never treats it as an announcement of a project event.
 
 ## What it stores
 
-Nothing in Cloudflare. At Resend: a contact (the address) in one segment, created only
+Nothing in Cloudflare. At Resend: a contact (the address) in one segment, with its
+project topic choices, created only
 after the confirmation press and deleted when it unsubscribes (step 10), the broadcasts
 sent, and the confirmation and welcome emails in Resend's email log, which deleting the
 contact does not clear. Broadcast
