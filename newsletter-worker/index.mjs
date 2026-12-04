@@ -7,6 +7,7 @@
  *   POST /newsletter/confirm          confirms (the button)
  *   POST /api/newsletter/send         the metadata sync's migration events (bearer token)
  *   POST /api/newsletter/email        one templated email to one address (bearer token)
+ *   POST /api/newsletter/resend-events Resend's contact webhook (Svix signature)
  *
  * Subscribers are Resend contacts in one segment (NEWSLETTER_SEGMENT_ID). An
  * address is added only when its owner presses the button on the confirmation
@@ -16,8 +17,11 @@
  * scanners follow links.
  *
  * Updates go out as Resend broadcasts to that segment. Resend replaces
- * {{{RESEND_UNSUBSCRIBE_URL}}} with each reader's own link and keeps the
- * unsubscribe state, so this Worker has no unsubscribe route. Each broadcast is
+ * {{{RESEND_UNSUBSCRIBE_URL}}} with each reader's own link and runs the
+ * unsubscribe page. When a contact becomes unsubscribed, Resend calls the
+ * webhook route (signed with RESEND_WEBHOOK_SECRET) and the Worker deletes that
+ * contact, so an unsubscribed address is not kept. Signing up again goes through
+ * the confirmation email like a new address. Each broadcast is
  * named after the events it announces, and the send route reads the existing
  * broadcasts first, so no event is announced twice.
  *
@@ -54,6 +58,9 @@ const SOURCE_PREFIX = 'https://github.com/BPForbes/';
 export const BROADCAST_PREFIX = 'Project update';
 /** Pages of 100 broadcasts read before sending; the newest come first. */
 const MAX_BROADCAST_PAGES = 5;
+/** Webhook deliveries older or newer than this are refused (replay window). */
+const WEBHOOK_TOLERANCE_SECONDS = 5 * 60;
+const contactIdShape = /^[A-Za-z0-9-]{1,100}$/;
 
 const encoder = new TextEncoder();
 
@@ -487,6 +494,67 @@ async function send(request, env) {
   }
 }
 
+/**
+ * Check a Resend webhook delivery. Resend signs with Svix: HMAC-SHA256, keyed with
+ * the base64 part of the whsec_ secret, over "id.timestamp.body"; the header lists
+ * one or more "v1,<base64>" signatures separated by spaces.
+ * https://docs.svix.com/receiving/verifying-payloads/how-manual
+ */
+export async function verifyWebhook(secret, headers, body, nowSeconds = Math.floor(Date.now() / 1000)) {
+  const id = headers.get('svix-id');
+  const timestamp = headers.get('svix-timestamp');
+  const signatures = headers.get('svix-signature');
+  if (typeof secret !== 'string' || !secret.startsWith('whsec_')) return false;
+  if (!id || !timestamp || !signatures || id.length > 200 || signatures.length > 2000 || !/^[0-9]{1,12}$/.test(timestamp)) return false;
+  if (Math.abs(nowSeconds - Number(timestamp)) > WEBHOOK_TOLERANCE_SECONDS) return false;
+  try {
+    const key = await crypto.subtle.importKey('raw', fromB64url(secret.slice('whsec_'.length)), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
+    const content = encoder.encode(`${id}.${timestamp}.${body}`);
+    for (const entry of signatures.split(' ')) {
+      const [version, signature] = entry.split(',');
+      if (version !== 'v1' || !signature) continue;
+      // crypto.subtle.verify compares in constant time.
+      if (await crypto.subtle.verify('HMAC', key, fromB64url(signature), content)) return true;
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
+/**
+ * Resend's contact webhook. A newsletter contact (one in NEWSLETTER_SEGMENT_ID)
+ * that has become unsubscribed, through the link in an update email or the
+ * dashboard, is deleted, so the address is not kept. Contacts outside the segment
+ * belong to something else in the account and are left alone. Every other event
+ * is acknowledged and ignored. A failed delete answers 502, and
+ * Resend retries the delivery; a contact already gone counts as deleted.
+ */
+async function resendEvents(request, env) {
+  const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
+  const reply = (status, body) => new Response(JSON.stringify(body), { status, headers });
+  if (request.method !== 'POST') return reply(405, { message: 'Use POST.' });
+  if (!configured(env, 'RESEND_API_KEY', 'RESEND_WEBHOOK_SECRET')) return reply(503, { message: 'Webhook not configured.' });
+
+  const { text, tooLarge } = await readBounded(request, 65536);
+  if (tooLarge) return reply(413, { message: 'Too large.' });
+  if (!(await verifyWebhook(env.RESEND_WEBHOOK_SECRET, request.headers, text))) return reply(401, { message: 'Unauthorized.' });
+  let event;
+  try { event = JSON.parse(text); } catch { return reply(400, { message: 'Invalid JSON.' }); }
+
+  const contact = event?.data;
+  if (event?.type !== 'contact.updated' || contact?.unsubscribed !== true) return reply(200, { message: 'Ignored.' });
+  if (!Array.isArray(contact.segment_ids) || !contact.segment_ids.includes(env.NEWSLETTER_SEGMENT_ID)) return reply(200, { message: 'Not a newsletter contact.' });
+  if (typeof contact.id !== 'string' || !contactIdShape.test(contact.id)) return reply(400, { message: 'Invalid contact.' });
+  try {
+    const deleted = await resend(env, 'DELETE', `/contacts/${encodeURIComponent(contact.id)}`);
+    if (!deleted.ok && deleted.status !== 404) return reply(502, { message: 'Email service did not delete the contact.' });
+    return reply(200, { message: 'Deleted.' });
+  } catch {
+    return reply(502, { message: 'Email service unreachable.' });
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -496,6 +564,7 @@ export default {
       case '/newsletter/confirm': return confirm(request, env, url);
       case '/api/newsletter/send': return send(request, env);
       case '/api/newsletter/email': return direct(request, env);
+      case '/api/newsletter/resend-events': return resendEvents(request, env);
       default: return new Response(JSON.stringify({ message: 'Not found.' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
     }
   },

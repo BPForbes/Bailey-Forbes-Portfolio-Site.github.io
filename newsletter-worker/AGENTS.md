@@ -13,7 +13,7 @@ no route on the domain.
 - Validate the Wrangler config with a dry run before a deploy:
   `node node_modules/wrangler/bin/wrangler.js deploy --dry-run --config newsletter-worker/wrangler.jsonc`.
 - Secrets (`TURNSTILE_SECRET`, `RESEND_API_KEY`, `NEWSLETTER_CONFIRM_KEY`,
-  `NEWSLETTER_SEND_TOKEN`) are set with `wrangler secret put`. Never write one into
+  `NEWSLETTER_SEND_TOKEN`, `RESEND_WEBHOOK_SECRET`) are set with `wrangler secret put`. Never write one into
   `wrangler.jsonc`, a `.dev.vars` file, a test, a workflow or a log line.
 - Subscriber addresses live only at Resend, as contacts in the segment
   `NEWSLETTER_SEGMENT_ID`. Never copy them into the repository, a workflow log, an
@@ -26,6 +26,11 @@ no route on the domain.
 - Every broadcast carries `{{{RESEND_UNSUBSCRIBE_URL}}}` in its text and HTML, so Resend
   gives each reader an unsubscribe link and keeps the state. Resend does not add the link
   on its own, so never drop the placeholder.
+- An unsubscribed contact is deleted, not kept: `POST /api/newsletter/resend-events`
+  takes Resend's `contact.updated` webhook, checks its Svix signature against
+  `RESEND_WEBHOOK_SECRET` (with a five-minute window) before reading it, and deletes the
+  contact only when it is unsubscribed and in `NEWSLETTER_SEGMENT_ID`. Never act on an
+  unsigned delivery, and never delete a contact outside the segment.
 - A broadcast is named `Project update` plus one short hash per event, and the send route
   reads existing broadcasts before creating one. Keep that check, or events are emailed
   twice.
