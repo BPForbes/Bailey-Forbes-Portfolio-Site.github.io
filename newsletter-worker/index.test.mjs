@@ -675,18 +675,18 @@ test('send keeps a release article and its picture, and refuses ones from anywhe
 });
 
 test('the release picture is scaled to the email, linked to the article, and still for Outlook', () => {
-  const { html, text } = projectSection('flinstone', [{ ...event, article, image: { ...picture, width: 1200, height: 800 } }]);
-  assert.match(html, /<!--\[if mso\]><img src="[^"]+after\.png"[^>]* width="500" height="333"/);
-  assert.match(html, /<!--\[if !mso\]><!--><img src="[^"]+after\.gif" alt="The Flinstone Kernel lab terminal\." width="500" height="333"/);
+  const { html, text } = projectSection('flinstone', [{ ...event, article, image: { ...picture, width: 1200, height: 800 } }], { lead: true });
+  assert.match(html, /<!--\[if mso\]><img src="[^"]+after\.png"[^>]* width="528" height="352"/);
+  assert.match(html, /<!--\[if !mso\]><!--><img src="[^"]+after\.gif" alt="The Flinstone Kernel lab terminal\." width="528" height="352"/);
   assert.match(html, /<a href="https:\/\/bailey-forbes\.com\/projects\/flinstone\/releases\/5\.3\.0\/"><!--\[if mso\]>/);
-  assert.ok(html.indexOf('after.gif') < html.indexOf('<ul'), 'the picture comes before the list of changes');
+  assert.ok(html.indexOf('after.gif') < html.indexOf('Read what changed'), 'the picture comes before the button');
   assert.ok(!text.includes('after.gif'), 'the text version links the article, not the picture');
 
-  const stillOnly = projectSection('keyquorum', [{ ...second, image: { src: 'https://bailey-forbes.com/projects/keyquorum/releases/2.0.0/after.png', alt: 'The KeyQuorum Lab.', width: 300, height: 200 } }]);
+  const stillOnly = projectSection('keyquorum', [{ ...second, image: { src: 'https://bailey-forbes.com/projects/keyquorum/releases/2.0.0/after.png', alt: 'The KeyQuorum Lab.', width: 300, height: 200 } }], { lead: true });
   assert.ok(!stillOnly.html.includes('[if mso]'), 'a PNG needs no Outlook fallback');
   assert.match(stillOnly.html, /width="300" height="200"/);
   assert.ok(!stillOnly.html.includes('Read what changed'), 'no button without an article');
 
-  const plain = projectSection('flinstone', [event]);
+  const plain = projectSection('flinstone', [event], { lead: true });
   assert.ok(!plain.html.includes('<img') && !plain.html.includes('Read what changed'));
 });

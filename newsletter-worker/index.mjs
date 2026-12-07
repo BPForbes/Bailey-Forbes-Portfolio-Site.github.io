@@ -41,7 +41,7 @@
  * bearer token, so the Worker cannot be used to mail strangers.
  */
 
-import { ALL_PROJECTS_UPDATES, PROJECTS, TEMPLATES, projectInfo, projectList, projectSection, render, requiredKeys } from './templates.mjs';
+import { ALL_PROJECTS_UPDATES, PROJECTS, TEMPLATES, UPDATE_RAW_HTML, projectInfo, projectList, render, requiredKeys, updateVariables } from './templates.mjs';
 
 const origins = new Set(['https://bailey-forbes.com', 'https://www.bailey-forbes.com']);
 const hostnames = new Set(['bailey-forbes.com', 'www.bailey-forbes.com']);
@@ -543,11 +543,13 @@ async function ourBroadcasts(env) {
 }
 
 /**
- * The update email for these events: one section per project, in the order the
- * projects first appear. The subject names the project and its change when there
- * is one project, and the projects when there are several.
+ * The update email for these events: one story per project, in the order the projects
+ * first appear. The subject names the project and its change when there is one project,
+ * and the projects when there are several. `note` (a few sentences from Bailey) and
+ * `address` (the sender's postal address, from NEWSLETTER_POSTAL_ADDRESS) are optional
+ * plain text; each is left out of the email when empty.
  */
-export function updateBody(events) {
+export function updateBody(events, { note, address, date } = {}) {
   const groups = new Map();
   for (const event of events) {
     if (!groups.has(event.project)) groups.set(event.project, []);
@@ -557,12 +559,7 @@ export function updateBody(events) {
   const subject = groups.size === 1
     ? `${names[0]}: ${events.length === 1 ? events[0].title : `${events.length} updates`}`
     : `Project updates: ${names.join(', ')}`;
-  const sections = [...groups].map(([id, items]) => projectSection(id, items));
-  return render(TEMPLATES.update, {
-    SUBJECT: plain(subject, 200),
-    ITEMS_HTML: sections.map((section) => section.html).join(''),
-    ITEMS_TEXT: sections.map((section) => section.text).join('\n'),
-  }, { rawHtml: ['ITEMS_HTML'] });
+  return render(TEMPLATES.update, updateVariables([...groups], { subject: plain(subject, 200), note, address, date }), { rawHtml: UPDATE_RAW_HTML });
 }
 
 async function authorized(request, env) {
@@ -669,7 +666,7 @@ async function send(request, env) {
           topic_id: topicId,
           from: env.NEWSLETTER_FROM,
           name: await broadcastName(projectEvents),
-          ...updateBody(projectEvents),
+          ...updateBody(projectEvents, { address: env.NEWSLETTER_POSTAL_ADDRESS }),
         });
         if (!created.ok) return partial('Email service refused a broadcast; the rest was not sent.');
         broadcastId = (await created.json())?.id;

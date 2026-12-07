@@ -20,7 +20,7 @@ import { updateTemplate } from './email/update.mjs';
 import { escapeHtml } from './email/escape.mjs';
 
 export { ALL_PROJECTS_UPDATES } from './email/tokens.mjs';
-export { KIND_LABELS, PROJECTS, projectInfo, projectList, projectSection } from './email/update.mjs';
+export { KIND_LABELS, PROJECTS, UPDATE_RAW_HTML, projectInfo, projectList, projectSection, updateVariables } from './email/update.mjs';
 
 /** @typedef {{ key: string, type: 'string', fallback_value?: string }} Variable */
 /** @typedef {{ alias: string, name: string, subject: string, html: string, text: string, variables: Variable[], resend: boolean }} Template */
