@@ -1,0 +1,60 @@
+name: Notify experience updates
+
+# Emails newsletter subscribers when the Experience section of home/index.html
+# changes on main (scripts/experience-notify.mjs). It sends nothing unless the
+# repository variable NEWSLETTER_EXPERIENCE is exactly "on". A commit line
+# "Newsletter: skip" or the pull request label "no-newsletter" opts a change out.
+#
+# The metadata sync commits only data files, never home/index.html or the
+# résumé, so it cannot trigger this workflow.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - home/index.html
+      - bailey-forbes-resume.pdf
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "List what would be sent; send nothing"
+        type: boolean
+        default: true
+
+# pull-requests: read is only for the no-newsletter label lookup.
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: notify-experience
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    if: github.repository == 'BPForbes/Bailey-Forbes-Portfolio-Site.github.io'
+    runs-on: ubuntu-latest
+    steps:
+      # The whole history: `git show <before>:path` and `git log before..after`
+      # need every commit of a multi-commit change.
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # No install step: the script uses only node: built-ins and scripts/lib.
+      - name: Notify
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          EXPERIENCE_SWITCH: ${{ vars.NEWSLETTER_EXPERIENCE }}
+          NEWSLETTER_SEND_URL: ${{ vars.NEWSLETTER_SEND_URL }}
+          NEWSLETTER_SEND_TOKEN: ${{ secrets.NEWSLETTER_SEND_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+        run: node scripts/experience-notify.mjs --before "$BEFORE" --after "$AFTER"
