@@ -108,7 +108,7 @@ repository. Do not change `CNAME` on your own.
   token is also a GitHub Actions secret; the URL is a repository variable.
 - Validate before deploy: `node --test newsletter-worker/index.test.mjs`, then
   `node node_modules/wrangler/bin/wrangler.js deploy --dry-run --config newsletter-worker/wrangler.jsonc`.
-- Email copy is in `newsletter-worker/templates.mjs`. `scripts/newsletter-templates.mjs --apply`
+- Email copy is in `newsletter-worker/email/` (gathered by `newsletter-worker/templates.mjs`). `scripts/newsletter-templates.mjs --apply`
   (owner, with a full-access key in the environment) publishes it to Resend, and
   `NEWSLETTER_RESEND_TEMPLATES = "on"` makes the Worker send by template alias.
 - `POST /api/newsletter/email` sends one templated email to one address and needs the

@@ -2,6 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import worker, { BROADCAST_PREFIX, broadcastName, signToken, topicMap, updateBody, verifyToken, verifyWebhook } from './index.mjs';
 import { PROJECTS, TEMPLATES, projectList, projectSection, render, requiredKeys } from './templates.mjs';
+// The email parts' tests run with this file, so the documented command covers them.
+import './email.test.mjs';
+import './email-confirm.test.mjs';
+import './email-welcome.test.mjs';
+import './email-message.test.mjs';
+import './email-worker.test.mjs';
+import './email-update.test.mjs';
 
 const environment = (overrides = {}) => ({
   NEWSLETTER_RATE_LIMITER: { limit: async () => ({ success: true }) },
@@ -317,6 +324,9 @@ test('with Resend templates on, emails use the published template and fall back 
   assert.match(sent[1].body.text, /\/newsletter\/confirm\?t=/);
 });
 
+/** Keys kept declared for callers and already-published templates although the wording no longer uses them. */
+const DECLARED_BUT_UNUSED = { 'newsletter-confirm': ['PROJECTS'], 'newsletter-welcome': ['PROJECTS'] };
+
 test('templates fill declared variables, escape HTML and leave Resend placeholders', () => {
   const filled = render(TEMPLATES.message, { MESSAGE: '<b>&</b>' });
   assert.match(filled.html, /&lt;b&gt;&amp;&lt;\/b&gt;/);
@@ -329,7 +339,9 @@ test('templates fill declared variables, escape HTML and leave Resend placeholde
   for (const template of Object.values(TEMPLATES)) {
     const used = new Set([...`${template.subject}${template.html}${template.text}`.matchAll(/\{\{\{([A-Z0-9_]+)\}\}\}/g)].map((match) => match[1]));
     used.delete('RESEND_UNSUBSCRIBE_URL');
-    assert.deepEqual([...used].sort(), template.variables.map((item) => item.key).sort(), template.alias);
+    const unused = template.variables.map((item) => item.key).filter((key) => !used.has(key));
+    assert.deepEqual([...used].filter((key) => !template.variables.some((item) => item.key === key)), [], `${template.alias} uses an undeclared key`);
+    assert.deepEqual(unused, DECLARED_BUT_UNUSED[template.alias] ?? [], template.alias);
     assert.ok(template.variables.length <= 50 && template.alias.length <= 50);
   }
 });
@@ -664,18 +676,18 @@ test('send keeps a release article and its picture, and refuses ones from anywhe
 });
 
 test('the release picture is scaled to the email, linked to the article, and still for Outlook', () => {
-  const { html, text } = projectSection('flinstone', [{ ...event, article, image: { ...picture, width: 1200, height: 800 } }]);
-  assert.match(html, /<!--\[if mso\]><img src="[^"]+after\.png"[^>]* width="500" height="333"/);
-  assert.match(html, /<!--\[if !mso\]><!--><img src="[^"]+after\.gif" alt="The Flinstone Kernel lab terminal\." width="500" height="333"/);
+  const { html, text } = projectSection('flinstone', [{ ...event, article, image: { ...picture, width: 1200, height: 800 } }], { lead: true });
+  assert.match(html, /<!--\[if mso\]><img src="[^"]+after\.png"[^>]* width="528" height="352"/);
+  assert.match(html, /<!--\[if !mso\]><!--><img src="[^"]+after\.gif" alt="The Flinstone Kernel lab terminal\." width="528" height="352"/);
   assert.match(html, /<a href="https:\/\/bailey-forbes\.com\/projects\/flinstone\/releases\/5\.3\.0\/"><!--\[if mso\]>/);
-  assert.ok(html.indexOf('after.gif') < html.indexOf('<ul'), 'the picture comes before the list of changes');
+  assert.ok(html.indexOf('after.gif') < html.indexOf('Read what changed'), 'the picture comes before the button');
   assert.ok(!text.includes('after.gif'), 'the text version links the article, not the picture');
 
-  const stillOnly = projectSection('keyquorum', [{ ...second, image: { src: 'https://bailey-forbes.com/projects/keyquorum/releases/2.0.0/after.png', alt: 'The KeyQuorum Lab.', width: 300, height: 200 } }]);
+  const stillOnly = projectSection('keyquorum', [{ ...second, image: { src: 'https://bailey-forbes.com/projects/keyquorum/releases/2.0.0/after.png', alt: 'The KeyQuorum Lab.', width: 300, height: 200 } }], { lead: true });
   assert.ok(!stillOnly.html.includes('[if mso]'), 'a PNG needs no Outlook fallback');
   assert.match(stillOnly.html, /width="300" height="200"/);
   assert.ok(!stillOnly.html.includes('Read what changed'), 'no button without an article');
 
-  const plain = projectSection('flinstone', [event]);
+  const plain = projectSection('flinstone', [event], { lead: true });
   assert.ok(!plain.html.includes('<img') && !plain.html.includes('Read what changed'));
 });

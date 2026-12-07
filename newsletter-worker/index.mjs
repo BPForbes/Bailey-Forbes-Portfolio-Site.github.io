@@ -41,7 +41,7 @@
  * bearer token, so the Worker cannot be used to mail strangers.
  */
 
-import { PROJECTS, TEMPLATES, projectInfo, projectList, projectSection, render, requiredKeys } from './templates.mjs';
+import { ALL_PROJECTS_UPDATES, PROJECTS, TEMPLATES, UPDATE_RAW_HTML, projectInfo, projectList, render, requiredKeys, updateVariables } from './templates.mjs';
 
 const origins = new Set(['https://bailey-forbes.com', 'https://www.bailey-forbes.com']);
 const hostnames = new Set(['bailey-forbes.com', 'www.bailey-forbes.com']);
@@ -134,6 +134,12 @@ const topicSettings = (map, projects) => [...map].map(([project, id]) => ({
 
 /** "KeyQuorum and QPU" for the chosen projects, or undefined for every project (the template's own words). */
 const chosenNames = (projects) => (projects ? projectList(projects) : undefined);
+
+/** Variables for the confirm and welcome emails. PROJECTS stays for already-published templates; UPDATES is the wording the templates use now. */
+const chosenVariables = (projects) => {
+  const names = chosenNames(projects);
+  return { ...(names ? { PROJECTS: names } : {}), UPDATES: names ? `releases of ${names}` : ALL_PROJECTS_UPDATES };
+};
 
 const encoder = new TextEncoder();
 
@@ -335,9 +341,8 @@ async function subscribe(request, env, base) {
     // it once however often the form is submitted.
     const slot = Math.floor(Date.now() / 1000 / RESEND_COOLDOWN_SECONDS) * RESEND_COOLDOWN_SECONDS;
     const confirmToken = await signToken(env, { p: 'c', e: email, x: slot + RESEND_COOLDOWN_SECONDS + CONFIRM_TTL_SECONDS, ...(projects ? { t: projects } : {}) });
-    const names = chosenNames(projects);
     // The choice is part of the key, so a sign-up with a different choice gets its own email.
-    const response = await sendTemplate(env, 'confirm', email, { CONFIRM_URL: `${base}/newsletter/confirm?t=${confirmToken}`, ...(names ? { PROJECTS: names } : {}) }, {
+    const response = await sendTemplate(env, 'confirm', email, { CONFIRM_URL: `${base}/newsletter/confirm?t=${confirmToken}`, ...chosenVariables(projects) }, {
       idempotencyKey: `newsletter-confirm/${await hex(email, 16)}/${await hex((projects ?? ['*']).join(','), 4)}/${slot}`,
     });
     // 409: the same key is in flight or was used, so the email is already on its way.
@@ -399,8 +404,7 @@ async function preferencesUrl(env, email) {
 async function sendWelcome(env, email, projects) {
   if (!env.NEWSLETTER_FROM) return;
   try {
-    const names = chosenNames(projects);
-    const variables = { PREFERENCES_URL: await preferencesUrl(env, email), ...(names ? { PROJECTS: names } : {}) };
+    const variables = { PREFERENCES_URL: await preferencesUrl(env, email), ...chosenVariables(projects) };
     await sendTemplate(env, 'welcome', email, variables, { idempotencyKey: `newsletter-welcome/${await hex(email, 16)}/${await hex((projects ?? ['*']).join(','), 4)}` });
   } catch {
     // The subscription is saved; the welcome is optional.
@@ -539,11 +543,13 @@ async function ourBroadcasts(env) {
 }
 
 /**
- * The update email for these events: one section per project, in the order the
- * projects first appear. The subject names the project and its change when there
- * is one project, and the projects when there are several.
+ * The update email for these events: one story per project, in the order the projects
+ * first appear. The subject names the project and its change when there is one project,
+ * and the projects when there are several. `note` (a few sentences from Bailey) and
+ * `address` (the sender's postal address, from NEWSLETTER_POSTAL_ADDRESS) are optional
+ * plain text; each is left out of the email when empty.
  */
-export function updateBody(events) {
+export function updateBody(events, { note, address, date } = {}) {
   const groups = new Map();
   for (const event of events) {
     if (!groups.has(event.project)) groups.set(event.project, []);
@@ -553,12 +559,7 @@ export function updateBody(events) {
   const subject = groups.size === 1
     ? `${names[0]}: ${events.length === 1 ? events[0].title : `${events.length} updates`}`
     : `Project updates: ${names.join(', ')}`;
-  const sections = [...groups].map(([id, items]) => projectSection(id, items));
-  return render(TEMPLATES.update, {
-    SUBJECT: plain(subject, 200),
-    ITEMS_HTML: sections.map((section) => section.html).join(''),
-    ITEMS_TEXT: sections.map((section) => section.text).join('\n'),
-  }, { rawHtml: ['ITEMS_HTML'] });
+  return render(TEMPLATES.update, updateVariables([...groups], { subject: plain(subject, 200), note, address, date }), { rawHtml: UPDATE_RAW_HTML });
 }
 
 async function authorized(request, env) {
@@ -597,6 +598,8 @@ async function direct(request, env) {
     if (!declared.has(key) || typeof value !== 'string' || value.length > 2000) return reply(400, { message: `Invalid variable ${plain(key, 50)}.` });
     variables[key] = value.replace(/\r\n?/g, '\n');
   }
+  // Hand-sent confirm/welcome emails that name only PROJECTS get the matching UPDATES wording.
+  if (declared.has('UPDATES') && !variables.UPDATES && variables.PROJECTS) variables.UPDATES = `releases of ${variables.PROJECTS}`;
   // A welcome sent by hand still needs its preferences link.
   if (name === 'welcome' && !variables.PREFERENCES_URL) variables.PREFERENCES_URL = await preferencesUrl(env, to.toLowerCase());
   const missing = requiredKeys(template).filter((key) => !variables[key]);
@@ -665,7 +668,7 @@ async function send(request, env) {
           topic_id: topicId,
           from: env.NEWSLETTER_FROM,
           name: await broadcastName(projectEvents),
-          ...updateBody(projectEvents),
+          ...updateBody(projectEvents, { address: env.NEWSLETTER_POSTAL_ADDRESS }),
         });
         if (!created.ok) return partial('Email service refused a broadcast; the rest was not sent.');
         broadcastId = (await created.json())?.id;
