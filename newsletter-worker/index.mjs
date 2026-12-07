@@ -373,13 +373,16 @@ async function addSubscriber(env, email, projects) {
     return created.ok;
   }
   if (!existing.ok) return false;
+  // The choice is saved before the contact is made active, so a failure part way never
+  // leaves an active contact on its old or default topics. It is added to the segment
+  // last: until then no broadcast reaches it.
+  const chosen = await resend(env, 'PATCH', `${path}/topics`, topics);
+  if (!chosen.ok) return false;
   const updated = await resend(env, 'PATCH', path, { unsubscribed: false });
   if (!updated.ok) return false;
   const added = await resend(env, 'POST', `${path}/segments/${encodeURIComponent(env.NEWSLETTER_SEGMENT_ID)}`);
   // 409 and 422 cover a contact that is already in the segment.
-  if (!added.ok && added.status !== 409 && added.status !== 422) return false;
-  const chosen = await resend(env, 'PATCH', `${path}/topics`, topics);
-  return chosen.ok;
+  return added.ok || added.status === 409 || added.status === 422;
 }
 
 /** A link to the site's form in preferences mode for this address. The token sits in the fragment, so no server or referrer sees it. */

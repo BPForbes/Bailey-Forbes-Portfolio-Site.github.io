@@ -156,9 +156,18 @@ test('confirming an existing contact resubscribes it and adds it to the segment'
   const response = await worker.fetch(formPost(`${base}/newsletter/confirm`, token), env);
   assert.equal(response.status, 200);
   const routes = resendCalls(calls).map((call) => call.route);
-  assert.deepEqual(routes, ['GET /contacts/back%40example.com', 'PATCH /contacts/back%40example.com', 'POST /contacts/back%40example.com/segments/segment-1', 'PATCH /contacts/back%40example.com/topics', 'POST /emails']);
-  assert.deepEqual(resendCalls(calls)[1].body, { unsubscribed: false });
-  assert.ok(resendCalls(calls)[3].body.every((topic) => topic.subscription === 'opt_in'), 'no choice means every project');
+  assert.deepEqual(routes, ['GET /contacts/back%40example.com', 'PATCH /contacts/back%40example.com/topics', 'PATCH /contacts/back%40example.com', 'POST /contacts/back%40example.com/segments/segment-1', 'POST /emails']);
+  assert.deepEqual(resendCalls(calls)[2].body, { unsubscribed: false });
+  assert.ok(resendCalls(calls)[1].body.every((topic) => topic.subscription === 'opt_in'), 'no choice means every project');
+});
+
+test('an existing contact whose choice cannot be saved is not made active', async (t) => {
+  const env = environment();
+  const token = await signToken(env, { p: 'c', e: 'back@example.com', x: Math.floor(Date.now() / 1000) + 60 });
+  const calls = mockProviders(t, { resend: { 'GET /contacts/back%40example.com': { object: 'contact', unsubscribed: true }, 'PATCH /contacts/back%40example.com/topics': 500 } });
+  assert.equal((await worker.fetch(formPost(`${base}/newsletter/confirm`, token), env)).status, 502);
+  const routes = resendCalls(calls).map((call) => call.route);
+  assert.deepEqual(routes, ['GET /contacts/back%40example.com', 'PATCH /contacts/back%40example.com/topics']);
 });
 
 test('a failed save says so instead of claiming a subscription', async (t) => {
