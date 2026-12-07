@@ -100,18 +100,38 @@ variable syntax (`{{{NAME}}}`):
 | `confirm` | `newsletter-confirm` | `CONFIRM_URL`, `PROJECTS` (optional) | the confirmation link |
 | `welcome` | `newsletter-welcome` | `PREFERENCES_URL`, `PROJECTS` (optional) | after a confirmation |
 | `message` | `newsletter-message` | `MESSAGE`, `HEADING` (optional) | a plain message to one address |
-| `update` | not published | `SUBJECT`, `ITEMS_HTML`, `ITEMS_TEXT` | project-update broadcasts |
+| `update` | not published | `SUBJECT`, `ITEMS_HTML`, `ITEMS_TEXT`; optional `PREHEADER`, `ISSUE_DATE`, `READ_TIME`, `NOTE_HTML`, `INDEX_HTML`, `ADDRESS_HTML`, `ADDRESS_TEXT` | project-update broadcasts |
 
-An update has one section per project (`projectSection` and `PROJECTS` in
-`templates.mjs`): the project's name linked to its page on the site, its synced version,
-each change with its link, kind ("Released to main", "New major version", "Update") and
-`Newsletter:` sentence, then links to the project page and its source repository. The
-repository comes with the event (`source`, from `scripts/project-sources.mjs`), so the
-Worker keeps no copy of that mapping. Each project has its own accent on the section's
-left border. The subject names the project
-and change when there is one project, and the projects when there are several. A project
-the map does not know gets its id as the name and the home page as its link; add a name,
-page and accent to `PROJECTS` when you add a project.
+An update has one story per project, built by `updateVariables` in `email/update.mjs`
+(`projectSection` and `PROJECTS` are in the same file). The first project is the lead
+story: the project's tag and version, a title (the change's own title when the project has
+one change, otherwise the project's name linked to its page), the release picture and a
+"Read what changed" button when there is an article, and links to the project page and
+its source repository. Every other project is a compact story: tag, title, a sentence or
+two, and a "Read what changed" link, with no picture or button. With two or more projects
+a "This issue" index sits above the stories. The repository comes with the event
+(`source`, from `scripts/project-sources.mjs`), so the Worker keeps no copy of that
+mapping. Colours come from the site's tokens (`email/tokens.mjs`), not from the project.
+The subject names the project and change when there is one project, and the projects
+when there are several. A project the map does not know gets its id as the name and the
+home page as its link; add a name and page to `PROJECTS` when you add a project.
+
+The optional variables are built in JavaScript and left out when empty:
+`PREHEADER` (the hidden line some inboxes show beside the subject), `ISSUE_DATE` (such as
+`7 DEC 2026`), `READ_TIME` (`N MIN READ`, only when the email takes two minutes or more at
+200 words per minute), `NOTE_HTML` (a short "From Bailey" note), `INDEX_HTML` and
+`ADDRESS_HTML`/`ADDRESS_TEXT`. `updateBody(events, { note, address })` takes the note and
+the address as plain text and escapes them; nothing calls it with a note yet.
+
+### Postal address
+
+Set `NEWSLETTER_POSTAL_ADDRESS` in `wrangler.jsonc` (a plain, non-secret variable) to
+the sender's postal address, up to 300 characters, with a line break between lines. The
+update email prints it as the last footer line; with the variable empty it prints
+nothing. Transactional emails (confirmation, welcome, message) never carry it. Bailey must set it before
+production sends: bulk promotional email generally has to carry a sender's mailing
+address, which is a legal matter for him, and a P.O. box is the usual way to avoid
+publishing a home address. The repository does not hold an address.
 
 ### Release articles and pictures
 

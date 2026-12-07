@@ -22,7 +22,10 @@
     },
     // "on": single emails use the templates published to Resend (scripts/newsletter-templates.mjs),
     // so they can be edited in Resend's dashboard. Empty: the copies in templates.mjs are used.
-    "NEWSLETTER_RESEND_TEMPLATES": ""
+    "NEWSLETTER_RESEND_TEMPLATES": "",
+    // The sender's postal address, printed in the footer of every project update (README, "Postal address").
+    // Empty: the update email carries no address line. Set it before production sends.
+    "NEWSLETTER_POSTAL_ADDRESS": ""
   },
   // Five sign-up attempts per address per minute, counted at Cloudflare's edge.
   "ratelimits": [
