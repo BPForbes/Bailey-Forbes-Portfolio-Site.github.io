@@ -10,5 +10,8 @@
         ]
       }
     ]
+  },
+  "enabledPlugins": {
+    "devops-multi-agent-team@devops-multi-agent-team": false
   }
 }
