@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { escapeHtml } from './email/escape.mjs';
-import { DARK, LIGHT, MARK_URL, SITE_LINKS } from './email/tokens.mjs';
+import { DARK, LIGHT, MARK_URL, MARK_URL_LIGHT, SITE_LINKS } from './email/tokens.mjs';
 import { button, documentHead, footer, hairline, masthead, page, preheader, tag, textLink, utilityRow, version } from './email/parts.mjs';
 
 test('escapeHtml escapes the five characters and leaves placeholders alone', () => {
@@ -35,10 +35,23 @@ test('utilityRow escapes and never offers a browser view', () => {
   assert.ok(!/view in browser/i.test(html));
 });
 
-test('masthead uses the PNG mark at 40x40 with an alt, and no SVG', () => {
+test('masthead has a light mark by default and a dark mark shown only in the dark block', () => {
   const html = masthead({ date: '7 Dec 2026' });
-  assert.match(html, new RegExp(`<img src="${MARK_URL.replaceAll('.', '\\.')}" width="40" height="40" alt="BF"`));
-  assert.ok(!html.includes('<svg') && !html.includes('data:') && !html.includes('background-image'));
+  const images = html.match(/<img [^>]*>/g);
+  assert.equal(images.length, 2);
+  const [light, dark] = images;
+  assert.ok(light.includes(`src="${MARK_URL_LIGHT}"`) && light.includes('class="mark-light"'));
+  assert.ok(dark.includes(`src="${MARK_URL}"`) && dark.includes('class="mark-dark"'));
+  for (const image of images) {
+    assert.ok(image.includes('width="40" height="40" alt="BF"'));
+    assert.ok(image.includes('width:40px;height:40px'));
+  }
+  assert.match(light, /style="display:block;/);
+  assert.match(dark, /style="display:none;max-height:0;overflow:hidden;mso-hide:all;/);
+  const darkBlock = documentHead().match(/@media \(prefers-color-scheme: dark\)\{([\s\S]*?)\n\}/)[1];
+  assert.match(darkBlock, /\.mark-light\{display:none !important/);
+  assert.match(darkBlock, /\.mark-dark\{display:block !important/);
+  assert.ok(!html.includes('<svg') && !html.includes('.svg') && !html.includes('data:') && !html.includes('background-image'));
   assert.ok(html.includes('Bailey Forbes') && html.includes('Project updates') && html.includes('7 Dec 2026'));
   assert.match(html, /height="2"/);
 });

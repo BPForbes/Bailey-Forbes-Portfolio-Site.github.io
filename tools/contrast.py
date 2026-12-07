@@ -106,6 +106,10 @@ print("== email")
 for name,t in EMAIL.items():
     pairs=[(role,surface) for role in ("text","muted","action","label") for surface in ("card","ground")]
     pairs.append(("button_text","action"))
+    if name == "email-light":
+        # bf-mark-light.png: ink letters and action-colour line on the ground-coloured tile.
+        t = dict(t, mark_letters=t["text"], mark_line=t["action"])
+        pairs += [("mark_letters","ground"),("mark_line","ground")]
     for fg,bg in pairs:
         r=cr(t[fg],t[bg]); flag="" if r>=4.5 else "  <-- FAIL"
         if r<4.5: fails+=1

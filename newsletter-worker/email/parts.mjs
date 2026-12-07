@@ -8,7 +8,7 @@
  * escaped here; a `{{{PLACEHOLDER}}}` passes through escaping unchanged.
  */
 import { escapeHtml } from './escape.mjs';
-import { DARK, FONTS, FONTS_HREF, LIGHT, MARK_COPPER, MARK_URL, RADIUS, SITE_LINKS, SIZES, FORM_URL } from './tokens.mjs';
+import { DARK, FONTS, FONTS_HREF, LIGHT, MARK_COPPER, MARK_URL, MARK_URL_LIGHT, RADIUS, SITE_LINKS, SIZES, FORM_URL } from './tokens.mjs';
 
 export { escapeHtml };
 
@@ -30,6 +30,8 @@ const darkRules = () => [
   `.bd-action{border-color:${DARK.action} !important}`,
   `.bd-label{border-color:${DARK.label} !important}`,
   `.bd-muted{border-color:${DARK.muted} !important}`,
+  '.mark-light{display:none !important;max-height:0 !important;overflow:hidden !important}',
+  '.mark-dark{display:block !important;max-height:none !important;overflow:visible !important}',
 ].join('\n');
 
 const narrowRules = () => [
@@ -69,8 +71,15 @@ export function utilityRow(text) {
   return `<table ${TABLE} width="100%"><tr><td class="tx-muted" align="center" style="padding:0 0 12px;font-family:${FONTS.mono};font-size:11px;line-height:1.5;color:${LIGHT.muted}">${escapeHtml(text)}</td></tr></table>`;
 }
 
+const MARK_STYLE = `border:0;outline:none;width:${SIZES.markSize}px;height:${SIZES.markSize}px;font:700 16px/${SIZES.markSize}px ${FONTS.display};color:${MARK_COPPER};text-align:center`;
+
+const markImage = (src, className, display) => `<img class="${className}" src="${src}" width="${SIZES.markSize}" height="${SIZES.markSize}" alt="BF" style="${display};${MARK_STYLE}">`;
+
+/** Light mark by default; the dark one stays hidden until the dark block shows it. */
 const markCell = () => `<td width="${SIZES.markSize}" valign="middle" style="width:${SIZES.markSize}px">`
-  + `<img src="${MARK_URL}" width="${SIZES.markSize}" height="${SIZES.markSize}" alt="BF" style="display:block;border:0;outline:none;width:${SIZES.markSize}px;height:${SIZES.markSize}px;font:700 16px/${SIZES.markSize}px ${FONTS.display};color:${MARK_COPPER};text-align:center"></td>`;
+  + markImage(MARK_URL_LIGHT, 'mark-light', 'display:block')
+  + markImage(MARK_URL, 'mark-dark', 'display:none;max-height:0;overflow:hidden;mso-hide:all')
+  + '</td>';
 
 const lockupCell = (eyebrow) => `<td valign="middle" style="padding-left:${SIZES.markGap}px">`
   + `<div class="tx" style="font-family:${FONTS.display};font-size:17px;line-height:22px;font-weight:600;color:${LIGHT.text}">Bailey Forbes</div>`

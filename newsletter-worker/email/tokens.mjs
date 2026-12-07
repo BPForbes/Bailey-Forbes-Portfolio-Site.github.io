@@ -61,7 +61,9 @@ export const SIZES = {
   rule: '2px',
 };
 
+/** The dark-theme mark (the original asset) and the light-theme mark, the default. */
 export const MARK_URL = 'https://bailey-forbes.com/images/email/bf-mark.png';
+export const MARK_URL_LIGHT = 'https://bailey-forbes.com/images/email/bf-mark-light.png';
 
 /** The site's footer links (src/site.ts, src/routes.ts). */
 export const SITE_LINKS = [
