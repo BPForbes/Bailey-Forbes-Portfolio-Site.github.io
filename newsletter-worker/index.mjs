@@ -517,13 +517,13 @@ function validEvents(value) {
 }
 
 /** The broadcast name for these events: the prefix, then each event's short hash. */
-export async function broadcastName(events) {
+export async function broadcastName(events, prefix = BROADCAST_PREFIX) {
   const keys = await Promise.all(events.map((event) => hex(event.id, 6)));
-  return `${BROADCAST_PREFIX} ${keys.join(' ')}`;
+  return `${prefix} ${keys.join(' ')}`;
 }
 
 /** Our broadcasts as {id, status, keys}, newest first, or undefined if Resend could not be read. */
-async function ourBroadcasts(env) {
+async function ourBroadcasts(env, prefix = BROADCAST_PREFIX) {
   const found = [];
   let after = '';
   for (let pageIndex = 0; pageIndex < MAX_BROADCAST_PAGES; pageIndex += 1) {
@@ -533,8 +533,8 @@ async function ourBroadcasts(env) {
     const items = Array.isArray(list?.data) ? list.data : [];
     for (const item of items) {
       const name = typeof item?.name === 'string' ? item.name : '';
-      if (!name.startsWith(`${BROADCAST_PREFIX} `)) continue;
-      found.push({ id: String(item.id), status: String(item.status ?? ''), keys: name.slice(BROADCAST_PREFIX.length + 1).split(' ').filter(Boolean) });
+      if (!name.startsWith(`${prefix} `)) continue;
+      found.push({ id: String(item.id), status: String(item.status ?? ''), keys: name.slice(prefix.length + 1).split(' ').filter(Boolean) });
     }
     if (!list?.has_more || items.length === 0) break;
     after = String(items[items.length - 1].id);
@@ -567,21 +567,59 @@ async function authorized(request, env) {
   return Boolean(presented) && sameSecret(presented, env.NEWSLETTER_SEND_TOKEN);
 }
 
+const apiHeaders = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
+const apiReply = (status, body) => new Response(JSON.stringify(body), { status, headers: apiHeaders });
+
+/**
+ * What every bearer-token route starts with: POST only, configured, authorized, a body
+ * under `max` bytes that parses as JSON. Returns `{ early }` (the response to send) or
+ * `{ data }`. `isReady` is whether the Worker has what the route needs.
+ */
+async function bearerJson(request, env, { isReady, max }) {
+  if (request.method !== 'POST') return { early: apiReply(405, { message: 'Use POST.' }) };
+  if (!isReady) return { early: apiReply(503, { message: 'Newsletter not configured.' }) };
+  if (!(await authorized(request, env))) return { early: apiReply(401, { message: 'Unauthorized.' }) };
+  const { text, tooLarge } = await readBounded(request, max);
+  if (tooLarge) return { early: apiReply(413, { message: 'Too large.' }) };
+  try { return { data: JSON.parse(text) }; } catch { return { early: apiReply(400, { message: 'Invalid JSON.' }) }; }
+}
+
+/**
+ * Which of `events` no earlier broadcast with this prefix announced, as {event, key}
+ * pairs, and `draftFor(keys)`: a draft for exactly those keys, left by a run that
+ * stopped before sending. Undefined when Resend's broadcasts could not be read.
+ */
+async function freshAndDraft(env, events, prefix = BROADCAST_PREFIX) {
+  const existing = await ourBroadcasts(env, prefix);
+  if (!existing) return undefined;
+  const keyed = await Promise.all(events.map(async (event) => ({ event, key: await hex(event.id, 6) })));
+  const announced = new Set(existing.filter((item) => item.status !== 'draft').flatMap((item) => item.keys));
+  const draftFor = (keys) => existing.find((item) => item.status === 'draft' && item.keys.length === keys.length && item.keys.every((key) => keys.includes(key)));
+  return { fresh: keyed.filter(({ key }) => !announced.has(key)), draftFor };
+}
+
+/** Create the broadcast (unless `draft` is one to reuse) and send it: `{ id }` or `{ failure }`. */
+async function deliverBroadcast(env, { topicId, draft, content }) {
+  let broadcastId = draft?.id;
+  if (!broadcastId) {
+    const created = await resend(env, 'POST', '/broadcasts', { segment_id: env.NEWSLETTER_SEGMENT_ID, topic_id: topicId, from: env.NEWSLETTER_FROM, ...content });
+    if (!created.ok) return { failure: 'Email service refused a broadcast; the rest was not sent.' };
+    broadcastId = (await created.json())?.id;
+    if (typeof broadcastId !== 'string' || !broadcastId) return { failure: 'Email service gave no broadcast id; the rest was not sent.' };
+  }
+  const done = await resend(env, 'POST', `/broadcasts/${encodeURIComponent(broadcastId)}/send`, {});
+  if (!done.ok) return { failure: 'Email service did not send a broadcast; the next run sends the draft.' };
+  return { id: broadcastId };
+}
+
 /**
  * One templated email to one address, for tests and one-off notes. Bearer token
  * only: a public route that mails any address would be an open relay.
  */
 async function direct(request, env) {
-  const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
-  const reply = (status, body) => new Response(JSON.stringify(body), { status, headers });
-  if (request.method !== 'POST') return reply(405, { message: 'Use POST.' });
-  if (!env.RESEND_API_KEY || !env.NEWSLETTER_FROM || !env.NEWSLETTER_SEND_TOKEN || !env.NEWSLETTER_CONFIRM_KEY) return reply(503, { message: 'Newsletter not configured.' });
-  if (!(await authorized(request, env))) return reply(401, { message: 'Unauthorized.' });
-
-  const { text, tooLarge } = await readBounded(request, 16384);
-  if (tooLarge) return reply(413, { message: 'Too large.' });
-  let data;
-  try { data = JSON.parse(text); } catch { return reply(400, { message: 'Invalid JSON.' }); }
+  const reply = apiReply;
+  const { early, data } = await bearerJson(request, env, { isReady: Boolean(env.RESEND_API_KEY && env.NEWSLETTER_FROM && env.NEWSLETTER_SEND_TOKEN && env.NEWSLETTER_CONFIRM_KEY), max: 16384 });
+  if (early) return early;
   if (!data || typeof data !== 'object' || Array.isArray(data)) return reply(400, { message: 'Invalid request.' });
   const to = typeof data.to === 'string' ? data.to.trim() : '';
   if (!to || to.length > 254 || !emailShape.test(to)) return reply(400, { message: 'Invalid recipient.' });
@@ -618,27 +656,16 @@ async function direct(request, env) {
 }
 
 async function send(request, env) {
-  const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
-  const reply = (status, body) => new Response(JSON.stringify(body), { status, headers });
-  if (request.method !== 'POST') return reply(405, { message: 'Use POST.' });
-  if (!ready(env, 'RESEND_API_KEY', 'NEWSLETTER_FROM', 'NEWSLETTER_SEND_TOKEN')) {
-    return reply(503, { message: 'Newsletter not configured.' });
-  }
-  if (!(await authorized(request, env))) return reply(401, { message: 'Unauthorized.' });
-
-  const { text, tooLarge } = await readBounded(request, 65536);
-  if (tooLarge) return reply(413, { message: 'Too large.' });
-  let data;
-  try { data = JSON.parse(text); } catch { return reply(400, { message: 'Invalid JSON.' }); }
+  const reply = apiReply;
+  const { early, data } = await bearerJson(request, env, { isReady: ready(env, 'RESEND_API_KEY', 'NEWSLETTER_FROM', 'NEWSLETTER_SEND_TOKEN'), max: 65536 });
+  if (early) return early;
   const events = validEvents(data?.events);
   if (!events) return reply(400, { message: 'Invalid events.' });
 
   try {
-    const existing = await ourBroadcasts(env);
-    if (!existing) return reply(502, { message: 'Could not read existing broadcasts; nothing sent.' });
-    const keyed = await Promise.all(events.map(async (event) => ({ event, key: await hex(event.id, 6) })));
-    const announced = new Set(existing.filter((item) => item.status !== 'draft').flatMap((item) => item.keys));
-    const fresh = keyed.filter(({ key }) => !announced.has(key));
+    const plan = await freshAndDraft(env, events);
+    if (!plan) return reply(502, { message: 'Could not read existing broadcasts; nothing sent.' });
+    const { fresh, draftFor } = plan;
     if (fresh.length === 0) return reply(200, { message: 'Nothing new.', sent: [], skipped: [], broadcasts: [] });
 
     // One broadcast per project, to that project's topic only. A project with no
@@ -658,26 +685,12 @@ async function send(request, env) {
       if (!topicId) { skipped.push(...items.map(({ event }) => event.id)); continue; }
       // A draft for exactly these events means an earlier run created it and
       // stopped before sending; send that one instead of a second copy.
-      const keys = items.map(({ key }) => key);
-      const draft = existing.find((item) => item.status === 'draft' && item.keys.length === keys.length && item.keys.every((key) => keys.includes(key)));
-      let broadcastId = draft?.id;
-      if (!broadcastId) {
-        const projectEvents = items.map(({ event }) => event);
-        const created = await resend(env, 'POST', '/broadcasts', {
-          segment_id: env.NEWSLETTER_SEGMENT_ID,
-          topic_id: topicId,
-          from: env.NEWSLETTER_FROM,
-          name: await broadcastName(projectEvents),
-          ...updateBody(projectEvents, { address: env.NEWSLETTER_POSTAL_ADDRESS }),
-        });
-        if (!created.ok) return partial('Email service refused a broadcast; the rest was not sent.');
-        broadcastId = (await created.json())?.id;
-        if (typeof broadcastId !== 'string' || !broadcastId) return partial('Email service gave no broadcast id; the rest was not sent.');
-      }
-      const done = await resend(env, 'POST', `/broadcasts/${encodeURIComponent(broadcastId)}/send`, {});
-      if (!done.ok) return partial('Email service did not send a broadcast; the next run sends the draft.');
-      sent.push(...items.map(({ event }) => event.id));
-      broadcasts.push(broadcastId);
+      const projectEvents = items.map(({ event }) => event);
+      const content = { name: await broadcastName(projectEvents), ...updateBody(projectEvents, { address: env.NEWSLETTER_POSTAL_ADDRESS }) };
+      const delivered = await deliverBroadcast(env, { topicId, draft: draftFor(items.map(({ key }) => key)), content });
+      if (delivered.failure) return partial(delivered.failure);
+      sent.push(...projectEvents.map((event) => event.id));
+      broadcasts.push(delivered.id);
     }
     return reply(200, { message: sent.length ? 'Sent.' : 'No project with a topic; nothing sent.', sent, skipped, broadcasts });
   } catch {
