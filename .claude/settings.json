@@ -12,6 +12,6 @@
     ]
   },
   "enabledPlugins": {
-    "devops-multi-agent-team@devops-multi-agent-team": false
+    "devops-multi-agent-team@devops-multi-agent-team": true
   }
 }
