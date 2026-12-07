@@ -740,7 +740,8 @@ async function deliverBroadcast(env, { topicId, drafts = [], content }) {
     if (!read.ok) return { failure: 'Could not read a draft broadcast; the rest was not sent.' };
     const detail = await read.json().catch(() => undefined);
     if (detail?.segment_id === env.NEWSLETTER_SEGMENT_ID && detail?.topic_id === topicId) { broadcastId = draft.id; break; }
-    await resend(env, 'DELETE', path).catch(() => {});
+    const removed = await resend(env, 'DELETE', path);
+    if (!removed.ok && removed.status !== 404) return { failure: 'Could not delete an outdated draft broadcast; the rest was not sent.' };
   }
   if (!broadcastId) {
     const created = await resend(env, 'POST', '/broadcasts', { segment_id: env.NEWSLETTER_SEGMENT_ID, topic_id: topicId, from: env.NEWSLETTER_FROM, ...content });

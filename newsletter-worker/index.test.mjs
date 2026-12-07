@@ -300,6 +300,11 @@ test('a draft made for another segment or topic is deleted and a new broadcast g
   const calls = mockProviders(t, { broadcasts: [{ id: 'draft-1', name, status: 'draft' }], resend: { 'GET /broadcasts/draft-1': 500 } });
   assert.equal((await worker.fetch(sendRequest([event]), environment())).status, 502);
   assert.ok(!resendCalls(calls).some((call) => call.route.endsWith('/send')), 'nothing sent when the draft cannot be read');
+  t.mock.restoreAll();
+  const stale = { object: 'broadcast', id: 'draft-1', status: 'draft', segment_id: 'segment-1', topic_id: 'topic-old' };
+  const kept = mockProviders(t, { broadcasts: [{ id: 'draft-1', name, status: 'draft' }], resend: { 'GET /broadcasts/draft-1': stale, 'DELETE /broadcasts/draft-1': 500 } });
+  assert.equal((await worker.fetch(sendRequest([event]), environment())).status, 502);
+  assert.deepEqual(resendCalls(kept).map((call) => call.route), ['GET /broadcasts', 'GET /broadcasts/draft-1', 'DELETE /broadcasts/draft-1'], 'no second copy while the outdated draft is still there');
 });
 
 test('nothing is sent when existing broadcasts cannot be read or the create fails', async (t) => {
