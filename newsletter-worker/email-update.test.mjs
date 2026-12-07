@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { updateBody } from './index.mjs';
-import { MARK_URL } from './email/tokens.mjs';
+import { MARK_URL, MARK_URL_LIGHT } from './email/tokens.mjs';
 import { TEMPLATES, projectSection, render, requiredKeys } from './templates.mjs';
 
 const article = 'https://bailey-forbes.com/projects/flinstone/releases/5.3.0/';
@@ -47,7 +47,8 @@ test('several projects get an index, a lead and a compact story with no picture 
 
 test('the mark is the PNG at 40 by 40 with a name, and nothing is SVG or script', () => {
   const { html } = updateBody([one, other], { date });
-  assert.ok(html.includes(`<img src="${MARK_URL}" width="40" height="40" alt="BF"`));
+  assert.ok(html.includes(`<img class="mark-light" src="${MARK_URL_LIGHT}" width="40" height="40" alt="BF"`));
+  assert.ok(html.includes(`<img class="mark-dark" src="${MARK_URL}" width="40" height="40" alt="BF"`));
   assert.ok(!html.includes('<svg') && !html.includes('.svg') && !html.includes('<script'));
   for (const image of html.match(/<img [^>]*>/g)) assert.ok(/alt="[^"]+"/.test(image) && /width="\d+"/.test(image) && /height="\d+"/.test(image), image);
 });

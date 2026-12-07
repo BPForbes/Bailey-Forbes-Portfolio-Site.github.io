@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TEMPLATES, render } from './templates.mjs';
-import { MARK_URL } from './email/tokens.mjs';
+import { MARK_URL, MARK_URL_LIGHT } from './email/tokens.mjs';
 
 /** HTML to its visible text, enough to compare sentences. */
 export const plain = (html) => html.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, '').replace(/&#39;/g, '\'').replace(/&amp;/g, '&');
@@ -28,7 +28,9 @@ export function transactionalChecks(name, required, buttons) {
 
   test(`${name}: carries the PNG mark at 40x40 with an alt and no SVG`, () => {
     const { html } = render(TEMPLATES[name], required);
-    assert.match(html, new RegExp(`<img src="${MARK_URL.replaceAll('.', '\\.')}" width="40" height="40" alt="[^"]+"`));
+    for (const [url, tone] of [[MARK_URL_LIGHT, 'light'], [MARK_URL, 'dark']]) {
+      assert.match(html, new RegExp(`<img class="mark-${tone}" src="${url.replaceAll('.', '\\.')}" width="40" height="40" alt="[^"]+"`));
+    }
     assert.ok(!html.includes('<svg') && !html.includes('.svg'));
   });
 
