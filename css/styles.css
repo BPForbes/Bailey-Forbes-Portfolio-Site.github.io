@@ -3355,6 +3355,11 @@ body.guest-overlay-open {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+
+  /* A looping GIF cannot be paused by CSS; its still twin stays in the article. */
+  :root:not([data-motion="full"]) .shot-motion {
+    display: none;
+  }
 }
 
 :root[data-motion="reduced"] {
@@ -3367,6 +3372,10 @@ body.guest-overlay-open {
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
+}
+
+:root[data-motion="reduced"] .shot-motion {
+  display: none;
 }
 
 /*

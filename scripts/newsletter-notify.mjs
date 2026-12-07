@@ -117,8 +117,10 @@ async function findEvents(previous, current) {
           ...(source.newsletter === "marked" ? { mode: "marked" } : {}),
         }),
       );
-    } catch {
-      process.stdout.write(`! could not read pull requests for ${projectId}; skipping it this run\n`);
+    } catch (error) {
+      // Stop before the metadata commit: a commit without this project's events would
+      // move the window past them, and they would never be announced.
+      throw new Error(`Could not read pull requests for ${projectId}; nothing committed, the next sync tries again. (${error instanceof Error ? error.message : String(error)})`);
     }
   }
 
@@ -180,7 +182,7 @@ async function main() {
       body: JSON.stringify({ events: batch }),
       signal: AbortSignal.timeout(60000),
     });
-    const result = /** @type {{ message?: string, sent?: string[] }} */ (
+    const result = /** @type {{ message?: string, sent?: string[], skipped?: string[] }} */ (
       await response.json().catch(() => ({}))
     );
     if (!response.ok) {
@@ -189,8 +191,12 @@ async function main() {
     process.stdout.write(
       `Newsletter: ${result.message ?? "sent"} (${(result.sent ?? []).length} new event(s)).\n`,
     );
+    for (const id of result.skipped ?? []) {
+      process.stdout.write(`Newsletter: skipped ${id}; its project has no topic, so it is not sent or retried.\n`);
+    }
   }
-  // Every event is sent or was already announced, so nothing is left to try again.
+  // Every event is sent, was already announced, or was skipped (listed above) because its
+  // project has no topic, so nothing is left to try again.
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, "sent=true\n");
 }
 

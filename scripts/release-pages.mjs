@@ -24,7 +24,7 @@
  * written here is generated; the sync commits it with the metadata.
  */
 
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -77,7 +77,17 @@ async function main() {
     return;
   }
 
-  const record = normalizeRecord(readJson(RECORD_PATH));
+  // No record yet starts one. A record that exists but cannot be read stops here, so
+  // the release history and its folder names are never replaced by an empty record.
+  let stored;
+  if (existsSync(RECORD_PATH)) {
+    try {
+      stored = JSON.parse(readFileSync(RECORD_PATH, "utf8"));
+    } catch (error) {
+      throw new Error(`${RECORD_PATH} cannot be read (${error instanceof Error ? error.message : String(error)}); no release articles written.`);
+    }
+  }
+  const record = normalizeRecord(stored);
   const today = new Date().toISOString().slice(0, 10);
   const planned = planReleases(events, record, today);
 

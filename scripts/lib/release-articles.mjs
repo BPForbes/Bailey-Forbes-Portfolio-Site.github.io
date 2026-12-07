@@ -17,6 +17,7 @@
  */
 
 import { projectInfo } from "../../newsletter-worker/templates.mjs";
+import { compareSemver, parseSemver } from "./version.mjs";
 
 export const SITE_ORIGIN = "https://bailey-forbes.com";
 
@@ -87,6 +88,21 @@ export function slugFor(record, project, version, date) {
 }
 
 /**
+ * The newest version the events name. A retried event from an earlier run comes first
+ * in the plan, so the first version would title the article after an older release.
+ * A version that is not semver is used only when none is.
+ *
+ * @param {NewsletterEvent[]} items
+ * @returns {string|undefined}
+ */
+export function newestVersion(items) {
+  const versions = items.map((event) => event.version).filter(Boolean);
+  const parsed = versions.map((raw) => ({ raw, semver: parseSemver(raw) })).filter((item) => item.semver);
+  if (parsed.length === 0) return versions[0];
+  return parsed.reduce((best, item) => (compareSemver(item.semver, best.semver) > 0 ? item : best)).raw;
+}
+
+/**
  * Group events into one release per project. A project whose events were all
  * written up by an earlier run gets that release back, so running the job twice
  * over the same window writes no second article.
@@ -113,7 +129,7 @@ export function planReleases(events, record, today) {
       planned.push({ release: earlier, existing: true });
       continue;
     }
-    const version = items.map((event) => event.version).find(Boolean);
+    const version = newestVersion(items);
     const slug = slugFor(working, project, version, today);
     /** @type {Release} */
     const release = {
@@ -175,7 +191,9 @@ export function articleHtml(release, before) {
           </li>`;
   }).join("\n");
 
-  const figure = (rel, picture, alt, caption) => `        <figure class="shot">
+  // The GIF loops, so it carries shot-motion: css/styles.css hides it under reduced
+  // motion (the OS setting or the Display control) and the still beside it remains.
+  const figure = (rel, picture, alt, caption, motion = false) => `        <figure class="shot${motion ? " shot-motion" : ""}">
           <img src="${escapeHtml(pictureUrl(rel, picture.file))}" alt="${escapeHtml(alt)}" width="${picture.width}" height="${picture.height}" loading="lazy" />
           <figcaption>${caption}</figcaption>
         </figure>`;
@@ -184,7 +202,7 @@ export function articleHtml(release, before) {
   if (pictures) {
     if (pictures.gif) {
       figures.push(figure(release, pictures.gif, pictures.alt,
-        `After this release: captured ${escapeHtml(displayDate(release.date))} from ${where(release)} by the site's release job, as the steps run.`));
+        `After this release: captured ${escapeHtml(displayDate(release.date))} from ${where(release)} by the site's release job, as the steps run.`, true));
     }
     figures.push(figure(release, pictures.still, pictures.alt,
       `After this release: captured ${escapeHtml(displayDate(release.date))} from ${where(release)} by the site's release job.`));

@@ -112,10 +112,11 @@ export const runCommand = (file, args) =>
  * @param {(file: string, args: string[]) => Promise<boolean>} [run]
  */
 export function framesToGif(pattern, intervalMs, out, run = runCommand) {
-  const fps = Math.max(1, Math.round(1000 / intervalMs));
+  // An exact rational rate, so each frame keeps its interval (2000 ms is 1000/2000 fps,
+  // not a rounded 1 fps).
   return run("ffmpeg", [
     "-y", "-loglevel", "error",
-    "-framerate", String(fps),
+    "-framerate", `1000/${intervalMs}`,
     "-i", pattern,
     "-vf", "scale=600:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=bayer",
     "-loop", "0",
@@ -142,6 +143,9 @@ export async function captureScene({ browser, scene, dir, scratch = dir, run = r
   const frames = [];
   let frameInterval = 0;
   let context;
+  // Set once the capture has ended (finished, failed or timed out). Work still running
+  // after that closes what it opens and writes no more frames.
+  let abandoned = false;
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let timer;
 
@@ -152,7 +156,12 @@ export async function captureScene({ browser, scene, dir, scratch = dir, run = r
   };
 
   const work = async () => {
-    context = await browser.newContext({ viewport, deviceScaleFactor: 1, reducedMotion: "no-preference" });
+    const created = await browser.newContext({ viewport, deviceScaleFactor: 1, reducedMotion: "no-preference" });
+    if (abandoned) {
+      await created.close().catch(() => {});
+      throw new Error("timed out");
+    }
+    context = created;
     const page = await context.newPage();
     await page.goto(scene.url, { waitUntil: "load", timeout: limit });
     for (const step of scene.steps ?? []) {
@@ -171,7 +180,9 @@ export async function captureScene({ browser, scene, dir, scratch = dir, run = r
         frameInterval = step.intervalMs;
         for (let index = 0; index < step.count; index += 1) {
           const path = join(scratch, `frame-${String(frames.length).padStart(2, "0")}.png`);
-          writeFileSync(path, await shoot(page));
+          const shot = await shoot(page);
+          if (abandoned) throw new Error("timed out");
+          writeFileSync(path, shot);
           frames.push(path);
           await page.waitForTimeout(step.intervalMs);
         }
@@ -214,6 +225,7 @@ export async function captureScene({ browser, scene, dir, scratch = dir, run = r
   } catch (error) {
     return { ok: false, reason: error instanceof Error ? error.message.split("\n")[0].slice(0, 200) : "failed" };
   } finally {
+    abandoned = true;
     clearTimeout(timer);
     for (const path of frames) rmSync(path, { force: true });
     await context?.close().catch(() => {});

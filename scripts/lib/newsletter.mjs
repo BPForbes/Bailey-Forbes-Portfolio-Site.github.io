@@ -43,7 +43,7 @@ export const NEWSLETTER_LABEL = "newsletter";
 /** Label that keeps a merged pull request out of the newsletter. */
 export const NO_NEWSLETTER_LABEL = "no-newsletter";
 /** "Newsletter: <sentence>" on a line of its own in a pull request description. */
-const MARKER_LINE = /^[ \t>*-]*newsletter:[ \t]*(.+)$/im;
+const MARKER_LINE = /^[ \t>*-]*newsletter:[ \t]*(.+)$/gim;
 /** Marker values that opt out instead of marking. */
 const OPT_OUT_VALUES = new Set(["skip", "no", "none", "false", "off"]);
 
@@ -91,9 +91,13 @@ export function newsletterMark(pull) {
   const labels = Array.isArray(pull?.labels)
     ? pull.labels.map((label) => String(label?.name ?? label ?? "").trim().toLowerCase())
     : [];
-  const line = typeof pull?.body === "string" ? MARKER_LINE.exec(pull.body) : null;
-  const value = line ? oneLine(line[1], 280) : "";
-  const lineOptOut = OPT_OUT_VALUES.has(value.toLowerCase().replace(/[.!]$/, ""));
+  // Every marker line counts: an opt-out on any of them wins over a summary on another.
+  const values = typeof pull?.body === "string"
+    ? [...pull.body.matchAll(MARKER_LINE)].map((line) => oneLine(line[1], 280))
+    : [];
+  const isOptOut = (/** @type {string} */ text) => OPT_OUT_VALUES.has(text.toLowerCase().replace(/[.!]$/, ""));
+  const lineOptOut = values.some(isOptOut);
+  const value = values[0] ?? "";
   const optOut = labels.includes(NO_NEWSLETTER_LABEL) || lineOptOut;
   const marked = !optOut && (labels.includes(NEWSLETTER_LABEL) || Boolean(value));
   return { marked, optOut, summary: marked && !lineOptOut ? value : "" };
@@ -125,7 +129,8 @@ export function promotionEvents(options) {
     if (!pull || typeof pull.merged_at !== "string" || pull.merged_at === "") continue;
     if (pull.base?.ref !== defaultBranch) continue;
     // Only pull requests from the same repository; a fork's "develop" is not this project's.
-    if (pull.head?.repo?.full_name && pull.head.repo.full_name.toLowerCase() !== repo.toLowerCase()) continue;
+    // A deleted fork leaves no head repository, so that counts as foreign too.
+    if (String(pull.head?.repo?.full_name ?? "").toLowerCase() !== repo.toLowerCase()) continue;
     // With no previous sync there is no window, so nothing old is announced.
     if (Number.isNaN(since) || !(Date.parse(pull.merged_at) > since)) continue;
     const promotion = pull.head?.ref === from || promotionTitle(from).test(String(pull.title ?? ""));
