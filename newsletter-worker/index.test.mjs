@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import worker, { BROADCAST_PREFIX, broadcastName, signToken, topicMap, updateBody, verifyToken, verifyWebhook } from './index.mjs';
 import { PROJECTS, TEMPLATES, projectList, projectSection, render, requiredKeys } from './templates.mjs';
+// The email parts' tests run with this file, so the documented command covers them.
+import './email.test.mjs';
 
 const environment = (overrides = {}) => ({
   NEWSLETTER_RATE_LIMITER: { limit: async () => ({ success: true }) },

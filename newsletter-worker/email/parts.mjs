@@ -1,0 +1,145 @@
+/**
+ * Building blocks for the newsletter's emails: pure functions that return HTML text.
+ *
+ * Email clients differ widely, so every part is a table with its styles inlined, no
+ * flexbox, grid or CSS variables, and no SVG or background images. The only `<style>`
+ * block carries what inline styles cannot: the dark palette and the narrow-screen
+ * rules, as classes named in `documentHead`. Text passed in is plain text and is
+ * escaped here; a `{{{PLACEHOLDER}}}` passes through escaping unchanged.
+ */
+import { escapeHtml } from './escape.mjs';
+import { DARK, FONTS, FONTS_HREF, LIGHT, MARK_COPPER, MARK_URL, RADIUS, SITE_LINKS, SIZES, FORM_URL } from './tokens.mjs';
+
+export { escapeHtml };
+
+const TABLE = 'role="presentation" cellpadding="0" cellspacing="0" border="0"';
+const PREHEADER_PADDING = '&zwnj;&nbsp;'.repeat(60);
+const TONES = ['action', 'label', 'muted'];
+const FOOTER_VARIANTS = ['transactional', 'broadcast'];
+
+const darkRules = () => [
+  `.bg-ground{background-color:${DARK.ground} !important}`,
+  `.bg-card{background-color:${DARK.card} !important}`,
+  `.tx{color:${DARK.text} !important}`,
+  `.tx-muted{color:${DARK.muted} !important}`,
+  `.tx-action{color:${DARK.action} !important}`,
+  `.tx-label{color:${DARK.label} !important}`,
+  `.bg-action{background-color:${DARK.action} !important}`,
+  `.tx-on-action{color:${DARK.buttonText} !important}`,
+  `.bd-hair{border-color:${DARK.hairline} !important}`,
+  `.bd-action{border-color:${DARK.action} !important}`,
+  `.bd-label{border-color:${DARK.label} !important}`,
+  `.bd-muted{border-color:${DARK.muted} !important}`,
+].join('\n');
+
+const narrowRules = () => [
+  '.card-pad{padding:' + SIZES.cardPaddingNarrow + ' !important}',
+  '.btn-table{width:100% !important}',
+  '.btn-cell a{display:block !important}',
+].join('\n');
+
+/** Doctype through `</head>`: colour-scheme hints, the dark and narrow rules, the web-font link. */
+export function documentHead({ title } = {}) {
+  return `<!doctype html><html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+${title ? `<title>${escapeHtml(title)}</title>\n` : ''}<!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><![endif]-->
+<link href="${escapeHtml(FONTS_HREF)}" rel="stylesheet">
+<style>
+@media (prefers-color-scheme: dark){
+${darkRules()}
+}
+@media (max-width:${SIZES.narrowBreakpoint}px){
+${narrowRules()}
+}
+</style>
+</head>`;
+}
+
+/** Hidden text some clients show beside the subject; the padding stops body text leaking into it. */
+export function preheader(text) {
+  return `<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;line-height:1px;color:${LIGHT.ground}">${escapeHtml(text)}${PREHEADER_PADDING}</div>`;
+}
+
+/** A small line above the card. It never offers "view in browser": these emails are not hosted. */
+export function utilityRow(text) {
+  return `<table ${TABLE} width="100%"><tr><td class="tx-muted" align="center" style="padding:0 0 12px;font-family:${FONTS.mono};font-size:11px;line-height:1.5;color:${LIGHT.muted}">${escapeHtml(text)}</td></tr></table>`;
+}
+
+const markCell = () => `<td width="${SIZES.markSize}" valign="middle" style="width:${SIZES.markSize}px">`
+  + `<img src="${MARK_URL}" width="${SIZES.markSize}" height="${SIZES.markSize}" alt="BF" style="display:block;border:0;outline:none;width:${SIZES.markSize}px;height:${SIZES.markSize}px;font:700 16px/${SIZES.markSize}px ${FONTS.display};color:${MARK_COPPER};text-align:center"></td>`;
+
+const lockupCell = (eyebrow) => `<td valign="middle" style="padding-left:${SIZES.markGap}px">`
+  + `<div class="tx" style="font-family:${FONTS.display};font-size:17px;line-height:22px;font-weight:600;color:${LIGHT.text}">Bailey Forbes</div>`
+  + `<div class="tx-label" style="font-family:${FONTS.mono};font-size:10px;line-height:14px;letter-spacing:.18em;text-transform:uppercase;color:${LIGHT.label}">${escapeHtml(eyebrow)}</div></td>`;
+
+const dateCell = (date) => `<td class="tx-muted" align="right" valign="middle" style="font-family:${FONTS.mono};font-size:11px;line-height:16px;text-transform:uppercase;color:${LIGHT.muted}">${escapeHtml(date)}</td>`;
+
+const ruleRow = () => `<table ${TABLE} width="100%"><tr><td height="18" style="height:18px;font-size:1px;line-height:18px">&nbsp;</td></tr>`
+  + `<tr><td class="bg-action" bgcolor="${LIGHT.action}" height="2" style="height:2px;font-size:1px;line-height:2px;background-color:${LIGHT.action}">&nbsp;</td></tr></table>`;
+
+/** The logo lockup, the date when there is one, and a rule in the action colour. */
+export function masthead({ date, eyebrow = 'Project updates' } = {}) {
+  const lockup = `<table ${TABLE}><tr>${markCell()}${lockupCell(eyebrow)}</tr></table>`;
+  return `<table ${TABLE} width="100%"><tr><td valign="middle">${lockup}</td>${date ? dateCell(date) : ''}</tr></table>${ruleRow()}`;
+}
+
+/** A small bordered label, such as "Update". Uppercase comes from CSS, so the text stays as written. */
+export function tag(label, tone = 'muted') {
+  if (!TONES.includes(tone)) throw new Error(`Unknown tag tone: ${tone}`);
+  return `<span class="tx-${tone} bd-${tone}" style="display:inline-block;padding:3px 8px;border:1px solid ${LIGHT[tone]};border-radius:${RADIUS};font-family:${FONTS.mono};font-size:11px;line-height:14px;letter-spacing:.06em;text-transform:uppercase;color:${LIGHT[tone]}">${escapeHtml(label)}</span>`;
+}
+
+/** A version number set beside a tag. */
+export const version = (text) => `<span class="tx-muted" style="font-family:${FONTS.mono};font-size:12px;line-height:16px;color:${LIGHT.muted}">${escapeHtml(text)}</span>`;
+
+/** A bulletproof button: the table cell carries the background and the link fills the cell. */
+export function button(label, href) {
+  const min = SIZES.tapTarget;
+  return `<table ${TABLE} class="btn-table"><tr><td class="btn-cell bg-action" bgcolor="${LIGHT.action}" align="center" height="${min}" style="height:${min}px;background-color:${LIGHT.action};border-radius:${RADIUS}">`
+    + `<a class="tx-on-action" style="display:inline-block;box-sizing:border-box;min-height:${min}px;padding:14px 22px;font-family:${FONTS.mono};font-size:13px;line-height:16px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;color:${LIGHT.buttonText}" href="${escapeHtml(href)}">${escapeHtml(label)}</a></td></tr></table>`;
+}
+
+const anchor = (label, href, size) => `<a class="tx-action" style="font-family:${FONTS.body};font-size:${size};font-weight:600;text-decoration:underline;color:${LIGHT.action}" href="${escapeHtml(href)}">${escapeHtml(label)}</a>`;
+
+/** An inline link in the action colour, underlined. */
+export const textLink = (label, href) => anchor(label, href, '14px');
+
+/** A one-pixel rule in the hairline colour. */
+export function hairline() {
+  return `<table ${TABLE} width="100%"><tr><td class="bd-hair" height="1" style="height:1px;font-size:1px;line-height:1px;border-top:1px solid ${LIGHT.hairline}">&nbsp;</td></tr></table>`;
+}
+
+const footerLine = (html) => `<p class="tx-muted" style="margin:0 0 8px;font-family:${FONTS.body};font-size:${SIZES.small};line-height:${SIZES.smallLine};color:${LIGHT.muted}">${html}</p>`;
+
+const siteLinks = () => footerLine(SITE_LINKS.map((link) => anchor(link.label, link.href, SIZES.small)).join(' &middot; '));
+
+const broadcastLinks = (manageLabel) => footerLine(`${anchor(manageLabel, FORM_URL, SIZES.small)} &middot; ${anchor('Unsubscribe', '{{{RESEND_UNSUBSCRIBE_URL}}}', SIZES.small)}`);
+
+/**
+ * The closing block: a hairline, then the links and the reason the reader got the email.
+ * `transactional` has no address and no unsubscribe; `broadcast` has the manage and
+ * unsubscribe links and, when given, the sender's address (escaped here).
+ */
+export function footer(variant, { reason, manageLabel = 'Change which projects you get', address } = {}) {
+  if (!FOOTER_VARIANTS.includes(variant)) throw new Error(`Unknown footer variant: ${variant}`);
+  const lines = [siteLinks(), footerLine(escapeHtml(reason ?? ''))];
+  if (variant === 'broadcast') lines.push(broadcastLinks(manageLabel));
+  if (variant === 'broadcast' && address) lines.push(footerLine(escapeHtml(address)));
+  return `<table ${TABLE} width="100%"><tr><td style="padding-top:20px">${hairline()}</td></tr><tr><td style="padding-top:16px">${lines.join('')}</td></tr></table>`;
+}
+
+const groundOpen = (utility) => `<table ${TABLE} width="100%" class="bg-ground" bgcolor="${LIGHT.ground}" style="background-color:${LIGHT.ground}"><tr><td align="center" style="padding:24px 12px">`
+  + `${utility ? utilityRow(utility) : ''}<!--[if mso]><table ${TABLE} width="${SIZES.cardWidth}" align="center"><tr><td><![endif]-->`;
+
+const cardOpen = () => `<table ${TABLE} width="100%" class="bg-card bd-hair" bgcolor="${LIGHT.card}" style="max-width:${SIZES.cardWidth}px;background-color:${LIGHT.card};border:1px solid ${LIGHT.hairline};border-radius:${RADIUS}"><tr><td class="card-pad" style="padding:${SIZES.cardPadding};font-family:${FONTS.body};font-size:${SIZES.body};line-height:${SIZES.bodyLine};color:${LIGHT.text}">`;
+
+const groundClose = () => '<!--[if mso]></td></tr></table><![endif]--></td></tr></table>';
+
+/** A whole document: head, preheader, the ground, the 600px card holding `body`. */
+export function page({ title, preheaderText, utility, body }) {
+  return `${documentHead({ title })}\n<body class="bg-ground tx" style="margin:0;padding:0;background-color:${LIGHT.ground};color:${LIGHT.text}">\n${preheaderText ? `${preheader(preheaderText)}\n` : ''}${groundOpen(utility)}${cardOpen()}${body}</td></tr></table>${groundClose()}\n</body></html>`;
+}

@@ -94,5 +94,21 @@ for name,g in GLASS.items():
             r=cr(t[role], hexs(bg)); flag="" if r>=4.5 else "  <-- FAIL"
             if r<4.5: fails+=1
             print(f"  {name:>5} {surf:<6} {role:>13} on {hexs(bg)}  {r:5.2f} (need 4.5){flag}")
+# ---------------------------------------------------------------------------
+# Email: the newsletter's own palette (newsletter-worker/email/tokens.mjs), both
+# themes. Text and small labels need 4.5:1 on the ground and on the card, and the
+# button text on the button. Hairlines are decoration and are not checked.
+EMAIL = {
+ "email-light": dict(ground="#ebe3d2",card="#fffaf0",text="#1f1b14",muted="#453d2e",action="#8a4612",label="#3f6b33",button_text="#fffaf0"),
+ "email-dark":  dict(ground="#10120f",card="#181a16",text="#ebe6d8",muted="#c4bdae",action="#e0b27a",label="#9dc389",button_text="#10120f"),
+}
+print("== email")
+for name,t in EMAIL.items():
+    pairs=[(role,surface) for role in ("text","muted","action","label") for surface in ("card","ground")]
+    pairs.append(("button_text","action"))
+    for fg,bg in pairs:
+        r=cr(t[fg],t[bg]); flag="" if r>=4.5 else "  <-- FAIL"
+        if r<4.5: fails+=1
+        print(f"  {name:>11} {fg:>11} on {bg:<6} {r:5.2f} (need 4.5){flag}")
 print("FAILS:",fails)
 sys.exit(1 if fails else 0)
