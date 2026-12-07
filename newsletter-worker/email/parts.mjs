@@ -38,8 +38,8 @@ const narrowRules = () => [
   '.card-pad{padding:' + SIZES.cardPaddingNarrow + ' !important}',
   '.btn-table{width:100% !important}',
   '.btn-cell a{display:block !important}',
-  '.stack{display:block !important;width:100% !important;text-align:left !important}',
-  '.stack-indent{padding-left:36px !important}',
+  '.stack{display:block !important;box-sizing:border-box !important;width:100% !important;text-align:left !important}',
+  '.stack-indent{padding:0 0 12px 36px !important}',
   '.lead-title{font-size:25px !important}',
 ].join('\n');
 
