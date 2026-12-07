@@ -90,6 +90,25 @@ Worker has no database.
    failed delete answers 502 so Resend retries. Someone who signs up again later goes
    through the confirmation email like any new address.
 
+### Choosing what to receive
+
+A sign-up or a preferences save may carry `kinds`, a non-empty list of `"projects"` and
+`"experience"` without repeats. Absent on a sign-up means projects only, so the contact
+form and cached pages keep working; absent on a save leaves the experience setting as it
+is. An empty or unknown list is a 400 ("Choose at least one kind of update."). Asking for
+`experience` while `NEWSLETTER_TOPICS` has no `experience` key is a 503 ("Experience
+updates are not available yet."), never a silent drop.
+
+The confirmation token carries `k` (`p`, `e` or `pe`), left out for projects only, so
+links signed before this change still confirm as projects only; an unknown `k` is an
+invalid link. Experience only sets every project topic to opt out and the experience topic
+to opt in. Once the experience topic is configured, every contact gets an explicit
+experience setting, and a reader's experience choice is read as on only when it is
+explicitly opt in: unset is off.
+
+Create the experience topic in Resend with default subscription **Opt-out**. The default
+cannot be changed later, and an Opt-in topic would subscribe every existing contact.
+
 ## Email templates
 
 `templates.mjs` gathers every email, each written once in `email/` (one module per template), as styled HTML plus plain text, with Resend's
@@ -189,7 +208,9 @@ ones must be present. The confirmation template cannot be sent this way.
    default segment works too, but then every contact in it gets the updates. Then create
    one topic per project that ships releases (Topics, default subscription Opt-in, which
    cannot be changed later) and list them in `NEWSLETTER_TOPICS` as project id to topic
-   id. Until at least one is listed, sign-ups and sends answer 503.
+   id. Until at least one is listed, sign-ups and sends answer 503. Experience updates
+   use one more topic, created with default subscription Opt-out and listed under the key
+   `experience` (see "Choosing what to receive"); leave it out until it exists.
 3. Optionally, set the unsubscribe page's title, colours and logo under Resend's
    unsubscribe page settings.
 4. In the Turnstile widget for bailey-forbes.com, nothing changes: the page renders one
