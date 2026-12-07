@@ -15,11 +15,13 @@ import { mountDisplayControl } from "./display.js";
 import { createSheet } from "./sheet.js";
 import { mountStory } from "./story.js";
 import { mountTopicFilters } from "./topics.js";
+import { mountBuildSwitches } from "./buildSwitch.js";
 import { mountGuestWindows } from "./guestWindow.js";
 import { renderLanguageChart } from "./languageChart.js";
 import { mountNamedReleases } from "./releases.js";
 import { mountProjectMotifs } from "./projectMotif.js";
 import { mountTimelineWindow } from "./timeline.js";
+import { developmentFor } from "./development.js";
 import { ROUTES } from "./routes.js";
 const page = document.body.getAttribute("data-page") ?? "";
 const header = document.querySelector("[data-site-header]");
@@ -190,13 +192,44 @@ function renderTimeline(mount) {
       facts
     };
   });
+  const onlyProject = allowed.length === 1 ? allowed[0] : void 0;
+  if (mount.getAttribute("data-timeline-branch") === "develop" && onlyProject !== void 0) {
+    const line = developmentFor(onlyProject);
+    if (line !== void 0) {
+      cards.unshift(developmentCard(line, onlyProject));
+    }
+  }
   mountTimelineWindow(mount, cards, { hideProjectChip });
+}
+function developmentCard(line, project) {
+  const first = line.builds[0];
+  const last = line.builds[line.builds.length - 1];
+  const span = first === void 0 || last === void 0 ? "" : `${formatEventDate(first.date)} to ${formatEventDate(last.date)}`;
+  const list = line.builds.map((build) => `- **Build ${build.build}** (${formatEventDate(build.date)}): ${build.title}`).join("\n");
+  const count = line.builds.length;
+  return {
+    date: last?.date ?? "",
+    dateLabel: last === void 0 ? "" : formatEventDate(last.date),
+    kind: "prerelease",
+    title: `${line.versionLine} (in development)`,
+    summary: `${count} development builds toward ${line.version}, shown as one layer. None is a release yet.`,
+    detail: `${count} development builds toward ${line.version}, shown as one layer. None is a release yet.
+
+${list}`,
+    href: line.url,
+    facts: [
+      ["Project", PORTFOLIO.projects[project]],
+      ["Builds", span === "" ? String(count) : `${count}, ${span}`],
+      ["Source", line.url]
+    ]
+  };
 }
 document.querySelectorAll("[data-timeline]").forEach(renderTimeline);
 mountNamedReleases((mount) => {
   const key = mount.getAttribute("data-named-releases") ?? "";
   return isProjectId(key) ? namedReleasesFor(key) : [];
 });
+mountBuildSwitches();
 mountGuestWindows();
 mountDecks();
 mountProjectMotifs();

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>KeyQuorum — Bailey Forbes</title>
-  <meta name="description" content="KeyQuorum hardware-key quorum sharing in Rust. Feature timeline from August–September 2026 git history." />
+  <meta name="description" content="KeyQuorum hardware-key quorum sharing in Rust. Feature timeline from August–November 2026 git history." />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -59,7 +59,7 @@
           <dd>Current CLI version</dd>
         </div>
         <div>
-          <dt data-project-commits="keyquorum" data-project-label="false">29</dt>
+          <dt data-project-commits="keyquorum" data-project-label="false">165</dt>
           <dd>Commits since scaffolding on 24 Aug 2026</dd>
         </div>
         <div>
@@ -224,7 +224,7 @@ Wrote outbox/a50dbfdd74a257fc8e84593616837b8c.kqpb
         <h2><svg class="icon icon-head" viewBox="0 0 448 512" aria-hidden="true" focusable="false"><path d="M144 144l0 48 160 0 0-48c0-44.2-35.8-80-80-80s-80 35.8-80 80zM80 192l0-48C80 64.5 144.5 0 224 0s144 64.5 144 144l0 48 16 0c35.3 0 64 28.7 64 64l0 192c0 35.3-28.7 64-64 64L64 512c-35.3 0-64-28.7-64-64L0 256c0-35.3 28.7-64 64-64l16 0z"/></svg>What it is</h2>
         <p>
           The README is unusually precise about status: the CLI covers the concept, quorum
-          split/reconstruct is implemented in software, and USB tokens are still on the roadmap.
+          split/reconstruct is implemented in software, and USB tokens were at first still on the roadmap. USB device slots landed on 22 Sep (#30).
           That honesty matches the git pace. The repo is created 24 Aug 2026 and, within days,
           has a SQLite store, a guarded share schema, a CLI that prompts for secrets instead of
           taking them as arguments, and review passes that close deletion races and hash leaks.
@@ -262,6 +262,27 @@ Wrote outbox/a50dbfdd74a257fc8e84593616837b8c.kqpb
           store integrity). 2 Sep adds date-based TTL and a signed provider identity for minting
           customer keys — and drops network presence checks from the product. The mailbox is a
           sealed-envelope router; it never unwraps <code>.kqpb</code> packages.
+        </p>
+        <p>
+          <strong>Devices, history and the lab.</strong> 19–30 Sep: signed updates for key
+          reissue and tree restructure (#29), keys kept as slots on USB drives with copy and move
+          between them (#30), the browser lab (#33), and tracked file history with trust and
+          merge (#44).
+        </p>
+        <p>
+          <strong>A hosted relay and an operator console.</strong> 3–9 Oct: everyday
+          <code>send</code>, <code>inbox</code> and <code>setup</code> commands (#71), a SOC 2
+          pass with a signed audit trail (#84), then the relay rebuilt as a Cloudflare Worker and
+          Durable Object (#98), a provider console behind Cloudflare Access (#100), and signed
+          <code>.kqpkg</code> setup packages that a client opens with <code>keyquorum setup</code>
+          (#104). The repository records the first production setup on 8 Oct; full live
+          acceptance is still open.
+        </p>
+        <p>
+          <strong>A C library for Flinstone.</strong> 19 Oct–16 Nov: <code>ffi/identity</code>
+          exports accounts, signed bridges, co-signed file delivery and file history to C
+          (#129–#132, #148), then a <code>no_std</code> core (#180), parent-key assembly (#188)
+          and co-signed <code>sudo</code> (#194), at ABI version 7.
         </p>
       </section>
 
