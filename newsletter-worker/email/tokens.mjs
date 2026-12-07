@@ -33,11 +33,14 @@ export const DARK = {
 /** The mark's copper line colour, also the fallback colour of its alt text. */
 export const MARK_COPPER = '#c98a4a';
 
-/** The same stacks as `--font-display`, `--font-body` and `--font-mono`, with email-safe tails. */
+/**
+ * Single-quoted names: these go inside `style="..."` attributes, where a double quote would end the attribute.
+ * The same stacks as `--font-display`, `--font-body` and `--font-mono`, with email-safe tails.
+ */
 export const FONTS = {
-  display: '"Fraunces","Iowan Old Style","Palatino Linotype",Georgia,serif',
-  body: '"Sora","Avenir Next","Segoe UI",Helvetica,Arial,sans-serif',
-  mono: '"IBM Plex Mono","SFMono-Regular",ui-monospace,Menlo,Consolas,"Courier New",monospace',
+  display: '\'Fraunces\',\'Iowan Old Style\',\'Palatino Linotype\',Georgia,serif',
+  body: '\'Sora\',\'Avenir Next\',\'Segoe UI\',Helvetica,Arial,sans-serif',
+  mono: '\'IBM Plex Mono\',\'SFMono-Regular\',ui-monospace,Menlo,Consolas,\'Courier New\',monospace',
 };
 
 /** Same href as home/index.html, added as an enhancement only: clients that ignore it fall back to the tails. */
@@ -74,3 +77,6 @@ export const SITE_LINKS = [
 
 /** Where a reader changes which projects they get: the site's sign-up form. */
 export const FORM_URL = 'https://bailey-forbes.com/home/#newsletter-form';
+
+/** What "UPDATES" says when a caller names no projects. The confirm and welcome emails fall back to it. */
+export const ALL_PROJECTS_UPDATES = 'releases of every one of Bailey Forbes\'s projects';

@@ -19,6 +19,7 @@ import { messageTemplate } from './email/message.mjs';
 import { updateTemplate } from './email/update.mjs';
 import { escapeHtml } from './email/escape.mjs';
 
+export { ALL_PROJECTS_UPDATES } from './email/tokens.mjs';
 export { KIND_LABELS, PROJECTS, projectInfo, projectList, projectSection } from './email/update.mjs';
 
 /** @typedef {{ key: string, type: 'string', fallback_value?: string }} Variable */

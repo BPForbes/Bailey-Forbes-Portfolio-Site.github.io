@@ -41,7 +41,7 @@
  * bearer token, so the Worker cannot be used to mail strangers.
  */
 
-import { PROJECTS, TEMPLATES, projectInfo, projectList, projectSection, render, requiredKeys } from './templates.mjs';
+import { ALL_PROJECTS_UPDATES, PROJECTS, TEMPLATES, projectInfo, projectList, projectSection, render, requiredKeys } from './templates.mjs';
 
 const origins = new Set(['https://bailey-forbes.com', 'https://www.bailey-forbes.com']);
 const hostnames = new Set(['bailey-forbes.com', 'www.bailey-forbes.com']);
@@ -134,6 +134,12 @@ const topicSettings = (map, projects) => [...map].map(([project, id]) => ({
 
 /** "KeyQuorum and QPU" for the chosen projects, or undefined for every project (the template's own words). */
 const chosenNames = (projects) => (projects ? projectList(projects) : undefined);
+
+/** Variables for the confirm and welcome emails. PROJECTS stays for already-published templates; UPDATES is the wording the templates use now. */
+const chosenVariables = (projects) => {
+  const names = chosenNames(projects);
+  return { ...(names ? { PROJECTS: names } : {}), UPDATES: names ? `releases of ${names}` : ALL_PROJECTS_UPDATES };
+};
 
 const encoder = new TextEncoder();
 
@@ -335,9 +341,8 @@ async function subscribe(request, env, base) {
     // it once however often the form is submitted.
     const slot = Math.floor(Date.now() / 1000 / RESEND_COOLDOWN_SECONDS) * RESEND_COOLDOWN_SECONDS;
     const confirmToken = await signToken(env, { p: 'c', e: email, x: slot + RESEND_COOLDOWN_SECONDS + CONFIRM_TTL_SECONDS, ...(projects ? { t: projects } : {}) });
-    const names = chosenNames(projects);
     // The choice is part of the key, so a sign-up with a different choice gets its own email.
-    const response = await sendTemplate(env, 'confirm', email, { CONFIRM_URL: `${base}/newsletter/confirm?t=${confirmToken}`, ...(names ? { PROJECTS: names } : {}) }, {
+    const response = await sendTemplate(env, 'confirm', email, { CONFIRM_URL: `${base}/newsletter/confirm?t=${confirmToken}`, ...chosenVariables(projects) }, {
       idempotencyKey: `newsletter-confirm/${await hex(email, 16)}/${await hex((projects ?? ['*']).join(','), 4)}/${slot}`,
     });
     // 409: the same key is in flight or was used, so the email is already on its way.
@@ -399,8 +404,7 @@ async function preferencesUrl(env, email) {
 async function sendWelcome(env, email, projects) {
   if (!env.NEWSLETTER_FROM) return;
   try {
-    const names = chosenNames(projects);
-    const variables = { PREFERENCES_URL: await preferencesUrl(env, email), ...(names ? { PROJECTS: names } : {}) };
+    const variables = { PREFERENCES_URL: await preferencesUrl(env, email), ...chosenVariables(projects) };
     await sendTemplate(env, 'welcome', email, variables, { idempotencyKey: `newsletter-welcome/${await hex(email, 16)}/${await hex((projects ?? ['*']).join(','), 4)}` });
   } catch {
     // The subscription is saved; the welcome is optional.

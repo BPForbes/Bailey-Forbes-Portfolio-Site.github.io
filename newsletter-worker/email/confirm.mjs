@@ -1,27 +1,48 @@
 /** The confirmation email sent when someone signs up. */
-import { shell, style } from './legacy-shell.mjs';
+import { page, button } from './parts.mjs';
+import { closing, mutedLine, opening, paragraph, textFooter, urlLine } from './prose.mjs';
+import { ALL_PROJECTS_UPDATES } from './tokens.mjs';
+
+const SUBJECT = 'Confirm your subscription to Bailey Forbes project updates';
+const PREHEADER = 'Confirm your address to get updates. The link works for 48 hours.';
+const REASON = 'If this was not you, ignore this email. Your address is not stored, and nothing is sent unless it is confirmed.';
+const ASK = 'Someone, hopefully you, asked to get emails from bailey-forbes.com about {{{UPDATES}}}.';
+const EXPIRY = 'The link works for 48 hours.';
 
 export const confirmTemplate = {
   alias: 'newsletter-confirm',
   resend: true,
   name: 'Newsletter: confirm subscription',
-  subject: 'Confirm your subscription to Bailey Forbes project updates',
+  subject: SUBJECT,
+  // PROJECTS is no longer in the wording; it stays declared for callers and published templates that pass it.
   variables: [
     { key: 'CONFIRM_URL', type: 'string' },
     { key: 'PROJECTS', type: 'string', fallback_value: 'every one of Bailey Forbes\'s projects' },
+    { key: 'UPDATES', type: 'string', fallback_value: ALL_PROJECTS_UPDATES },
   ],
-  html: shell(
-    'Confirm your subscription',
-    `<p style="${style.text}">Someone, hopefully you, asked to get emails from bailey-forbes.com about releases of {{{PROJECTS}}}.</p>
-<p style="${style.text}"><a style="${style.button}" href="{{{CONFIRM_URL}}}">Confirm subscription</a></p>
-<p style="${style.text}">The link works for 48 hours.</p>`,
-    'If this was not you, ignore this email. Your address is not stored, and nothing is sent unless it is confirmed.',
-  ),
+  html: page({
+    title: SUBJECT,
+    preheaderText: PREHEADER,
+    body: [
+      opening('Confirm your subscription'),
+      paragraph(ASK),
+      button('Confirm subscription', '{{{CONFIRM_URL}}}'),
+      mutedLine(EXPIRY),
+      urlLine('{{{CONFIRM_URL}}}'),
+      closing(REASON),
+    ].join(''),
+  }),
   text: [
-    'Someone, hopefully you, asked to get emails from bailey-forbes.com about releases of {{{PROJECTS}}}.',
+    PREHEADER,
     '',
-    'Confirm within 48 hours: {{{CONFIRM_URL}}}',
+    'Confirm your subscription',
     '',
-    'If this was not you, ignore this email. Your address is not stored, and nothing is sent unless it is confirmed.',
+    ASK,
+    '',
+    'Confirm subscription: {{{CONFIRM_URL}}}',
+    '',
+    EXPIRY,
+    '',
+    textFooter(REASON),
   ].join('\n'),
 };
