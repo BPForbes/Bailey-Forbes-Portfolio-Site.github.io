@@ -55,8 +55,7 @@ no route on the domain.
 - An event link must start with `https://github.com/BPForbes/` or
   `https://bailey-forbes.com/`. `scripts/lib/newsletter.mjs` enforces the same list.
 - `NEWSLETTER_FROM` must match the verified Resend domain.
-- `PROJECTS` in `email/update.mjs` (re-exported by `templates.mjs`) names each project in update emails (name, site page,
-  accent). Keep repositories out of it: `scripts/project-sources.mjs` is the one map from
+- `PROJECTS` in `email/update.mjs` (re-exported by `templates.mjs`) names each project in update emails (name, site page). Keep repositories out of it: `scripts/project-sources.mjs` is the one map from
   projects to repositories, and the sync sends the repository as each event's `source`.
   What changed also comes from the event. A new project without an entry still gets a
   section, with its id as the name.
@@ -78,4 +77,5 @@ These files refer to each other. A change to one that affects another should upd
 
 - [`AGENTS.md`](../AGENTS.md): the newsletter API
 - [`newsletter-worker/CLAUDE.md`](CLAUDE.md): Claude Code imports this file
+- [`DESIGN.md`](../DESIGN.md): the email design notes in Part B
 - [`docs/agents/deployment.md`](../docs/agents/deployment.md): the newsletter runbook and deploy rules

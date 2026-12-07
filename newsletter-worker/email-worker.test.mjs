@@ -72,3 +72,14 @@ test('the direct route accepts UPDATES for the welcome email', async (t) => {
   assert.ok(sent.text.includes('about releases of QPU <b>:'));
   assert.ok(sent.html.includes('about releases of QPU &lt;b&gt;:'));
 });
+
+test('the direct route words UPDATES from PROJECTS when only PROJECTS is given', async (t) => {
+  const calls = mockFetch(t);
+  const request = new Request('https://newsletter.example/api/newsletter/email', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer test-send-token', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ to: 'reader@example.com', template: 'welcome', variables: { PREFERENCES_URL: 'https://x.test/p', PROJECTS: 'QPU' } }),
+  });
+  assert.equal((await worker.fetch(request, environment())).status, 200);
+  assert.ok(sentEmails(calls)[0].text.includes('about releases of QPU:'));
+});

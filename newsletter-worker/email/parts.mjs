@@ -74,14 +74,15 @@ export function utilityRow(text) {
   return `<table ${TABLE} width="100%"><tr><td class="tx-muted" align="center" style="padding:0 0 12px;font-family:${FONTS.mono};font-size:11px;line-height:1.5;color:${LIGHT.muted}">${escapeHtml(text)}</td></tr></table>`;
 }
 
-const MARK_STYLE = `border:0;outline:none;width:${SIZES.markSize}px;height:${SIZES.markSize}px;font:700 16px/${SIZES.markSize}px ${FONTS.display};color:${MARK_COPPER};text-align:center`;
+/** `color` is the alt-text colour shown when images are blocked; it must hold 4.5:1 on the surface the mark sits on. */
+const markStyle = (color) => `border:0;outline:none;width:${SIZES.markSize}px;height:${SIZES.markSize}px;font:700 16px/${SIZES.markSize}px ${FONTS.display};color:${color};text-align:center`;
 
-const markImage = (src, className, display) => `<img class="${className}" src="${src}" width="${SIZES.markSize}" height="${SIZES.markSize}" alt="BF" style="${display};${MARK_STYLE}">`;
+const markImage = (src, className, display, color) => `<img class="${className}" src="${src}" width="${SIZES.markSize}" height="${SIZES.markSize}" alt="BF" style="${display};${markStyle(color)}">`;
 
 /** Light mark by default; the dark one stays hidden until the dark block shows it. */
 const markCell = () => `<td width="${SIZES.markSize}" valign="middle" style="width:${SIZES.markSize}px">`
-  + markImage(MARK_URL_LIGHT, 'mark-light', 'display:block')
-  + markImage(MARK_URL, 'mark-dark', 'display:none;max-height:0;overflow:hidden;mso-hide:all')
+  + markImage(MARK_URL_LIGHT, 'mark-light', 'display:block', LIGHT.action)
+  + markImage(MARK_URL, 'mark-dark', 'display:none;max-height:0;overflow:hidden;mso-hide:all', MARK_COPPER)
   + '</td>';
 
 const lockupCell = (eyebrow) => `<td valign="middle" style="padding-left:${SIZES.markGap}px">`
@@ -111,7 +112,7 @@ export const version = (text) => `<span class="tx-muted" style="font-family:${FO
 /** A bulletproof button: the table cell carries the background and the link fills the cell. */
 export function button(label, href) {
   const min = SIZES.tapTarget;
-  return `<table ${TABLE} class="btn-table"><tr><td class="btn-cell bg-action" bgcolor="${LIGHT.action}" align="center" height="${min}" style="height:${min}px;background-color:${LIGHT.action};border-radius:${RADIUS}">`
+  return `<table ${TABLE} class="btn-table"><tr><td class="btn-cell bg-action" bgcolor="${LIGHT.action}" align="center" height="${min}" style="height:${min}px;background-color:${LIGHT.action};border-radius:${RADIUS};mso-padding-alt:0 22px">`
     + `<a class="tx-on-action" style="display:inline-block;box-sizing:border-box;min-height:${min}px;padding:14px 22px;font-family:${FONTS.mono};font-size:13px;line-height:16px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;color:${LIGHT.buttonText}" href="${escapeHtml(href)}">${escapeHtml(label)}</a></td></tr></table>`;
 }
 
@@ -138,7 +139,8 @@ const broadcastLinks = (manageLabel) => footerLine(`${anchor(manageLabel, FORM_U
  */
 export function footer(variant, { reason, manageLabel = 'Change which projects you get', address } = {}) {
   if (!FOOTER_VARIANTS.includes(variant)) throw new Error(`Unknown footer variant: ${variant}`);
-  const lines = [siteLinks(), footerLine(escapeHtml(reason ?? ''))];
+  if (!reason) throw new Error('footer() needs a reason: say why the reader got this email.');
+  const lines = [siteLinks(), footerLine(escapeHtml(reason))];
   if (variant === 'broadcast') lines.push(broadcastLinks(manageLabel));
   if (variant === 'broadcast' && address) lines.push(footerLine(escapeHtml(address)));
   return `<table ${TABLE} width="100%"><tr><td style="padding-top:20px">${hairline()}</td></tr><tr><td style="padding-top:16px">${lines.join('')}</td></tr></table>`;

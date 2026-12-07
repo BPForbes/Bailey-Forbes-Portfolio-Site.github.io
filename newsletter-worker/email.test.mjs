@@ -103,6 +103,7 @@ test('broadcast footer has manage and unsubscribe links and an optional escaped 
   assert.ok(!footer('broadcast', { reason: 'r' }).includes('Main St'));
   assert.ok(footer('broadcast', { reason: 'r', manageLabel: 'Pick projects' }).includes('>Pick projects</a>'));
   assert.throws(() => footer('other', {}));
+  assert.throws(() => footer('transactional', {}), /reason/);
 });
 
 test('page wraps a 600px card with Outlook conditionals, balanced tables and no modern layout', () => {

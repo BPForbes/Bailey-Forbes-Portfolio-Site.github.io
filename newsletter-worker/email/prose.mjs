@@ -3,7 +3,7 @@
  * URL, and the plain-text footer that mirrors `footer('transactional')`. Same rules as
  * `parts.mjs`: inline styles, `class` hooks for the dark palette, placeholders pass through.
  */
-import { escapeHtml, footer, masthead } from './parts.mjs';
+import { anchor, escapeHtml, footer, masthead } from './parts.mjs';
 import { FONTS, LIGHT, SITE_LINKS, SIZES } from './tokens.mjs';
 
 const SPACING_ABOVE_HEADING = 28;
@@ -21,7 +21,7 @@ export const mutedLine = (text) => `<p class="tx-muted" style="margin:16px 0 0;f
 export const urlLine = (placeholder) => `<p class="tx-muted" style="margin:12px 0 0;font-family:${FONTS.mono};font-size:12px;line-height:1.5;color:${LIGHT.muted};word-break:break-all;overflow-wrap:anywhere">${escapeHtml(placeholder)}</p>`;
 
 /** A link inside a sentence, at the sentence's own size. */
-export const inlineLink = (label, href) => `<a class="tx-action" style="color:${LIGHT.action};font-weight:600;text-decoration:underline" href="${escapeHtml(href)}">${escapeHtml(label)}</a>`;
+export const inlineLink = (label, href) => anchor(label, href, 'inherit');
 
 /** The masthead, then the h1: the top of every transactional email. */
 export const opening = (title) => `${masthead()}${heading(title)}`;

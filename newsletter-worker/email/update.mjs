@@ -228,7 +228,7 @@ export const UPDATE_RAW_HTML = ['ITEMS_HTML', 'NOTE_HTML', 'INDEX_HTML', 'ADDRES
 /** "7 DEC 2026" for a date, in UTC. */
 export const issueDate = (date) => `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
 
-const clean = (value, max) => String(value ?? '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, ' ').trim().slice(0, max);
+const clean = (value, max) => String(value ?? '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, ' ').replace(/[{}]/g, '').trim().slice(0, max);
 
 /** The postal address as lines of plain text, at most `ADDRESS_MAX` characters; none when it is unset. */
 const addressLines = (address) => clean(String(address ?? '').replace(/\r\n?/g, '\n'), ADDRESS_MAX).split('\n').map((line) => line.trim()).filter(Boolean);
@@ -236,7 +236,7 @@ const addressLines = (address) => clean(String(address ?? '').replace(/\r\n?/g, 
 /** Whole minutes to read `text`, or '' when it takes under two: "1 MIN READ" is never shown. */
 function readTime(text) {
   const words = text.replace(/https?:\/\/\S+/g, ' ').split(/\s+/).filter(Boolean).length;
-  const minutes = Math.round(words / WORDS_PER_MINUTE);
+  const minutes = Math.floor(words / WORDS_PER_MINUTE);
   return minutes >= MIN_READ_MINUTES ? `${minutes} MIN READ` : '';
 }
 

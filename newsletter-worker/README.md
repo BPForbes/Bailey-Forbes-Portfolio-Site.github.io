@@ -97,8 +97,8 @@ variable syntax (`{{{NAME}}}`):
 
 | Name | Alias in Resend | Variables | Used for |
 |---|---|---|---|
-| `confirm` | `newsletter-confirm` | `CONFIRM_URL`, `PROJECTS` (optional) | the confirmation link |
-| `welcome` | `newsletter-welcome` | `PREFERENCES_URL`, `PROJECTS` (optional) | after a confirmation |
+| `confirm` | `newsletter-confirm` | `CONFIRM_URL`; optional `PROJECTS`, `UPDATES` | the confirmation link |
+| `welcome` | `newsletter-welcome` | `PREFERENCES_URL`; optional `PROJECTS`, `UPDATES` | after a confirmation |
 | `message` | `newsletter-message` | `MESSAGE`, `HEADING` (optional) | a plain message to one address |
 | `update` | not published | `SUBJECT`, `ITEMS_HTML`, `ITEMS_TEXT`; optional `PREHEADER`, `ISSUE_DATE`, `READ_TIME`, `NOTE_HTML`, `INDEX_HTML`, `ADDRESS_HTML`, `ADDRESS_TEXT` | project-update broadcasts |
 
@@ -124,6 +124,8 @@ The optional variables are built in JavaScript and left out when empty:
 the address as plain text and escapes them; nothing calls it with a note yet.
 
 ### Postal address
+
+The three Resend templates already published from the dashboard (confirm, welcome, message) must be deleted and re-created with `scripts/newsletter-templates.mjs --apply`, or edited by hand, before the template switch is on; the old ones lack `UPDATES`.
 
 Set `NEWSLETTER_POSTAL_ADDRESS` in `wrangler.jsonc` (a plain, non-secret variable) to
 the sender's postal address, up to 300 characters, with a line break between lines. The

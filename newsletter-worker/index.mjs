@@ -598,6 +598,8 @@ async function direct(request, env) {
     if (!declared.has(key) || typeof value !== 'string' || value.length > 2000) return reply(400, { message: `Invalid variable ${plain(key, 50)}.` });
     variables[key] = value.replace(/\r\n?/g, '\n');
   }
+  // Hand-sent confirm/welcome emails that name only PROJECTS get the matching UPDATES wording.
+  if (declared.has('UPDATES') && !variables.UPDATES && variables.PROJECTS) variables.UPDATES = `releases of ${variables.PROJECTS}`;
   // A welcome sent by hand still needs its preferences link.
   if (name === 'welcome' && !variables.PREFERENCES_URL) variables.PREFERENCES_URL = await preferencesUrl(env, to.toLowerCase());
   const missing = requiredKeys(template).filter((key) => !variables[key]);
