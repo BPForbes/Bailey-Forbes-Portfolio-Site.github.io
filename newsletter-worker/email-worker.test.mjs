@@ -43,8 +43,8 @@ test('the Worker\'s confirm and welcome sends say what they said before, for eve
     const link = new URL(confirm.text.match(/https:\S+\/newsletter\/confirm\?t=\S+/)[0]);
     await worker.fetch(new Request(`https://newsletter.example/newsletter/confirm`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: `t=${encodeURIComponent(link.searchParams.get('t'))}` }), env);
     const welcome = sentEmails(calls).at(-1);
-    assert.ok(welcome.text.includes(`about ${words}: a new version on its main branch`));
-    assert.ok(plain(welcome.html).includes(`about ${words}: a new version on its main branch`));
+    assert.ok(welcome.text.includes(`about ${words}. Emails go out only when something changes`));
+    assert.ok(plain(welcome.html).includes(`about ${words}. Emails go out only when something changes`));
     t.mock.restoreAll();
   }
 });
@@ -69,8 +69,8 @@ test('the direct route accepts UPDATES for the welcome email', async (t) => {
   });
   assert.equal((await worker.fetch(request({ PREFERENCES_URL: 'https://x.test/p', UPDATES: 'releases of QPU <b>' }), environment())).status, 200);
   const [sent] = sentEmails(calls);
-  assert.ok(sent.text.includes('about releases of QPU <b>:'));
-  assert.ok(sent.html.includes('about releases of QPU &lt;b&gt;:'));
+  assert.ok(sent.text.includes('about releases of QPU <b>. Emails'));
+  assert.ok(sent.html.includes('about releases of QPU &lt;b&gt;. Emails'));
 });
 
 test('the direct route words UPDATES from PROJECTS when only PROJECTS is given', async (t) => {
@@ -81,5 +81,5 @@ test('the direct route words UPDATES from PROJECTS when only PROJECTS is given',
     body: JSON.stringify({ to: 'reader@example.com', template: 'welcome', variables: { PREFERENCES_URL: 'https://x.test/p', PROJECTS: 'QPU' } }),
   });
   assert.equal((await worker.fetch(request, environment())).status, 200);
-  assert.ok(sentEmails(calls)[0].text.includes('about releases of QPU:'));
+  assert.ok(sentEmails(calls)[0].text.includes('about releases of QPU. Emails'));
 });

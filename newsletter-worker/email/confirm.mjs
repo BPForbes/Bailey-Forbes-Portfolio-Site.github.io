@@ -3,7 +3,7 @@ import { page, button } from './parts.mjs';
 import { closing, mutedLine, opening, paragraph, textFooter, urlLine } from './prose.mjs';
 import { ALL_PROJECTS_UPDATES } from './tokens.mjs';
 
-const SUBJECT = 'Confirm your subscription to Bailey Forbes project updates';
+const SUBJECT = 'Confirm your subscription to Bailey Forbes updates';
 const PREHEADER = 'Confirm your address to get updates. The link works for 48 hours.';
 const REASON = 'If this was not you, ignore this email. Your address is not stored, and nothing is sent unless it is confirmed.';
 const ASK = 'Someone, hopefully you, asked to get emails from bailey-forbes.com about {{{UPDATES}}}.';

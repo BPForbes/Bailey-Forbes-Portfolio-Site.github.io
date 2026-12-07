@@ -828,7 +828,7 @@ pass; production email delivery and interactive browser verification remain
 pending those prerequisites.
 
 ## Newsletter sign-up addition (2026-12-02)
-A "Project updates" form joins the contact section, below the contact pair. It reuses
+An "Email updates" form (first titled "Project updates") joins the contact section, below the contact pair. It reuses
 the contact form's classes, tokens and status tones, so no new token or contrast case is
 needed. The whole section has one Turnstile widget, in the contact form (action
 `contact`, from `src/turnstile.ts`), which covers both forms; each submit spends its own
@@ -875,6 +875,33 @@ dark tile and a light tile, swapped in the dark block. It is drawn in Fraunces, 
 from `favicon.svg`; the alt text uses the action colour so it stays legible with images
 blocked. Both PNGs load from `bailey-forbes.com/images/email/`, so they resolve only after
 the Pages deploy.
+
+The experience-update broadcast (`email/experience.mjs`) is the same newsletter with the
+eyebrow "Experience updates": a tag per change (New role, Updated, Figures), the first
+story in the lead size and the next five compact, and one line each for any more. Copy is
+third person and restates only what the page says (title, organization, dates, bullets,
+figure values); a note from Bailey, when there is one, sits above the stories. It adds no
+colours or fonts to `email/tokens.mjs`.
+
+## Experience updates addition (2026-12-07)
+The sign-up form (now titled "Email updates") offers two separate opt-ins in a native
+`<fieldset data-newsletter-kinds>` with the legend "Send me:" (R22, R25). "Project
+releases" is ticked by default, so an existing sign-up behaves as before; "Experience
+updates" is never pre-ticked (`autocomplete="off"`). Both are native checkboxes in the
+`.consent` label pattern: a 1.5 rem box beside its text, stacking at 320 px, with the
+shared focus ring. A small reset (`.contact-form fieldset.kinds`) removes the browser
+border and uses existing tokens only, so no new contrast case is needed.
+
+At least one box must be ticked. When neither is, submit is blocked, the form keeps its
+values, the error goes into the `role=status` line, the fieldset is linked to it with
+`aria-describedby`, and focus moves to the first box. The "no project matches" error
+applies only when project releases are ticked; with it off the topic line says the
+topics do not matter. The fieldset is not part of `data-newsletter-signup`, so it stays
+visible in preferences mode, where it is filled from the stored choice and "Save my
+choice" can switch between projects only, experience only, and both. The request sends
+`kinds` (`"projects"`, `"experience"`); a reply without `experience` means off, and a
+server message such as "not available yet" is shown as text. The contact form's "Also
+email me project updates" box stays projects-only.
 
 ## Related instruction files
 

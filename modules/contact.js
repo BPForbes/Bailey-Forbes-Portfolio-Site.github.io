@@ -64,8 +64,8 @@ if (form && status) {
       let ok = response.ok;
       if (ok && updates) {
         const updatesToken = await verification.take();
-        const signUp = updatesToken ? await subscribe(String(fields.get("email") ?? ""), updatesToken) : { ok: false, message: "Verification ran out. Please use the Project updates form below." };
-        text = `${text} ${signUp.ok ? signUp.message : `Project updates: ${signUp.message}`}`;
+        const signUp = updatesToken ? await subscribe(String(fields.get("email") ?? ""), updatesToken) : { ok: false, message: "Verification ran out. Please use the Email updates form below." };
+        text = `${text} ${signUp.ok ? signUp.message : `Email updates: ${signUp.message}`}`;
         ok = signUp.ok;
       }
       notice(text, ok ? "ok" : "error");

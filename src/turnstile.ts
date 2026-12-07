@@ -1,7 +1,7 @@
 /**
  * One Turnstile widget for every email form on the page.
  *
- * The contact form and the "Project updates" sign-up share a single widget, rendered
+ * The contact form and the "Email updates" sign-up share a single widget, rendered
  * once into the page's one `[data-turnstile]` container. Both Workers accept its action,
  * `contact` (the contact Worker's own, so that Worker needs no change). A token is
  * single-use, so `take()` hands one out, resets the widget straight away and the next

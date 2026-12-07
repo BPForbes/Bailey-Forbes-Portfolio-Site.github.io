@@ -77,7 +77,7 @@ const tagRow = (events, info, titled) => {
   return `<div class="tx-muted" style="margin:0 0 12px;line-height:26px;color:${LIGHT.muted}">${tag(kindOf(events))}${versions.length ? ` ${version(`Version ${versions.join(', ')}`)}` : ''}${name}</div>`;
 };
 
-const title = (text, href, size, className) => `<h2 class="tx ${className}" style="margin:0 0 ${size > 21 ? 16 : 8}px;${type.display(size)};color:${LIGHT.text}">`
+export const title = (text, href, size, className) => `<h2 class="tx ${className}" style="margin:0 0 ${size > 21 ? 16 : 8}px;${type.display(size)};color:${LIGHT.text}">`
   + `<a class="tx" style="color:${LIGHT.text};text-decoration:none" href="${escapeHtml(href)}">${escapeHtml(text)}</a></h2>`;
 
 const changeList = (events) => {
@@ -227,10 +227,10 @@ export const UPDATE_RAW_HTML = ['ITEMS_HTML', 'NOTE_HTML', 'INDEX_HTML', 'ADDRES
 /** "7 DEC 2026" for a date, in UTC. */
 export const issueDate = (date) => `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
 
-const clean = (value, max) => String(value ?? '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, ' ').replace(/[{}]/g, '').trim().slice(0, max);
+export const clean = (value, max) => String(value ?? '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]+/g, ' ').replace(/[{}]/g, '').trim().slice(0, max);
 
 /** The postal address as lines of plain text, at most `ADDRESS_MAX` characters; none when it is unset. */
-const addressLines = (address) => clean(String(address ?? '').replace(/\r\n?/g, '\n'), ADDRESS_MAX).split('\n').map((line) => line.trim()).filter(Boolean);
+export const addressLines = (address) => clean(String(address ?? '').replace(/\r\n?/g, '\n'), ADDRESS_MAX).split('\n').map((line) => line.trim()).filter(Boolean);
 
 /** The size of `text` as "~340 WORDS", rounded to the nearest 10; '' when that rounds to nothing. */
 function wordCount(text) {

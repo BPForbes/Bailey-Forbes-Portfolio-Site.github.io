@@ -245,3 +245,22 @@ test("batches keeps every request within the Worker's limit", async () => {
   assert.deepEqual(batches([], 20), []);
   assert.throws(() => batches(events, 0), /positive integer/);
 });
+
+test("sign-up kinds: project releases and experience updates are separate choices", async () => {
+  const { chosenKinds } = await import("../modules/newsletter-api.js");
+  assert.deepEqual(chosenKinds(true, false), ["projects"]);
+  assert.deepEqual(chosenKinds(false, true), ["experience"]);
+  assert.deepEqual(chosenKinds(true, true), ["projects", "experience"]);
+  assert.deepEqual(chosenKinds(false, false), []);
+});
+
+test("sign-up form: kinds fieldset defaults to projects only and stays visible in preferences mode", async () => {
+  const { readFileSync } = await import("node:fs");
+  const html = readFileSync(new URL("../home/index.html", import.meta.url), "utf8");
+  const fieldset = html.match(/<fieldset[^>]*data-newsletter-kinds[^>]*>[\s\S]*?<\/fieldset>/)?.[0] ?? "";
+  assert.match(fieldset, /<legend>Send me:<\/legend>/);
+  assert.match(fieldset, /name="kind-projects"[^>]*checked/);
+  assert.doesNotMatch(fieldset, /name="kind-experience"[^>]*checked/);
+  assert.match(fieldset, /name="kind-experience"[^>]*autocomplete="off"/);
+  assert.doesNotMatch(fieldset, /data-newsletter-signup/);
+});

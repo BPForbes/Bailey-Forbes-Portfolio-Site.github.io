@@ -92,6 +92,25 @@ Worker has no database.
    failed delete answers 502 so Resend retries. Someone who signs up again later goes
    through the confirmation email like any new address.
 
+### Choosing what to receive
+
+A sign-up or a preferences save may carry `kinds`, a non-empty list of `"projects"` and
+`"experience"` without repeats. Absent on a sign-up means projects only, so the contact
+form and cached pages keep working; absent on a save leaves the experience setting as it
+is. An empty or unknown list is a 400 ("Choose at least one kind of update."). Asking for
+`experience` while `NEWSLETTER_TOPICS` has no `experience` key is a 503 ("Experience
+updates are not available yet."), never a silent drop.
+
+The confirmation token carries `k` (`p`, `e` or `pe`), left out for projects only, so
+links signed before this change still confirm as projects only; an unknown `k` is an
+invalid link. Experience only sets every project topic to opt out and the experience topic
+to opt in. Once the experience topic is configured, every contact gets an explicit
+experience setting, and a reader's experience choice is read as on only when it is
+explicitly opt in: unset is off.
+
+Create the experience topic in Resend with default subscription **Opt-out**. The default
+cannot be changed later, and an Opt-in topic would subscribe every existing contact.
+
 ## Email templates
 
 `templates.mjs` gathers every email, each written once in `email/` (one module per template), as styled HTML plus plain text, with Resend's
@@ -165,6 +184,66 @@ From then on the Worker sends by alias, so an edit published in Resend's dashboa
 effect on the next email. If Resend cannot use a template, the Worker sends its own copy
 instead. Broadcasts cannot use Resend templates, so `update` is always filled here.
 
+## Experience updates
+
+`POST /api/newsletter/experience` announces changes to the Experience section of
+`home/index.html` (a role added, a role updated, the figures). It takes the same bearer
+token as `/send` and is called by the notify-experience workflow, once for each change to
+the page on `main`:
+
+```json
+{ "events": [ { "id": "experience:<sha12>:<roleId|figures>:<kind>", "kind": "role-added",
+    "roleId": "role-baker-hill-intern", "title": "...", "org": "...", "when": "...",
+    "bullets": ["..."], "href": "https://bailey-forbes.com/home/#role-baker-hill-intern" } ],
+  "note": "A sentence from Bailey.", "resume": true }
+```
+
+- `kind` is `role-added`, `role-updated` or `figures`. A `role-updated` event may carry
+  `changes` (`{ "title": true, "org": true, "when": true }`: which of those fields
+  changed, shown as they read now) and `bullets` (the added or changed ones). A `figures`
+  event carries `figures`: `[{ "label", "from"?, "to" }]` and at least one.
+- One to 50 events; more is refused with 400, never trimmed. Limits are plain text:
+  title 200, org 200, when 200, a bullet 500 (12 bullets), a figure label 200 and value
+  100 (30 figures), the note 300. Control characters are dropped, and `{` and `}` are
+  removed from event text so none can read as a Resend placeholder.
+- Every `href` must start with `https://bailey-forbes.com/home/`. Event ids must match
+  the same pattern as `/send`. `note` becomes the "From Bailey" block (plain text) and is
+  left out when empty. `resume: true` adds a link to the résumé PDF.
+- The Worker reads existing broadcasts named `Experience update`, skips events one of them
+  announced (the name carries a short hash per event), reuses a draft for exactly the
+  remaining events, and otherwise creates **one** broadcast for all of them and sends it.
+  The answer has the same shape as `/send`: `message`, `sent`, `skipped`, `broadcasts`.
+- The email is built by `email/experience.mjs` from the shared parts: the first six events
+  get a story each, any others a one-line entry. The footer is the broadcast footer: manage
+  link, Resend's unsubscribe placeholder (in HTML and text) and, when
+  `NEWSLETTER_POSTAL_ADDRESS` is set, the postal address, as in update emails.
+- It sends only to the topic `experience` in `NEWSLETTER_TOPICS`. While that key is unset
+  the route answers 503 "Experience updates are not available yet." before it reads
+  anything: a broadcast without `topic_id` would go to the whole segment.
+
+Setup: in Resend, create a topic "Experience updates" with default subscription
+**Opt-out**. The default cannot be changed later, and an Opt-in topic would put every
+existing contact on the list. Then add its id to `NEWSLETTER_TOPICS` as `experience` and
+redeploy.
+
+### Before the first experience send (owner checks)
+
+- **Broadcast names.** A broadcast is named `Experience update` plus 12 characters per event,
+  so 50 events make a name of about 670 characters. Resend documents no limit for broadcast
+  names. Before the first real use, create one throwaway broadcast with a name that long; if
+  Resend refuses it, lower the event cap in `MAX_EXPERIENCE_EVENTS`. Never shorten the name
+  itself: the Worker reads the event keys back from it to avoid sending twice.
+- **Size.** The email shows six full stories and folds the rest into one line each. Ordinary
+  edits stay far below Gmail's roughly 102 KB limit; fifty roles with the longest allowed
+  bullets could pass it, and the end of such a message would be clipped.
+- **Drafts.** The Worker only creates drafts with a topic. Do not make a draft named
+  `Experience update ...` by hand in Resend, because a reused draft is sent as it stands.
+- **Unsubscribe.** What Resend's unsubscribe link does for a topic-scoped broadcast is not
+  documented. Test it with a throwaway address: if it removes the whole contact, the
+  Worker's webhook deletes the contact, project updates included.
+- **Existing readers.** Nobody is added to the experience topic by this release. Whether to
+  tell existing subscribers about the new option is yours to decide.
+
 ## Sending one email by API
 
 `POST /api/newsletter/email` sends the `message` or `welcome` template to one address.
@@ -191,7 +270,9 @@ ones must be present. The confirmation template cannot be sent this way.
    default segment works too, but then every contact in it gets the updates. Then create
    one topic per project that ships releases (Topics, default subscription Opt-in, which
    cannot be changed later) and list them in `NEWSLETTER_TOPICS` as project id to topic
-   id. Until at least one is listed, sign-ups and sends answer 503.
+   id. Until at least one is listed, sign-ups and sends answer 503. Experience updates
+   use one more topic, created with default subscription Opt-out and listed under the key
+   `experience` (see "Choosing what to receive"); leave it out until it exists.
 3. Optionally, set the unsubscribe page's title, colours and logo under Resend's
    unsubscribe page settings.
 4. In the Turnstile widget for bailey-forbes.com, nothing changes: the page renders one

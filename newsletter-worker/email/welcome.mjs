@@ -3,10 +3,10 @@ import { page, button } from './parts.mjs';
 import { closing, inlineLink, mutedLine, opening, paragraph, textFooter } from './prose.mjs';
 import { ALL_PROJECTS_UPDATES } from './tokens.mjs';
 
-const SUBJECT = 'You are subscribed to Bailey Forbes project updates';
+const SUBJECT = 'You are subscribed to Bailey Forbes updates';
 const PREHEADER = 'You are subscribed. Here is what to expect and how to change it.';
 const REASON = 'Every update has a link to unsubscribe.';
-const WHAT_COUNTS = ': a new version on its main branch, or an update marked for the newsletter.';
+const WHAT_COUNTS = '. Emails go out only when something changes, never on a schedule.';
 const FILTER = 'That link opens the site\'s topic filter, where you can narrow the emails to the projects you care about or remove your address. It works for 30 days.';
 
 const expect = (site) => `Thanks for confirming. You will get an email from ${site} about {{{UPDATES}}}${WHAT_COUNTS}`;

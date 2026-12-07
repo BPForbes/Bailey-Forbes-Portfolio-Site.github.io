@@ -82,6 +82,26 @@ function oneLine(value, max) {
 }
 
 /**
+ * The first `Newsletter:` line in a text (a pull request description or a commit
+ * message): its one-line value, and whether the value is an opt-out such as `skip`.
+ *
+ * @param {unknown} text
+ * @param {number} [max]  Longest value kept; longer values end in an ellipsis.
+ * @returns {{ value: string, optOut: boolean }}
+ */
+export function markerFromText(text, max = 280) {
+  // matchAll, not exec: MARKER_LINE is global, and exec would carry lastIndex between calls.
+  const line = typeof text === "string" ? text.matchAll(MARKER_LINE).next().value : undefined;
+  const value = line ? oneLine(line[1], max) : "";
+  return { value, optOut: isOptOutValue(value) };
+}
+
+/** Whether a `Newsletter:` value is an opt-out such as `skip`. @param {string} value */
+function isOptOutValue(value) {
+  return OPT_OUT_VALUES.has(value.toLowerCase().replace(/[.!]$/, ""));
+}
+
+/**
  * How a merged pull request is marked for the newsletter.
  *
  * @param {any} pull  GitHub REST pull object.
@@ -95,8 +115,7 @@ export function newsletterMark(pull) {
   const values = typeof pull?.body === "string"
     ? [...pull.body.matchAll(MARKER_LINE)].map((line) => oneLine(line[1], 280))
     : [];
-  const isOptOut = (/** @type {string} */ text) => OPT_OUT_VALUES.has(text.toLowerCase().replace(/[.!]$/, ""));
-  const lineOptOut = values.some(isOptOut);
+  const lineOptOut = values.some(isOptOutValue);
   const value = values[0] ?? "";
   const optOut = labels.includes(NO_NEWSLETTER_LABEL) || lineOptOut;
   const marked = !optOut && (labels.includes(NEWSLETTER_LABEL) || Boolean(value));

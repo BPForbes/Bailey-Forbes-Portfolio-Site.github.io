@@ -7,6 +7,7 @@
  *   POST /newsletter/confirm          confirms (the button)
  *   POST /api/newsletter/preferences  read, change or delete a subscription (signed link)
  *   POST /api/newsletter/send         the metadata sync's migration events (bearer token)
+ *   POST /api/newsletter/experience   changes to the Experience section, one broadcast (bearer token)
  *   POST /api/newsletter/email        one templated email to one address (bearer token)
  *   POST /api/newsletter/resend-events Resend's contact webhook (Svix signature)
  *
@@ -41,6 +42,7 @@
  * bearer token, so the Worker cannot be used to mail strangers.
  */
 
+import { experienceBody } from './email/experience.mjs';
 import { ALL_PROJECTS_UPDATES, PROJECTS, TEMPLATES, UPDATE_RAW_HTML, projectInfo, projectList, render, requiredKeys, updateVariables } from './templates.mjs';
 
 const origins = new Set(['https://bailey-forbes.com', 'https://www.bailey-forbes.com']);
@@ -83,6 +85,16 @@ function validImage(raw) {
 }
 /** Broadcast names start with this, then one short hash per announced event. */
 export const BROADCAST_PREFIX = 'Project update';
+/** Experience broadcasts are named with this, then one short hash per event. */
+export const EXPERIENCE_PREFIX = 'Experience update';
+/** An experience event links into the home page only: the section it reports on. */
+const EXPERIENCE_LINK = 'https://bailey-forbes.com/home/';
+const EXPERIENCE_KINDS = new Set(['role-added', 'role-updated', 'figures']);
+const roleIdShape = /^role-[a-z0-9]+(-[a-z0-9]+)*$/;
+const MAX_EXPERIENCE_EVENTS = 50;
+const MAX_BULLETS = 12;
+const MAX_FIGURES = 30;
+const EXPERIENCE_NOTE_MAX = 300;
 /** Pages of 100 broadcasts read before sending; the newest come first. */
 const MAX_BROADCAST_PAGES = 5;
 /** Webhook deliveries older or newer than this are refused (replay window). */
@@ -127,19 +139,102 @@ function chosenProjects(value, map) {
   return [...map.keys()].filter((id) => wanted.has(id));
 }
 
-/** Every topic, opted in for the chosen projects (all of them when `projects` is undefined). */
-const topicSettings = (map, projects) => [...map].map(([project, id]) => ({
-  id, subscription: !projects || projects.includes(project) ? 'opt_in' : 'opt_out',
-}));
+/**
+ * The Resend topic id for experience updates: key `experience` of NEWSLETTER_TOPICS, with
+ * the same id shape as a project's. Undefined when unset, which switches the whole feature
+ * off. It is not a project (PROJECTS), so topicMap never lists it.
+ */
+export function experienceTopic(env) {
+  let raw = env.NEWSLETTER_TOPICS;
+  if (typeof raw === 'string') {
+    try { raw = JSON.parse(raw); } catch { raw = undefined; }
+  }
+  const id = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw.experience : undefined;
+  return typeof id === 'string' && topicIdShape.test(id) ? id : undefined;
+}
+
+const KIND_NAMES = ['projects', 'experience'];
+const NO_KIND = 'Choose at least one kind of update.';
+const NO_PROJECTS = 'None of the projects that send updates match that choice. Clear the topics to get every project.';
+const NO_EXPERIENCE = 'Experience updates are not available yet.';
+/** Token `k`: which kinds a confirmation covers. Absent means projects only. */
+const KIND_CODES = { p: { projects: true, experience: false }, e: { projects: false, experience: true }, pe: { projects: true, experience: true } };
+
+/**
+ * The kinds a request asks for: `undefined` when absent, `null` when not a non-empty list of
+ * "projects" and "experience" without repeats, else `{ projects, experience }`.
+ */
+function requestedKinds(value) {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || value.length === 0 || value.length > KIND_NAMES.length) return null;
+  if (value.some((kind) => !KIND_NAMES.includes(kind)) || new Set(value).size !== value.length) return null;
+  return { projects: value.includes('projects'), experience: value.includes('experience') };
+}
+
+/** The `k` code for a token; omitted for projects only, so those tokens look as they always did. */
+const kindCode = ({ projects, experience }) => (experience ? (projects ? 'pe' : 'e') : undefined);
+
+/** The kinds a signed payload covers: absent `k` is projects only; an unknown `k` is `null` (invalid link). */
+export function kindsOf(payload) {
+  if (payload?.k === undefined) return KIND_CODES.p;
+  return typeof payload.k === 'string' && Object.hasOwn(KIND_CODES, payload.k) ? KIND_CODES[payload.k] : null;
+}
+
+/**
+ * Every project topic, opted in for the chosen projects (all of them when `projects` is
+ * undefined, none when it is empty). When `experienceId` is given the experience topic
+ * follows, opted in or out explicitly; without it nothing is said about experience.
+ */
+const topicSettings = (map, projects, experience, experienceId) => [
+  ...[...map].map(([project, id]) => ({ id, subscription: !projects || projects.includes(project) ? 'opt_in' : 'opt_out' })),
+  ...(experienceId ? [{ id: experienceId, subscription: experience ? 'opt_in' : 'opt_out' }] : []),
+];
 
 /** "KeyQuorum and QPU" for the chosen projects, or undefined for every project (the template's own words). */
 const chosenNames = (projects) => (projects ? projectList(projects) : undefined);
 
 /** Variables for the confirm and welcome emails. PROJECTS stays for already-published templates; UPDATES is the wording the templates use now. */
-const chosenVariables = (projects) => {
+const EXPERIENCE_ALONE = 'changes to Bailey\'s experience';
+const EXPERIENCE_WITH_RELEASES = 'changes to his experience';
+
+/** What a choice sends, as a phrase: "releases of X and Y", "changes to Bailey's experience", or both. */
+function updatesPhrase(projects, experience) {
   const names = chosenNames(projects);
-  return { ...(names ? { PROJECTS: names } : {}), UPDATES: names ? `releases of ${names}` : ALL_PROJECTS_UPDATES };
+  const releases = names === '' ? undefined : names ? `releases of ${names}` : ALL_PROJECTS_UPDATES;
+  if (!releases) return EXPERIENCE_ALONE;
+  return experience ? `${releases}, and ${EXPERIENCE_WITH_RELEASES}` : releases;
+}
+
+const chosenVariables = (projects, experience = false) => {
+  const names = chosenNames(projects);
+  return { ...(names?.length ? { PROJECTS: names } : {}), UPDATES: updatesPhrase(projects, experience) };
 };
+
+/**
+ * What a request chose. `projects` is undefined for every project, a list, or [] when only
+ * experience was asked for. `experience` is false when the request did not say, except
+ * that a preferences save (`keepExperience`) then gets undefined: leave it untouched.
+ * A refusal is `[status, message]`.
+ */
+function requestedChoice(data, env, keepExperience = false) {
+  const kinds = requestedKinds(data.kinds);
+  if (kinds === null) return { refusal: [400, NO_KIND] };
+  if (kinds?.experience && !experienceTopic(env)) return { refusal: [503, NO_EXPERIENCE] };
+  const experience = kinds ? kinds.experience : (keepExperience ? undefined : false);
+  if (kinds && !kinds.projects) return { projects: [], experience };
+  const projects = chosenProjects(data.projects, topicMap(env));
+  if (projects === null) return { refusal: [400, NO_PROJECTS] };
+  return { projects, experience };
+}
+
+/** The signed token's claims for a choice: `t` (projects) and `k` (kinds), each only when needed. */
+function choiceClaims({ projects, experience }) {
+  const code = kindCode({ projects: projects?.length !== 0, experience });
+  return { ...(projects?.length ? { t: projects } : {}), ...(code ? { k: code } : {}) };
+}
+
+/** Idempotency-key part for a choice; projects only keeps the key it always had. */
+const choiceKey = (projects, experience) => hex(`${(projects ?? ['*']).join(',')}${experience ? '+experience' : ''}`, 4);
 
 const encoder = new TextEncoder();
 
@@ -320,8 +415,9 @@ async function subscribe(request, env, base) {
   if (!email || email.length > 254 || !emailShape.test(email) || typeof token !== 'string' || !token || token.length > 2048) {
     return reply(400, 'Check your email address and verification.');
   }
-  const projects = chosenProjects(data.projects, topicMap(env));
-  if (projects === null) return reply(400, 'None of the projects that send updates match that choice. Clear the topics to get every project.');
+  const choice = requestedChoice(data, env);
+  if (choice.refusal) return reply(choice.refusal[0], choice.refusal[1]);
+  const { projects, experience } = choice;
 
   try {
     const verify = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
@@ -340,10 +436,10 @@ async function subscribe(request, env, base) {
     // email is identical and carries the same idempotency key, so Resend sends
     // it once however often the form is submitted.
     const slot = Math.floor(Date.now() / 1000 / RESEND_COOLDOWN_SECONDS) * RESEND_COOLDOWN_SECONDS;
-    const confirmToken = await signToken(env, { p: 'c', e: email, x: slot + RESEND_COOLDOWN_SECONDS + CONFIRM_TTL_SECONDS, ...(projects ? { t: projects } : {}) });
+    const confirmToken = await signToken(env, { p: 'c', e: email, x: slot + RESEND_COOLDOWN_SECONDS + CONFIRM_TTL_SECONDS, ...choiceClaims(choice) });
     // The choice is part of the key, so a sign-up with a different choice gets its own email.
-    const response = await sendTemplate(env, 'confirm', email, { CONFIRM_URL: `${base}/newsletter/confirm?t=${confirmToken}`, ...chosenVariables(projects) }, {
-      idempotencyKey: `newsletter-confirm/${await hex(email, 16)}/${await hex((projects ?? ['*']).join(','), 4)}/${slot}`,
+    const response = await sendTemplate(env, 'confirm', email, { CONFIRM_URL: `${base}/newsletter/confirm?t=${confirmToken}`, ...chosenVariables(projects, experience) }, {
+      idempotencyKey: `newsletter-confirm/${await hex(email, 16)}/${await choiceKey(projects, experience)}/${slot}`,
     });
     // A 409 confirms nothing. concurrent_idempotent_requests: an identical request is
     // still being sent, and it may yet fail, so the visitor is told to try again if no
@@ -377,9 +473,9 @@ async function tokenFrom(request, url) {
  * is created there; an existing contact (one who unsubscribed before, or is changing
  * its choice by signing up again) is resubscribed, added and given exactly this choice.
  */
-async function addSubscriber(env, email, projects) {
+async function addSubscriber(env, email, { projects, experience }) {
   const path = `/contacts/${encodeURIComponent(email)}`;
-  const topics = topicSettings(topicMap(env), projects);
+  const topics = topicSettings(topicMap(env), projects, experience, experienceTopic(env));
   const existing = await resend(env, 'GET', path);
   if (existing.status === 404) {
     const created = await resend(env, 'POST', '/contacts', { email, unsubscribed: false, segments: [{ id: env.NEWSLETTER_SEGMENT_ID }], topics });
@@ -422,11 +518,11 @@ async function preferencesUrl(env, email) {
  * One short welcome email after a confirmation. It is a courtesy: a failure is
  * ignored, and pressing the button twice in a day sends it once (idempotency key).
  */
-async function sendWelcome(env, email, projects) {
+async function sendWelcome(env, email, { projects, experience }) {
   if (!env.NEWSLETTER_FROM) return;
   try {
-    const variables = { PREFERENCES_URL: await preferencesUrl(env, email), ...chosenVariables(projects) };
-    await sendTemplate(env, 'welcome', email, variables, { idempotencyKey: `newsletter-welcome/${await hex(email, 16)}/${await hex((projects ?? ['*']).join(','), 4)}` });
+    const variables = { PREFERENCES_URL: await preferencesUrl(env, email), ...chosenVariables(projects, experience) };
+    await sendTemplate(env, 'welcome', email, variables, { idempotencyKey: `newsletter-welcome/${await hex(email, 16)}/${await choiceKey(projects, experience)}` });
   } catch {
     // The subscription is saved; the welcome is optional.
   }
@@ -437,15 +533,18 @@ async function confirm(request, env, url) {
   if (request.method !== 'GET' && request.method !== 'POST') return page(405, 'Not allowed', 'Use the link in your email.');
   const token = await tokenFrom(request, url);
   const payload = await verifyToken(env, token, 'c');
-  const projects = payload ? chosenProjects(payload.t, topicMap(env)) : null;
+  const kinds = kindsOf(payload);
+  const projects = payload && kinds ? (kinds.projects ? chosenProjects(payload.t, topicMap(env)) : []) : null;
   if (!payload || projects === null) return page(400, 'Link expired', 'This confirmation link is invalid or has expired. Please sign up again on bailey-forbes.com.');
-  const which = projects ? `releases of ${projectList(projects)}` : 'releases of every project';
+  const choice = { projects, experience: kinds.experience };
+  if (choice.experience && !experienceTopic(env)) return page(503, 'Not available', NO_EXPERIENCE);
+  const which = updatesPhrase(projects, choice.experience);
   if (request.method === 'GET') {
     return page(200, 'Confirm your subscription', `Press the button to get emails from bailey-forbes.com about ${which}.`, { token, label: 'Confirm subscription' });
   }
   try {
-    if (await addSubscriber(env, payload.e, projects)) {
-      await sendWelcome(env, payload.e, projects);
+    if (await addSubscriber(env, payload.e, choice)) {
+      await sendWelcome(env, payload.e, choice);
       return page(200, 'You are subscribed', `You will get an email about ${which}. The welcome email has a link to change that, and every update has an unsubscribe link.`);
     }
   } catch {
@@ -489,15 +588,21 @@ async function preferences(request, env) {
       const subscription = new Map((Array.isArray(settings) ? settings : []).map((item) => [item?.id, item?.subscription]));
       // A topic the contact never set follows its default, which is on.
       const projects = [...map].filter(([, id]) => subscription.get(id) !== 'opt_out').map(([project]) => project);
-      return reply(200, 'Loaded.', { email: payload.e, projects, all: projects.length === map.size });
+      // Unlike a project, an experience topic nobody set is off.
+      const experienceId = experienceTopic(env);
+      const experience = Boolean(experienceId) && subscription.get(experienceId) === 'opt_in';
+      return reply(200, 'Loaded.', { email: payload.e, projects, all: projects.length === map.size, experience });
     }
     if (data.action === 'save') {
-      const projects = chosenProjects(data.projects, map);
-      if (projects === null) return reply(400, 'None of the projects that send updates match that choice. Clear the topics to get every project.');
-      const saved = await resend(env, 'PATCH', `${path}/topics`, topicSettings(map, projects));
+      const choice = requestedChoice(data, env, true);
+      if (choice.refusal) return reply(choice.refusal[0], choice.refusal[1]);
+      const { projects, experience } = choice;
+      const experienceId = experience === undefined ? undefined : experienceTopic(env);
+      const saved = await resend(env, 'PATCH', `${path}/topics`, topicSettings(map, projects, experience, experienceId));
       if (saved.status === 404) return gone();
       if (!saved.ok) return reply(502, 'Could not save your choice just now. Please try again later.');
-      return reply(200, `Saved. You will get emails about ${projects ? `releases of ${projectList(projects)}` : 'releases of every project'}.`, { projects: projects ?? [...map.keys()], all: !projects });
+      const chosen = projects ?? [...map.keys()];
+      return reply(200, `Saved. You will get emails about ${updatesPhrase(projects, experience)}.`, { projects: chosen, all: !projects, ...(experience === undefined ? {} : { experience }) });
     }
     if (data.action === 'delete') {
       const deleted = await resend(env, 'DELETE', path);
@@ -538,13 +643,13 @@ function validEvents(value) {
 }
 
 /** The broadcast name for these events: the prefix, then each event's short hash. */
-export async function broadcastName(events) {
+export async function broadcastName(events, prefix = BROADCAST_PREFIX) {
   const keys = await Promise.all(events.map((event) => hex(event.id, 6)));
-  return `${BROADCAST_PREFIX} ${keys.join(' ')}`;
+  return `${prefix} ${keys.join(' ')}`;
 }
 
 /** Our broadcasts as {id, status, keys}, newest first, or undefined if Resend could not be read. */
-async function ourBroadcasts(env) {
+async function ourBroadcasts(env, prefix = BROADCAST_PREFIX) {
   const found = [];
   let after = '';
   for (let pageIndex = 0; pageIndex < MAX_BROADCAST_PAGES; pageIndex += 1) {
@@ -554,8 +659,8 @@ async function ourBroadcasts(env) {
     const items = Array.isArray(list?.data) ? list.data : [];
     for (const item of items) {
       const name = typeof item?.name === 'string' ? item.name : '';
-      if (!name.startsWith(`${BROADCAST_PREFIX} `)) continue;
-      found.push({ id: String(item.id), status: String(item.status ?? ''), keys: name.slice(BROADCAST_PREFIX.length + 1).split(' ').filter(Boolean) });
+      if (!name.startsWith(`${prefix} `)) continue;
+      found.push({ id: String(item.id), status: String(item.status ?? ''), keys: name.slice(prefix.length + 1).split(' ').filter(Boolean) });
     }
     if (!list?.has_more || items.length === 0) break;
     after = String(items[items.length - 1].id);
@@ -588,21 +693,75 @@ async function authorized(request, env) {
   return Boolean(presented) && sameSecret(presented, env.NEWSLETTER_SEND_TOKEN);
 }
 
+const apiHeaders = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
+const apiReply = (status, body) => new Response(JSON.stringify(body), { status, headers: apiHeaders });
+
+/**
+ * What every bearer-token route starts with: POST only, configured, authorized, a body
+ * under `max` bytes that parses as JSON. Returns `{ early }` (the response to send) or
+ * `{ data }`. `isReady` is whether the Worker has what the route needs.
+ */
+async function bearerJson(request, env, { isReady, max }) {
+  if (request.method !== 'POST') return { early: apiReply(405, { message: 'Use POST.' }) };
+  if (!isReady) return { early: apiReply(503, { message: 'Newsletter not configured.' }) };
+  if (!(await authorized(request, env))) return { early: apiReply(401, { message: 'Unauthorized.' }) };
+  const { text, tooLarge } = await readBounded(request, max);
+  if (tooLarge) return { early: apiReply(413, { message: 'Too large.' }) };
+  try { return { data: JSON.parse(text) }; } catch { return { early: apiReply(400, { message: 'Invalid JSON.' }) }; }
+}
+
+/**
+ * Which of `events` no earlier broadcast with this prefix announced, as {event, key}
+ * pairs, and `draftFor(keys)`: the drafts for exactly those keys, left by a run that
+ * stopped before sending. Undefined when Resend's broadcasts could not be read.
+ */
+async function freshAndDraft(env, events, prefix = BROADCAST_PREFIX) {
+  const existing = await ourBroadcasts(env, prefix);
+  if (!existing) return undefined;
+  const keyed = await Promise.all(events.map(async (event) => ({ event, key: await hex(event.id, 6) })));
+  const announced = new Set(existing.filter((item) => item.status !== 'draft').flatMap((item) => item.keys));
+  const draftFor = (keys) => existing.filter((item) => item.status === 'draft' && item.keys.length === keys.length && item.keys.every((key) => keys.includes(key)));
+  return { fresh: keyed.filter(({ key }) => !announced.has(key)), draftFor };
+}
+
+/**
+ * Create the broadcast (unless one of `drafts` can be reused) and send it: `{ id }` or `{ failure }`.
+ * A draft is reused only while it still goes to the configured segment and topic; one
+ * made before either was corrected is deleted, so it cannot be sent by hand later.
+ */
+async function deliverBroadcast(env, { topicId, drafts = [], content }) {
+  // Without a topic Resend mails the whole segment, so no caller may reach it without one.
+  if (!topicId) return { failure: 'No topic; nothing sent.' };
+  let broadcastId;
+  for (const draft of drafts) {
+    const path = `/broadcasts/${encodeURIComponent(draft.id)}`;
+    const read = await resend(env, 'GET', path);
+    if (read.status === 404) continue;
+    if (!read.ok) return { failure: 'Could not read a draft broadcast; the rest was not sent.' };
+    const detail = await read.json().catch(() => undefined);
+    if (detail?.segment_id === env.NEWSLETTER_SEGMENT_ID && detail?.topic_id === topicId) { broadcastId = draft.id; break; }
+    const removed = await resend(env, 'DELETE', path);
+    if (!removed.ok && removed.status !== 404) return { failure: 'Could not delete an outdated draft broadcast; the rest was not sent.' };
+  }
+  if (!broadcastId) {
+    const created = await resend(env, 'POST', '/broadcasts', { segment_id: env.NEWSLETTER_SEGMENT_ID, topic_id: topicId, from: env.NEWSLETTER_FROM, ...content });
+    if (!created.ok) return { failure: 'Email service refused a broadcast; the rest was not sent.' };
+    broadcastId = (await created.json())?.id;
+    if (typeof broadcastId !== 'string' || !broadcastId) return { failure: 'Email service gave no broadcast id; the rest was not sent.' };
+  }
+  const done = await resend(env, 'POST', `/broadcasts/${encodeURIComponent(broadcastId)}/send`, {});
+  if (!done.ok) return { failure: 'Email service did not send a broadcast; the next run sends the draft.' };
+  return { id: broadcastId };
+}
+
 /**
  * One templated email to one address, for tests and one-off notes. Bearer token
  * only: a public route that mails any address would be an open relay.
  */
 async function direct(request, env) {
-  const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
-  const reply = (status, body) => new Response(JSON.stringify(body), { status, headers });
-  if (request.method !== 'POST') return reply(405, { message: 'Use POST.' });
-  if (!env.RESEND_API_KEY || !env.NEWSLETTER_FROM || !env.NEWSLETTER_SEND_TOKEN || !env.NEWSLETTER_CONFIRM_KEY) return reply(503, { message: 'Newsletter not configured.' });
-  if (!(await authorized(request, env))) return reply(401, { message: 'Unauthorized.' });
-
-  const { text, tooLarge } = await readBounded(request, 16384);
-  if (tooLarge) return reply(413, { message: 'Too large.' });
-  let data;
-  try { data = JSON.parse(text); } catch { return reply(400, { message: 'Invalid JSON.' }); }
+  const reply = apiReply;
+  const { early, data } = await bearerJson(request, env, { isReady: Boolean(env.RESEND_API_KEY && env.NEWSLETTER_FROM && env.NEWSLETTER_SEND_TOKEN && env.NEWSLETTER_CONFIRM_KEY), max: 16384 });
+  if (early) return early;
   if (!data || typeof data !== 'object' || Array.isArray(data)) return reply(400, { message: 'Invalid request.' });
   const to = typeof data.to === 'string' ? data.to.trim() : '';
   if (!to || to.length > 254 || !emailShape.test(to)) return reply(400, { message: 'Invalid recipient.' });
@@ -639,27 +798,16 @@ async function direct(request, env) {
 }
 
 async function send(request, env) {
-  const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' };
-  const reply = (status, body) => new Response(JSON.stringify(body), { status, headers });
-  if (request.method !== 'POST') return reply(405, { message: 'Use POST.' });
-  if (!ready(env, 'RESEND_API_KEY', 'NEWSLETTER_FROM', 'NEWSLETTER_SEND_TOKEN')) {
-    return reply(503, { message: 'Newsletter not configured.' });
-  }
-  if (!(await authorized(request, env))) return reply(401, { message: 'Unauthorized.' });
-
-  const { text, tooLarge } = await readBounded(request, 65536);
-  if (tooLarge) return reply(413, { message: 'Too large.' });
-  let data;
-  try { data = JSON.parse(text); } catch { return reply(400, { message: 'Invalid JSON.' }); }
+  const reply = apiReply;
+  const { early, data } = await bearerJson(request, env, { isReady: ready(env, 'RESEND_API_KEY', 'NEWSLETTER_FROM', 'NEWSLETTER_SEND_TOKEN'), max: 65536 });
+  if (early) return early;
   const events = validEvents(data?.events);
   if (!events) return reply(400, { message: 'Invalid events.' });
 
   try {
-    const existing = await ourBroadcasts(env);
-    if (!existing) return reply(502, { message: 'Could not read existing broadcasts; nothing sent.' });
-    const keyed = await Promise.all(events.map(async (event) => ({ event, key: await hex(event.id, 6) })));
-    const announced = new Set(existing.filter((item) => item.status !== 'draft').flatMap((item) => item.keys));
-    const fresh = keyed.filter(({ key }) => !announced.has(key));
+    const plan = await freshAndDraft(env, events);
+    if (!plan) return reply(502, { message: 'Could not read existing broadcasts; nothing sent.' });
+    const { fresh, draftFor } = plan;
     if (fresh.length === 0) return reply(200, { message: 'Nothing new.', sent: [], skipped: [], broadcasts: [] });
 
     // One broadcast per project, to that project's topic only. A project with no
@@ -679,42 +827,119 @@ async function send(request, env) {
       if (!topicId) { skipped.push(...items.map(({ event }) => event.id)); continue; }
       // A draft for exactly these events means an earlier run created it and
       // stopped before sending; send that one instead of a second copy.
-      // It is reused only while it still goes to the configured segment and topic; one
-      // made before either was corrected is deleted, so it cannot be sent by hand later.
-      const keys = items.map(({ key }) => key);
-      const drafts = existing.filter((item) => item.status === 'draft' && item.keys.length === keys.length && item.keys.every((key) => keys.includes(key)));
-      let broadcastId;
-      for (const draft of drafts) {
-        const path = `/broadcasts/${encodeURIComponent(draft.id)}`;
-        const read = await resend(env, 'GET', path);
-        if (read.status === 404) continue;
-        if (!read.ok) return partial('Could not read a draft broadcast; the rest was not sent.');
-        const detail = await read.json().catch(() => undefined);
-        if (detail?.segment_id === env.NEWSLETTER_SEGMENT_ID && detail?.topic_id === topicId) { broadcastId = draft.id; break; }
-        const removed = await resend(env, 'DELETE', path);
-        if (!removed.ok && removed.status !== 404) return partial('Could not delete an outdated draft broadcast; the rest was not sent.');
-      }
-      if (!broadcastId) {
-        const projectEvents = items.map(({ event }) => event);
-        const created = await resend(env, 'POST', '/broadcasts', {
-          segment_id: env.NEWSLETTER_SEGMENT_ID,
-          topic_id: topicId,
-          from: env.NEWSLETTER_FROM,
-          name: await broadcastName(projectEvents),
-          ...updateBody(projectEvents, { address: env.NEWSLETTER_POSTAL_ADDRESS }),
-        });
-        if (!created.ok) return partial('Email service refused a broadcast; the rest was not sent.');
-        broadcastId = (await created.json())?.id;
-        if (typeof broadcastId !== 'string' || !broadcastId) return partial('Email service gave no broadcast id; the rest was not sent.');
-      }
-      const done = await resend(env, 'POST', `/broadcasts/${encodeURIComponent(broadcastId)}/send`, {});
-      if (!done.ok) return partial('Email service did not send a broadcast; the next run sends the draft.');
-      sent.push(...items.map(({ event }) => event.id));
-      broadcasts.push(broadcastId);
+      const projectEvents = items.map(({ event }) => event);
+      const content = { name: await broadcastName(projectEvents), ...updateBody(projectEvents, { address: env.NEWSLETTER_POSTAL_ADDRESS }) };
+      const delivered = await deliverBroadcast(env, { topicId, drafts: draftFor(items.map(({ key }) => key)), content });
+      if (delivered.failure) return partial(delivered.failure);
+      sent.push(...projectEvents.map((event) => event.id));
+      broadcasts.push(delivered.id);
     }
     return reply(200, { message: sent.length ? 'Sent.' : 'No project with a topic; nothing sent.', sent, skipped, broadcasts });
   } catch {
     return reply(502, { message: 'Email service unreachable; the rest was not sent.' });
+  }
+}
+
+/** An optional plain-text field: undefined when absent, null when present but not a string, else the text. */
+function optionalText(value, max) {
+  if (value === undefined) return undefined;
+  return typeof value === 'string' ? plain(value, max) : null;
+}
+
+/** The changed fields of a role-updated event: only `title`, `org` and `when` flags; null when malformed. */
+function validChanges(value) {
+  if (value === undefined) return undefined;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const flags = {};
+  for (const key of ['title', 'org', 'when']) {
+    if (value[key] !== undefined && typeof value[key] !== 'boolean') return null;
+    if (value[key]) flags[key] = true;
+  }
+  return flags;
+}
+
+/** The bullets of a role event: undefined when absent, null when malformed, else non-empty plain text. */
+function validBullets(value) {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || value.length > MAX_BULLETS || value.some((item) => typeof item !== 'string')) return null;
+  return value.map((item) => plain(item, 500)).filter(Boolean);
+}
+
+/** The figures of a figures event: `{label, from?, to}` as plain text; undefined when absent, null when malformed. */
+function validFigures(value) {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || value.length > MAX_FIGURES) return null;
+  const figures = [];
+  for (const item of value) {
+    const label = optionalText(item?.label, 200);
+    const from = optionalText(item?.from, 100);
+    const to = optionalText(item?.to, 100);
+    if (!label || !to || from === null) return null;
+    figures.push({ label, ...(from ? { from } : {}), to });
+  }
+  return figures;
+}
+
+/** One experience event, checked and cleaned; undefined when anything in it is wrong. */
+function validExperienceEvent(raw) {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const id = typeof raw.id === 'string' ? raw.id : '';
+  const href = typeof raw.href === 'string' ? raw.href : '';
+  const title = optionalText(raw.title, 200);
+  const org = optionalText(raw.org, 200);
+  const when = optionalText(raw.when, 200);
+  const bullets = validBullets(raw.bullets);
+  const changes = validChanges(raw.changes);
+  const figures = validFigures(raw.figures);
+  const roleId = raw.roleId === undefined ? undefined : (typeof raw.roleId === 'string' && roleIdShape.test(raw.roleId) && raw.roleId.length <= 200 ? raw.roleId : null);
+  if (!eventId.test(id) || !EXPERIENCE_KINDS.has(raw.kind) || !title) return undefined;
+  if (!href.startsWith(EXPERIENCE_LINK) || !/^[\x21-\x7e]+$/.test(href) || /[{}<>"'\\]/.test(href) || href.includes('..') || href.length > 500) return undefined;
+  if ([org, when, bullets, changes, figures, roleId].includes(null)) return undefined;
+  if (raw.kind === 'figures' && !figures?.length) return undefined;
+  return { id, kind: raw.kind, title, href, ...(roleId ? { roleId } : {}), ...(org ? { org } : {}), ...(when ? { when } : {}), ...(bullets?.length ? { bullets } : {}), ...(changes ? { changes } : {}), ...(figures ? { figures } : {}) };
+}
+
+/** The experience events of a request: one to fifty, each valid, ids unique; undefined otherwise. */
+function validExperienceEvents(value) {
+  if (!Array.isArray(value) || value.length === 0 || value.length > MAX_EXPERIENCE_EVENTS) return undefined;
+  const events = value.map(validExperienceEvent);
+  if (events.includes(undefined) || new Set(events.map((event) => event.id)).size !== events.length) return undefined;
+  return events;
+}
+
+/** The request's optional `note` (plain, at most 300 characters) and `resume` flag; undefined when either is malformed. */
+function experienceExtras(data) {
+  const note = optionalText(data.note, EXPERIENCE_NOTE_MAX);
+  if (note === null || (data.resume !== undefined && typeof data.resume !== 'boolean')) return undefined;
+  return { note, resume: data.resume === true };
+}
+
+/**
+ * The experience route: the notify workflow's changes to the Experience section go out
+ * as ONE broadcast to the experience topic. Bearer token only, like `send`. Without a
+ * topic nothing is sent: Resend would otherwise mail the whole segment.
+ */
+async function experience(request, env) {
+  const reply = apiReply;
+  const { early, data } = await bearerJson(request, env, { isReady: configured(env, 'RESEND_API_KEY', 'NEWSLETTER_FROM', 'NEWSLETTER_SEND_TOKEN'), max: 65536 });
+  if (early) return early;
+  const topicId = experienceTopic(env);
+  if (!topicId) return reply(503, { message: 'Experience updates are not available yet.' });
+  const events = validExperienceEvents(data?.events);
+  const extras = data && typeof data === 'object' ? experienceExtras(data) : undefined;
+  if (!events || !extras) return reply(400, { message: 'Invalid events.' });
+
+  try {
+    const plan = await freshAndDraft(env, events, EXPERIENCE_PREFIX);
+    if (!plan) return reply(502, { message: 'Could not read existing broadcasts; nothing sent.' });
+    if (plan.fresh.length === 0) return reply(200, { message: 'Nothing new.', sent: [], skipped: [], broadcasts: [] });
+    const fresh = plan.fresh.map(({ event }) => event);
+    const content = { name: await broadcastName(fresh, EXPERIENCE_PREFIX), ...experienceBody(fresh, { ...extras, address: env.NEWSLETTER_POSTAL_ADDRESS }) };
+    const delivered = await deliverBroadcast(env, { topicId, drafts: plan.draftFor(plan.fresh.map(({ key }) => key)), content });
+    if (delivered.failure) return reply(502, { message: delivered.failure, sent: [], skipped: [], broadcasts: [] });
+    return reply(200, { message: 'Sent.', sent: fresh.map((event) => event.id), skipped: [], broadcasts: [delivered.id] });
+  } catch {
+    return reply(502, { message: 'Email service unreachable; nothing was sent.' });
   }
 }
 
@@ -805,6 +1030,7 @@ export default {
       case '/newsletter/confirm': return confirm(request, env, url);
       case '/api/newsletter/preferences': return preferences(request, env);
       case '/api/newsletter/send': return send(request, env);
+      case '/api/newsletter/experience': return experience(request, env);
       case '/api/newsletter/email': return direct(request, env);
       case '/api/newsletter/resend-events': return resendEvents(request, env);
       default: return new Response(JSON.stringify({ message: 'Not found.' }), { status: 404, headers: { 'Content-Type': 'application/json' } });

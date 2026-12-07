@@ -3,22 +3,22 @@ import assert from 'node:assert/strict';
 import { TEMPLATES, render } from './templates.mjs';
 import { plain, transactionalChecks } from './email-test-helpers.mjs';
 
-// The sentences as the email read before the restyle (commit 442b2fb), word for word.
-const OLD_ASK = 'Thanks for confirming. You will get an email from bailey-forbes.com about releases of every one of Bailey Forbes\'s projects: a new version on its main branch, or an update marked for the newsletter.';
+// The sentences as the email reads now; the tail was reworded so it fits every kind of update.
+const NEW_ASK = 'Thanks for confirming. You will get an email from bailey-forbes.com about releases of every one of Bailey Forbes\'s projects. Emails go out only when something changes, never on a schedule.';
 const OLD_FILTER = 'That link opens the site\'s topic filter, where you can narrow the emails to the projects you care about or remove your address. It works for 30 days.';
 const required = { PREFERENCES_URL: 'https://x.test/p?t=a&b=1' };
 
 transactionalChecks('welcome', required, 1);
 
 test('welcome keeps its subject and alias', () => {
-  assert.equal(TEMPLATES.welcome.subject, 'You are subscribed to Bailey Forbes project updates');
+  assert.equal(TEMPLATES.welcome.subject, 'You are subscribed to Bailey Forbes updates');
   assert.equal(TEMPLATES.welcome.alias, 'newsletter-welcome');
 });
 
-test('welcome without UPDATES reads exactly as before', () => {
+test('welcome without UPDATES names every project', () => {
   const { html, text } = render(TEMPLATES.welcome, required);
   for (const output of [text, plain(html)]) {
-    assert.ok(output.includes(OLD_ASK));
+    assert.ok(output.includes(NEW_ASK));
     assert.ok(output.includes(OLD_FILTER));
     assert.ok(output.includes('Every update has a link to unsubscribe.'));
   }
@@ -28,8 +28,8 @@ test('welcome without UPDATES reads exactly as before', () => {
 
 test('welcome takes UPDATES, and PROJECTS stays declared but unused', () => {
   const { html, text } = render(TEMPLATES.welcome, { ...required, UPDATES: 'releases of QPU', PROJECTS: 'ignored' });
-  assert.ok(plain(html).includes('about releases of QPU: a new version'));
-  assert.ok(text.includes('about releases of QPU: a new version'));
+  assert.ok(plain(html).includes('about releases of QPU. Emails go out'));
+  assert.ok(text.includes('about releases of QPU. Emails go out'));
   assert.ok(!html.includes('ignored'));
   assert.deepEqual(TEMPLATES.welcome.variables.map((item) => item.key), ['PREFERENCES_URL', 'PROJECTS', 'UPDATES']);
 });

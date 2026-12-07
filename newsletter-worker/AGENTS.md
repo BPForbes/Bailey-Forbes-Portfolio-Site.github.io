@@ -36,6 +36,13 @@ no route on the domain.
   "every project" stays the default whatever a topic's own default is. A release goes out
   as one broadcast per project with that project's `topic_id`; an event whose project has
   no topic is skipped and reported, never sent to the whole segment.
+- Experience updates are a second kind of choice. The Resend topic is listed as `experience`
+  in `NEWSLETTER_TOPICS`, is not a project, and must be created with default subscription
+  Opt-out (it cannot be changed later). Unset means off: read it only as `=== 'opt_in'`,
+  and refuse a request for it, never drop it, while no topic is configured. The token's `k`
+  is absent for projects only so older links still work. A projects-only sign-up for an
+  existing contact writes an explicit experience opt-out, because a sign-up gives exactly
+  the confirmed choice; the sign-up note says so before launch.
 - `POST /api/newsletter/preferences` acts only on a signed token of purpose `m` (the
   welcome email's link to the site), never on an address in the request. A confirmation
   token (`c`) cannot manage.
@@ -48,6 +55,14 @@ no route on the domain.
   placeholders and its `variables` list in step (the tests check this).
 - `POST /api/newsletter/email` is bearer-only, like `/send`, so the Worker is never an
   open relay. Its template list (`DIRECT_TEMPLATES`) never includes `confirm`.
+- `POST /api/newsletter/experience` is bearer-only, like `/send`, and sends ONE broadcast
+  named `Experience update` plus a short hash per event, only to the `experience` topic in
+  `NEWSLETTER_TOPICS`. With no such topic it answers 503 and sends nothing; never send a
+  broadcast without `topic_id`. That topic must be created Opt-out in Resend (the setting
+  cannot be changed later). Every event link must start with
+  `https://bailey-forbes.com/home/`, and more than 50 events is refused, not trimmed. Its
+  email is `email/experience.mjs`, built from the shared parts; it keeps the unsubscribe
+  placeholder in HTML and text.
 - The sign-up answer is the same whether or not the address is already subscribed.
 - The API enforces exact hostnames and the action `contact` itself: the page renders one
   Turnstile widget for both email forms (`src/turnstile.ts`), and each sign-up spends its
