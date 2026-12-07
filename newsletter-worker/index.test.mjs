@@ -10,6 +10,7 @@ import './email-message.test.mjs';
 import './email-worker.test.mjs';
 import './email-update.test.mjs';
 import './email-experience.test.mjs';
+import './experience-route.test.mjs';
 
 const environment = (overrides = {}) => ({
   NEWSLETTER_RATE_LIMITER: { limit: async () => ({ success: true }) },

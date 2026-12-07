@@ -7,6 +7,7 @@
  *   POST /newsletter/confirm          confirms (the button)
  *   POST /api/newsletter/preferences  read, change or delete a subscription (signed link)
  *   POST /api/newsletter/send         the metadata sync's migration events (bearer token)
+ *   POST /api/newsletter/experience   changes to the Experience section, one broadcast (bearer token)
  *   POST /api/newsletter/email        one templated email to one address (bearer token)
  *   POST /api/newsletter/resend-events Resend's contact webhook (Svix signature)
  *
@@ -41,6 +42,7 @@
  * bearer token, so the Worker cannot be used to mail strangers.
  */
 
+import { experienceBody } from './email/experience.mjs';
 import { ALL_PROJECTS_UPDATES, PROJECTS, TEMPLATES, UPDATE_RAW_HTML, projectInfo, projectList, render, requiredKeys, updateVariables } from './templates.mjs';
 
 const origins = new Set(['https://bailey-forbes.com', 'https://www.bailey-forbes.com']);
@@ -83,6 +85,16 @@ function validImage(raw) {
 }
 /** Broadcast names start with this, then one short hash per announced event. */
 export const BROADCAST_PREFIX = 'Project update';
+/** Experience broadcasts are named with this, then one short hash per event. */
+export const EXPERIENCE_PREFIX = 'Experience update';
+/** An experience event links into the home page only: the section it reports on. */
+const EXPERIENCE_LINK = 'https://bailey-forbes.com/home/';
+const EXPERIENCE_KINDS = new Set(['role-added', 'role-updated', 'figures']);
+const roleIdShape = /^role-[a-z0-9]+(-[a-z0-9]+)*$/;
+const MAX_EXPERIENCE_EVENTS = 50;
+const MAX_BULLETS = 12;
+const MAX_FIGURES = 30;
+const EXPERIENCE_NOTE_MAX = 300;
 /** Pages of 100 broadcasts read before sending; the newest come first. */
 const MAX_BROADCAST_PAGES = 5;
 /** Webhook deliveries older or newer than this are refused (replay window). */
@@ -698,6 +710,119 @@ async function send(request, env) {
   }
 }
 
+/** The Resend topic of experience updates: `experience` in NEWSLETTER_TOPICS, or undefined while it is unset. */
+export function experienceTopic(env) {
+  let raw = env.NEWSLETTER_TOPICS;
+  if (typeof raw === 'string') {
+    try { raw = JSON.parse(raw); } catch { raw = undefined; }
+  }
+  const id = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw.experience : undefined;
+  return typeof id === 'string' && topicIdShape.test(id) ? id : undefined;
+}
+
+/** An optional plain-text field: undefined when absent, null when present but not a string, else the text. */
+function optionalText(value, max) {
+  if (value === undefined) return undefined;
+  return typeof value === 'string' ? plain(value, max) : null;
+}
+
+/** The changed fields of a role-updated event: only `title`, `org` and `when` flags; null when malformed. */
+function validChanges(value) {
+  if (value === undefined) return undefined;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const flags = {};
+  for (const key of ['title', 'org', 'when']) {
+    if (value[key] !== undefined && typeof value[key] !== 'boolean') return null;
+    if (value[key]) flags[key] = true;
+  }
+  return flags;
+}
+
+/** The bullets of a role event: undefined when absent, null when malformed, else non-empty plain text. */
+function validBullets(value) {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || value.length > MAX_BULLETS || value.some((item) => typeof item !== 'string')) return null;
+  return value.map((item) => plain(item, 500)).filter(Boolean);
+}
+
+/** The figures of a figures event: `{label, from?, to}` as plain text; undefined when absent, null when malformed. */
+function validFigures(value) {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || value.length > MAX_FIGURES) return null;
+  const figures = [];
+  for (const item of value) {
+    const label = optionalText(item?.label, 200);
+    const from = optionalText(item?.from, 100);
+    const to = optionalText(item?.to, 100);
+    if (!label || !to || from === null) return null;
+    figures.push({ label, ...(from ? { from } : {}), to });
+  }
+  return figures;
+}
+
+/** One experience event, checked and cleaned; undefined when anything in it is wrong. */
+function validExperienceEvent(raw) {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const id = typeof raw.id === 'string' ? raw.id : '';
+  const href = typeof raw.href === 'string' ? raw.href : '';
+  const title = optionalText(raw.title, 200);
+  const org = optionalText(raw.org, 200);
+  const when = optionalText(raw.when, 200);
+  const bullets = validBullets(raw.bullets);
+  const changes = validChanges(raw.changes);
+  const figures = validFigures(raw.figures);
+  const roleId = raw.roleId === undefined ? undefined : (typeof raw.roleId === 'string' && roleIdShape.test(raw.roleId) && raw.roleId.length <= 200 ? raw.roleId : null);
+  if (!eventId.test(id) || !EXPERIENCE_KINDS.has(raw.kind) || !title) return undefined;
+  if (!href.startsWith(EXPERIENCE_LINK) || /\s/.test(href) || href.length > 500) return undefined;
+  if ([org, when, bullets, changes, figures, roleId].includes(null)) return undefined;
+  if (raw.kind === 'figures' && !figures?.length) return undefined;
+  return { id, kind: raw.kind, title, href, ...(roleId ? { roleId } : {}), ...(org ? { org } : {}), ...(when ? { when } : {}), ...(bullets?.length ? { bullets } : {}), ...(changes ? { changes } : {}), ...(figures ? { figures } : {}) };
+}
+
+/** The experience events of a request: one to fifty, each valid, ids unique; undefined otherwise. */
+function validExperienceEvents(value) {
+  if (!Array.isArray(value) || value.length === 0 || value.length > MAX_EXPERIENCE_EVENTS) return undefined;
+  const events = value.map(validExperienceEvent);
+  if (events.includes(undefined) || new Set(events.map((event) => event.id)).size !== events.length) return undefined;
+  return events;
+}
+
+/** The request's optional `note` (plain, at most 300 characters) and `resume` flag; undefined when either is malformed. */
+function experienceExtras(data) {
+  const note = optionalText(data.note, EXPERIENCE_NOTE_MAX);
+  if (note === null || (data.resume !== undefined && typeof data.resume !== 'boolean')) return undefined;
+  return { note, resume: data.resume === true };
+}
+
+/**
+ * The experience route: the notify workflow's changes to the Experience section go out
+ * as ONE broadcast to the experience topic. Bearer token only, like `send`. Without a
+ * topic nothing is sent: Resend would otherwise mail the whole segment.
+ */
+async function experience(request, env) {
+  const reply = apiReply;
+  const { early, data } = await bearerJson(request, env, { isReady: configured(env, 'RESEND_API_KEY', 'NEWSLETTER_FROM', 'NEWSLETTER_SEND_TOKEN'), max: 65536 });
+  if (early) return early;
+  const topicId = experienceTopic(env);
+  if (!topicId) return reply(503, { message: 'Experience updates are not available yet.' });
+  const events = validExperienceEvents(data?.events);
+  const extras = data && typeof data === 'object' ? experienceExtras(data) : undefined;
+  if (!events || !extras) return reply(400, { message: 'Invalid events.' });
+
+  try {
+    const plan = await freshAndDraft(env, events, EXPERIENCE_PREFIX);
+    if (!plan) return reply(502, { message: 'Could not read existing broadcasts; nothing sent.' });
+    if (plan.fresh.length === 0) return reply(200, { message: 'Nothing new.', sent: [], skipped: [], broadcasts: [] });
+    const fresh = plan.fresh.map(({ event }) => event);
+    const content = { name: await broadcastName(fresh, EXPERIENCE_PREFIX), ...experienceBody(fresh, { ...extras, address: env.NEWSLETTER_POSTAL_ADDRESS }) };
+    const delivered = await deliverBroadcast(env, { topicId, draft: plan.draftFor(plan.fresh.map(({ key }) => key)), content });
+    if (delivered.failure) return reply(502, { message: delivered.failure, sent: [], skipped: [], broadcasts: [] });
+    return reply(200, { message: 'Sent.', sent: fresh.map((event) => event.id), skipped: [], broadcasts: [delivered.id] });
+  } catch {
+    return reply(502, { message: 'Email service unreachable; nothing was sent.' });
+  }
+}
+
 /**
  * Check a Resend webhook delivery. Resend signs with Svix: HMAC-SHA256, keyed with
  * the base64 part of the whsec_ secret, over "id.timestamp.body"; the header lists
@@ -784,6 +909,7 @@ export default {
       case '/newsletter/confirm': return confirm(request, env, url);
       case '/api/newsletter/preferences': return preferences(request, env);
       case '/api/newsletter/send': return send(request, env);
+      case '/api/newsletter/experience': return experience(request, env);
       case '/api/newsletter/email': return direct(request, env);
       case '/api/newsletter/resend-events': return resendEvents(request, env);
       default: return new Response(JSON.stringify({ message: 'Not found.' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
