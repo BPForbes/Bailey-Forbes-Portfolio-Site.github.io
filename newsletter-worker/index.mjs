@@ -802,16 +802,6 @@ async function send(request, env) {
   }
 }
 
-/** The Resend topic of experience updates: `experience` in NEWSLETTER_TOPICS, or undefined while it is unset. */
-export function experienceTopic(env) {
-  let raw = env.NEWSLETTER_TOPICS;
-  if (typeof raw === 'string') {
-    try { raw = JSON.parse(raw); } catch { raw = undefined; }
-  }
-  const id = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw.experience : undefined;
-  return typeof id === 'string' && topicIdShape.test(id) ? id : undefined;
-}
-
 /** An optional plain-text field: undefined when absent, null when present but not a string, else the text. */
 function optionalText(value, max) {
   if (value === undefined) return undefined;
