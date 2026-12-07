@@ -12,7 +12,7 @@ import { DARK, FONTS, FONTS_HREF, LIGHT, MARK_COPPER, MARK_URL, MARK_URL_LIGHT, 
 
 export { escapeHtml };
 
-const TABLE = 'role="presentation" cellpadding="0" cellspacing="0" border="0"';
+export const TABLE = 'role="presentation" cellpadding="0" cellspacing="0" border="0"';
 const PREHEADER_PADDING = '&zwnj;&nbsp;'.repeat(60);
 const TONES = ['action', 'label', 'muted'];
 const FOOTER_VARIANTS = ['transactional', 'broadcast'];
@@ -38,6 +38,9 @@ const narrowRules = () => [
   '.card-pad{padding:' + SIZES.cardPaddingNarrow + ' !important}',
   '.btn-table{width:100% !important}',
   '.btn-cell a{display:block !important}',
+  '.stack{display:block !important;width:100% !important;text-align:left !important}',
+  '.stack-indent{padding-left:36px !important}',
+  '.lead-title{font-size:25px !important}',
 ].join('\n');
 
 /** Doctype through `</head>`: colour-scheme hints, the dark and narrow rules, the web-font link. */
@@ -85,15 +88,15 @@ const lockupCell = (eyebrow) => `<td valign="middle" style="padding-left:${SIZES
   + `<div class="tx" style="font-family:${FONTS.display};font-size:17px;line-height:22px;font-weight:600;color:${LIGHT.text}">Bailey Forbes</div>`
   + `<div class="tx-label" style="font-family:${FONTS.mono};font-size:10px;line-height:14px;letter-spacing:.18em;text-transform:uppercase;color:${LIGHT.label}">${escapeHtml(eyebrow)}</div></td>`;
 
-const dateCell = (date) => `<td class="tx-muted" align="right" valign="middle" style="font-family:${FONTS.mono};font-size:11px;line-height:16px;text-transform:uppercase;color:${LIGHT.muted}">${escapeHtml(date)}</td>`;
+const dateCell = (date, dateNote) => `<td class="tx-muted" align="right" valign="middle" style="font-family:${FONTS.mono};font-size:11px;line-height:16px;text-transform:uppercase;color:${LIGHT.muted}">${escapeHtml(date)}${dateNote ? `<div>${escapeHtml(dateNote)}</div>` : ''}</td>`;
 
 const ruleRow = () => `<table ${TABLE} width="100%"><tr><td height="18" style="height:18px;font-size:1px;line-height:18px">&nbsp;</td></tr>`
   + `<tr><td class="bg-action" bgcolor="${LIGHT.action}" height="2" style="height:2px;font-size:1px;line-height:2px;background-color:${LIGHT.action}">&nbsp;</td></tr></table>`;
 
-/** The logo lockup, the date when there is one, and a rule in the action colour. */
-export function masthead({ date, eyebrow = 'Project updates' } = {}) {
+/** The logo lockup, the date when there is one (with a second line under it, `dateNote`), and a rule in the action colour. */
+export function masthead({ date, dateNote, eyebrow = 'Project updates' } = {}) {
   const lockup = `<table ${TABLE}><tr>${markCell()}${lockupCell(eyebrow)}</tr></table>`;
-  return `<table ${TABLE} width="100%"><tr><td valign="middle">${lockup}</td>${date ? dateCell(date) : ''}</tr></table>${ruleRow()}`;
+  return `<table ${TABLE} width="100%"><tr><td valign="middle">${lockup}</td>${date ? dateCell(date, dateNote) : ''}</tr></table>${ruleRow()}`;
 }
 
 /** A small bordered label, such as "Update". Uppercase comes from CSS, so the text stays as written. */
@@ -112,7 +115,7 @@ export function button(label, href) {
     + `<a class="tx-on-action" style="display:inline-block;box-sizing:border-box;min-height:${min}px;padding:14px 22px;font-family:${FONTS.mono};font-size:13px;line-height:16px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;color:${LIGHT.buttonText}" href="${escapeHtml(href)}">${escapeHtml(label)}</a></td></tr></table>`;
 }
 
-const anchor = (label, href, size) => `<a class="tx-action" style="font-family:${FONTS.body};font-size:${size};font-weight:600;text-decoration:underline;color:${LIGHT.action}" href="${escapeHtml(href)}">${escapeHtml(label)}</a>`;
+export const anchor = (label, href, size) => `<a class="tx-action" style="font-family:${FONTS.body};font-size:${size};font-weight:600;text-decoration:underline;color:${LIGHT.action}" href="${escapeHtml(href)}">${escapeHtml(label)}</a>`;
 
 /** An inline link in the action colour, underlined. */
 export const textLink = (label, href) => anchor(label, href, '14px');
