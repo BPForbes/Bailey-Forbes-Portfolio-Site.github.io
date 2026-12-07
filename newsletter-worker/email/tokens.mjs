@@ -75,3 +75,6 @@ export const SITE_LINKS = [
 
 /** Where a reader changes which projects they get: the site's sign-up form. */
 export const FORM_URL = 'https://bailey-forbes.com/home/#newsletter-form';
+
+/** What "UPDATES" says when a caller names no projects. The confirm and welcome emails fall back to it. */
+export const ALL_PROJECTS_UPDATES = 'releases of every one of Bailey Forbes\'s projects';

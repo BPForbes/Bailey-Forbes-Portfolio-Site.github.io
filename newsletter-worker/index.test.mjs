@@ -4,7 +4,10 @@ import worker, { BROADCAST_PREFIX, broadcastName, signToken, topicMap, updateBod
 import { PROJECTS, TEMPLATES, projectList, projectSection, render, requiredKeys } from './templates.mjs';
 // The email parts' tests run with this file, so the documented command covers them.
 import './email.test.mjs';
+import './email-confirm.test.mjs';
+import './email-welcome.test.mjs';
 import './email-message.test.mjs';
+import './email-worker.test.mjs';
 
 const environment = (overrides = {}) => ({
   NEWSLETTER_RATE_LIMITER: { limit: async () => ({ success: true }) },
@@ -321,7 +324,7 @@ test('with Resend templates on, emails use the published template and fall back 
 });
 
 /** Keys kept declared for callers and already-published templates although the wording no longer uses them. */
-const DECLARED_BUT_UNUSED = {};
+const DECLARED_BUT_UNUSED = { 'newsletter-confirm': ['PROJECTS'], 'newsletter-welcome': ['PROJECTS'] };
 
 test('templates fill declared variables, escape HTML and leave Resend placeholders', () => {
   const filled = render(TEMPLATES.message, { MESSAGE: '<b>&</b>' });
