@@ -182,6 +182,48 @@ From then on the Worker sends by alias, so an edit published in Resend's dashboa
 effect on the next email. If Resend cannot use a template, the Worker sends its own copy
 instead. Broadcasts cannot use Resend templates, so `update` is always filled here.
 
+## Experience updates
+
+`POST /api/newsletter/experience` announces changes to the Experience section of
+`home/index.html` (a role added, a role updated, the figures). It takes the same bearer
+token as `/send` and is called by the notify-experience workflow, once for each change to
+the page on `main`:
+
+```json
+{ "events": [ { "id": "experience:<sha12>:<roleId|figures>:<kind>", "kind": "role-added",
+    "roleId": "role-baker-hill-intern", "title": "...", "org": "...", "when": "...",
+    "bullets": ["..."], "href": "https://bailey-forbes.com/home/#role-baker-hill-intern" } ],
+  "note": "A sentence from Bailey.", "resume": true }
+```
+
+- `kind` is `role-added`, `role-updated` or `figures`. A `role-updated` event may carry
+  `changes` (`{ "title": true, "org": true, "when": true }`: which of those fields
+  changed, shown as they read now) and `bullets` (the added or changed ones). A `figures`
+  event carries `figures`: `[{ "label", "from"?, "to" }]` and at least one.
+- One to 50 events; more is refused with 400, never trimmed. Limits are plain text:
+  title 200, org 200, when 200, a bullet 500 (12 bullets), a figure label 200 and value
+  100 (30 figures), the note 300. Control characters are dropped, and `{` and `}` are
+  removed from event text so none can read as a Resend placeholder.
+- Every `href` must start with `https://bailey-forbes.com/home/`. Event ids must match
+  the same pattern as `/send`. `note` becomes the "From Bailey" block (plain text) and is
+  left out when empty. `resume: true` adds a link to the résumé PDF.
+- The Worker reads existing broadcasts named `Experience update`, skips events one of them
+  announced (the name carries a short hash per event), reuses a draft for exactly the
+  remaining events, and otherwise creates **one** broadcast for all of them and sends it.
+  The answer has the same shape as `/send`: `message`, `sent`, `skipped`, `broadcasts`.
+- The email is built by `email/experience.mjs` from the shared parts: the first six events
+  get a story each, any others a one-line entry. The footer is the broadcast footer: manage
+  link, Resend's unsubscribe placeholder (in HTML and text) and, when
+  `NEWSLETTER_POSTAL_ADDRESS` is set, the postal address, as in update emails.
+- It sends only to the topic `experience` in `NEWSLETTER_TOPICS`. While that key is unset
+  the route answers 503 "Experience updates are not available yet." before it reads
+  anything: a broadcast without `topic_id` would go to the whole segment.
+
+Setup: in Resend, create a topic "Experience updates" with default subscription
+**Opt-out**. The default cannot be changed later, and an Opt-in topic would put every
+existing contact on the list. Then add its id to `NEWSLETTER_TOPICS` as `experience` and
+redeploy.
+
 ## Sending one email by API
 
 `POST /api/newsletter/email` sends the `message` or `welcome` template to one address.
