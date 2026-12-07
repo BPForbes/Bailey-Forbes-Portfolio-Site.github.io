@@ -113,6 +113,14 @@ repository. Do not change `CNAME` on your own.
   `NEWSLETTER_RESEND_TEMPLATES = "on"` makes the Worker send by template alias.
 - `POST /api/newsletter/email` sends one templated email to one address and needs the
   send token, so it is not a public route.
+- Experience updates: `notify-experience.yml` runs `scripts/experience-notify.mjs` when
+  `home/index.html` or the résumé changes on `main`. It posts the changed roles and figures
+  to `POST /api/newsletter/experience` (the send URL with `/send` replaced by `/experience`,
+  the same token) and sends only when the repository variable `NEWSLETTER_EXPERIENCE` is
+  exactly `on`. The Worker sends one broadcast to the `experience` topic in
+  `NEWSLETTER_TOPICS`, a topic created with default subscription Opt-out, and answers 503
+  while that topic is unset. A manual run takes `before` and `after` commits and defaults
+  to a dry run.
 - Creating the Resend segment, setting secrets and deploying are owner steps.
 
 ## Flinstone's Cloudflare pieces (other repository, listed for linking)

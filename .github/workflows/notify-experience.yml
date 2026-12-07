@@ -20,6 +20,14 @@ on:
         description: "List what would be sent; send nothing"
         type: boolean
         default: true
+      before:
+        description: "Commit to compare from (a dry run of an older change)"
+        type: string
+        default: ""
+      after:
+        description: "Commit to compare to (default: the commit the run is on)"
+        type: string
+        default: ""
 
 # pull-requests: read is only for the no-newsletter label lookup.
 permissions:
@@ -49,8 +57,8 @@ jobs:
       # No install step: the script uses only node: built-ins and scripts/lib.
       - name: Notify
         env:
-          BEFORE: ${{ github.event.before }}
-          AFTER: ${{ github.sha }}
+          BEFORE: ${{ inputs.before || github.event.before }}
+          AFTER: ${{ inputs.after || github.sha }}
           DRY_RUN: ${{ inputs.dry_run }}
           EXPERIENCE_SWITCH: ${{ vars.NEWSLETTER_EXPERIENCE }}
           NEWSLETTER_SEND_URL: ${{ vars.NEWSLETTER_SEND_URL }}
