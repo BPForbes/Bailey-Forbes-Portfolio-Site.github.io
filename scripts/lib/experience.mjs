@@ -268,3 +268,43 @@ export function diffExperience(before, after) {
   if (figures.length) events.push(makeEvent("figures", "figures", { figures }));
   return { events, removed };
 }
+
+const HOME_URL = "https://bailey-forbes.com/home/";
+
+/**
+ * The parser's events in the shape POST /api/newsletter/experience takes: flat, with a
+ * title and a link into the page. A role event lists the bullets that are new or changed
+ * (every bullet for a new role); changes are flags; a figure is its label and its value
+ * now.
+ */
+export function toWorkerEvents(events) {
+  return events.map((event) => {
+    if (event.kind === "figures") {
+      return {
+        id: event.id,
+        kind: "figures",
+        title: "Figures",
+        href: `${HOME_URL}#experience`,
+        figures: event.figures.map((figure) => ({ label: figure.label, to: figure.value })),
+      };
+    }
+    const { role } = event;
+    const bullets = event.kind === "role-added"
+      ? role.bullets
+      : [...event.changes.bullets.added, ...event.changes.bullets.changed];
+    const flags = event.kind === "role-updated"
+      ? Object.fromEntries(["title", "org", "when"].filter((key) => event.changes[key]).map((key) => [key, true]))
+      : undefined;
+    return {
+      id: event.id,
+      kind: event.kind,
+      roleId: role.id,
+      title: role.title,
+      org: role.org,
+      when: role.when,
+      href: `${HOME_URL}#${role.id}`,
+      ...(bullets.length ? { bullets } : {}),
+      ...(flags && Object.keys(flags).length ? { changes: flags } : {}),
+    };
+  });
+}

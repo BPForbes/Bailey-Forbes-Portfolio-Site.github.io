@@ -18,6 +18,7 @@ const SEND_URL = "https://news.example.com/api/newsletter/send";
 
 /** A stub of scripts/lib/experience.mjs: pages are JSON { roles: { id: text } }. */
 const stubExperience = {
+  toWorkerEvents: (events) => events,
   parseExperience: (html) => JSON.parse(html),
   diffExperience(before, after) {
     const events = [];

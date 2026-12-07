@@ -235,7 +235,7 @@ export async function run(deps) {
     return none;
   }
 
-  const request = { events: diff.events };
+  const request = { events: deps.experience.toWorkerEvents(diff.events) };
   if (markers.note) request.note = markers.note;
   if (deps.git.resumeChanged(args.before, args.after)) request.resume = true;
 
