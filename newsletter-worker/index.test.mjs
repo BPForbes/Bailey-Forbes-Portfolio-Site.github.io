@@ -4,6 +4,7 @@ import worker, { BROADCAST_PREFIX, broadcastName, signToken, topicMap, updateBod
 import { PROJECTS, TEMPLATES, projectList, projectSection, render, requiredKeys } from './templates.mjs';
 // The email parts' tests run with this file, so the documented command covers them.
 import './email.test.mjs';
+import './email-message.test.mjs';
 
 const environment = (overrides = {}) => ({
   NEWSLETTER_RATE_LIMITER: { limit: async () => ({ success: true }) },
@@ -319,6 +320,9 @@ test('with Resend templates on, emails use the published template and fall back 
   assert.match(sent[1].body.text, /\/newsletter\/confirm\?t=/);
 });
 
+/** Keys kept declared for callers and already-published templates although the wording no longer uses them. */
+const DECLARED_BUT_UNUSED = {};
+
 test('templates fill declared variables, escape HTML and leave Resend placeholders', () => {
   const filled = render(TEMPLATES.message, { MESSAGE: '<b>&</b>' });
   assert.match(filled.html, /&lt;b&gt;&amp;&lt;\/b&gt;/);
@@ -331,7 +335,9 @@ test('templates fill declared variables, escape HTML and leave Resend placeholde
   for (const template of Object.values(TEMPLATES)) {
     const used = new Set([...`${template.subject}${template.html}${template.text}`.matchAll(/\{\{\{([A-Z0-9_]+)\}\}\}/g)].map((match) => match[1]));
     used.delete('RESEND_UNSUBSCRIBE_URL');
-    assert.deepEqual([...used].sort(), template.variables.map((item) => item.key).sort(), template.alias);
+    const unused = template.variables.map((item) => item.key).filter((key) => !used.has(key));
+    assert.deepEqual([...used].filter((key) => !template.variables.some((item) => item.key === key)), [], `${template.alias} uses an undeclared key`);
+    assert.deepEqual(unused, DECLARED_BUT_UNUSED[template.alias] ?? [], template.alias);
     assert.ok(template.variables.length <= 50 && template.alias.length <= 50);
   }
 });
