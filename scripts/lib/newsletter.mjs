@@ -288,3 +288,52 @@ export async function waitForArticles(events, options = {}) {
     return rest;
   });
 }
+
+/** The most events the Worker accepts in one request (MAX_EVENTS in newsletter-worker/index.mjs). */
+export const WORKER_MAX_EVENTS = 20;
+
+/** How long an unsent event is kept for another try, in days. */
+export const PENDING_MAX_AGE_DAYS = 30;
+
+/**
+ * This run's events plus those an earlier run planned but could not confirm as sent
+ * (data/newsletter-pending.json), so a failed send is tried again by the next sync.
+ * The Worker skips any event an earlier broadcast already announced, so a retry never
+ * emails twice. Events dated more than `maxAgeDays` before `today` are dropped, so a
+ * send that keeps failing does not grow the list for ever. A planned event wins over a
+ * pending one with the same id.
+ *
+ * @param {NewsletterEvent[]} planned
+ * @param {unknown} pending  The parsed pending file, or undefined.
+ * @param {string} today     ISO date (YYYY-MM-DD).
+ * @param {number} [maxAgeDays]
+ * @returns {NewsletterEvent[]}
+ */
+export function withPending(planned, pending, today, maxAgeDays = PENDING_MAX_AGE_DAYS) {
+  const earlier = /** @type {{ events?: unknown }} */ (pending ?? {}).events;
+  if (!Array.isArray(earlier)) return planned;
+  const oldest = new Date(Date.parse(`${today}T00:00:00Z`) - maxAgeDays * 86400000).toISOString().slice(0, 10);
+  const ids = new Set(planned.map((event) => event.id));
+  const kept = earlier.filter(
+    (event) =>
+      event && typeof event === "object" && typeof event.id === "string" && !ids.has(event.id)
+      && typeof event.title === "string" && typeof event.href === "string"
+      && typeof event.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(event.date) && event.date >= oldest,
+  );
+  return acceptableEvents([...kept, ...planned]);
+}
+
+/**
+ * Split events into requests the Worker accepts (it refuses more than `size` in one).
+ *
+ * @template T
+ * @param {T[]} events
+ * @param {number} size
+ * @returns {T[][]}
+ */
+export function batches(events, size) {
+  if (!Number.isInteger(size) || size < 1) throw new Error("batch size must be a positive integer");
+  const out = [];
+  for (let index = 0; index < events.length; index += size) out.push(events.slice(index, index + size));
+  return out;
+}
