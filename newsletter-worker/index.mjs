@@ -127,19 +127,102 @@ function chosenProjects(value, map) {
   return [...map.keys()].filter((id) => wanted.has(id));
 }
 
-/** Every topic, opted in for the chosen projects (all of them when `projects` is undefined). */
-const topicSettings = (map, projects) => [...map].map(([project, id]) => ({
-  id, subscription: !projects || projects.includes(project) ? 'opt_in' : 'opt_out',
-}));
+/**
+ * The Resend topic id for experience updates: key `experience` of NEWSLETTER_TOPICS, with
+ * the same id shape as a project's. Undefined when unset, which switches the whole feature
+ * off. It is not a project (PROJECTS), so topicMap never lists it.
+ */
+export function experienceTopic(env) {
+  let raw = env.NEWSLETTER_TOPICS;
+  if (typeof raw === 'string') {
+    try { raw = JSON.parse(raw); } catch { raw = undefined; }
+  }
+  const id = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw.experience : undefined;
+  return typeof id === 'string' && topicIdShape.test(id) ? id : undefined;
+}
+
+const KIND_NAMES = ['projects', 'experience'];
+const NO_KIND = 'Choose at least one kind of update.';
+const NO_PROJECTS = 'None of the projects that send updates match that choice. Clear the topics to get every project.';
+const NO_EXPERIENCE = 'Experience updates are not available yet.';
+/** Token `k`: which kinds a confirmation covers. Absent means projects only. */
+const KIND_CODES = { p: { projects: true, experience: false }, e: { projects: false, experience: true }, pe: { projects: true, experience: true } };
+
+/**
+ * The kinds a request asks for: `undefined` when absent, `null` when not a non-empty list of
+ * "projects" and "experience" without repeats, else `{ projects, experience }`.
+ */
+function requestedKinds(value) {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || value.length === 0 || value.length > KIND_NAMES.length) return null;
+  if (value.some((kind) => !KIND_NAMES.includes(kind)) || new Set(value).size !== value.length) return null;
+  return { projects: value.includes('projects'), experience: value.includes('experience') };
+}
+
+/** The `k` code for a token; omitted for projects only, so those tokens look as they always did. */
+const kindCode = ({ projects, experience }) => (experience ? (projects ? 'pe' : 'e') : undefined);
+
+/** The kinds a signed payload covers: absent `k` is projects only; an unknown `k` is `null` (invalid link). */
+export function kindsOf(payload) {
+  if (payload?.k === undefined) return KIND_CODES.p;
+  return typeof payload.k === 'string' && Object.hasOwn(KIND_CODES, payload.k) ? KIND_CODES[payload.k] : null;
+}
+
+/**
+ * Every project topic, opted in for the chosen projects (all of them when `projects` is
+ * undefined, none when it is empty). When `experienceId` is given the experience topic
+ * follows, opted in or out explicitly; without it nothing is said about experience.
+ */
+const topicSettings = (map, projects, experience, experienceId) => [
+  ...[...map].map(([project, id]) => ({ id, subscription: !projects || projects.includes(project) ? 'opt_in' : 'opt_out' })),
+  ...(experienceId ? [{ id: experienceId, subscription: experience ? 'opt_in' : 'opt_out' }] : []),
+];
 
 /** "KeyQuorum and QPU" for the chosen projects, or undefined for every project (the template's own words). */
 const chosenNames = (projects) => (projects ? projectList(projects) : undefined);
 
 /** Variables for the confirm and welcome emails. PROJECTS stays for already-published templates; UPDATES is the wording the templates use now. */
-const chosenVariables = (projects) => {
+const EXPERIENCE_ALONE = 'changes to Bailey\'s experience';
+const EXPERIENCE_WITH_RELEASES = 'changes to his experience';
+
+/** What a choice sends, as a phrase: "releases of X and Y", "changes to Bailey's experience", or both. */
+function updatesPhrase(projects, experience) {
   const names = chosenNames(projects);
-  return { ...(names ? { PROJECTS: names } : {}), UPDATES: names ? `releases of ${names}` : ALL_PROJECTS_UPDATES };
+  const releases = names === '' ? undefined : names ? `releases of ${names}` : ALL_PROJECTS_UPDATES;
+  if (!releases) return EXPERIENCE_ALONE;
+  return experience ? `${releases}, and ${EXPERIENCE_WITH_RELEASES}` : releases;
+}
+
+const chosenVariables = (projects, experience = false) => {
+  const names = chosenNames(projects);
+  return { ...(names?.length ? { PROJECTS: names } : {}), UPDATES: updatesPhrase(projects, experience) };
 };
+
+/**
+ * What a request chose. `projects` is undefined for every project, a list, or [] when only
+ * experience was asked for. `experience` is false when the request did not say, except
+ * that a preferences save (`keepExperience`) then gets undefined: leave it untouched.
+ * A refusal is `[status, message]`.
+ */
+function requestedChoice(data, env, keepExperience = false) {
+  const kinds = requestedKinds(data.kinds);
+  if (kinds === null) return { refusal: [400, NO_KIND] };
+  if (kinds?.experience && !experienceTopic(env)) return { refusal: [503, NO_EXPERIENCE] };
+  const experience = kinds ? kinds.experience : (keepExperience ? undefined : false);
+  if (kinds && !kinds.projects) return { projects: [], experience };
+  const projects = chosenProjects(data.projects, topicMap(env));
+  if (projects === null) return { refusal: [400, NO_PROJECTS] };
+  return { projects, experience };
+}
+
+/** The signed token's claims for a choice: `t` (projects) and `k` (kinds), each only when needed. */
+function choiceClaims({ projects, experience }) {
+  const code = kindCode({ projects: projects?.length !== 0, experience });
+  return { ...(projects?.length ? { t: projects } : {}), ...(code ? { k: code } : {}) };
+}
+
+/** Idempotency-key part for a choice; projects only keeps the key it always had. */
+const choiceKey = (projects, experience) => hex(`${(projects ?? ['*']).join(',')}${experience ? '+experience' : ''}`, 4);
 
 const encoder = new TextEncoder();
 
@@ -320,8 +403,9 @@ async function subscribe(request, env, base) {
   if (!email || email.length > 254 || !emailShape.test(email) || typeof token !== 'string' || !token || token.length > 2048) {
     return reply(400, 'Check your email address and verification.');
   }
-  const projects = chosenProjects(data.projects, topicMap(env));
-  if (projects === null) return reply(400, 'None of the projects that send updates match that choice. Clear the topics to get every project.');
+  const choice = requestedChoice(data, env);
+  if (choice.refusal) return reply(choice.refusal[0], choice.refusal[1]);
+  const { projects, experience } = choice;
 
   try {
     const verify = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
@@ -340,10 +424,10 @@ async function subscribe(request, env, base) {
     // email is identical and carries the same idempotency key, so Resend sends
     // it once however often the form is submitted.
     const slot = Math.floor(Date.now() / 1000 / RESEND_COOLDOWN_SECONDS) * RESEND_COOLDOWN_SECONDS;
-    const confirmToken = await signToken(env, { p: 'c', e: email, x: slot + RESEND_COOLDOWN_SECONDS + CONFIRM_TTL_SECONDS, ...(projects ? { t: projects } : {}) });
+    const confirmToken = await signToken(env, { p: 'c', e: email, x: slot + RESEND_COOLDOWN_SECONDS + CONFIRM_TTL_SECONDS, ...choiceClaims(choice) });
     // The choice is part of the key, so a sign-up with a different choice gets its own email.
-    const response = await sendTemplate(env, 'confirm', email, { CONFIRM_URL: `${base}/newsletter/confirm?t=${confirmToken}`, ...chosenVariables(projects) }, {
-      idempotencyKey: `newsletter-confirm/${await hex(email, 16)}/${await hex((projects ?? ['*']).join(','), 4)}/${slot}`,
+    const response = await sendTemplate(env, 'confirm', email, { CONFIRM_URL: `${base}/newsletter/confirm?t=${confirmToken}`, ...chosenVariables(projects, experience) }, {
+      idempotencyKey: `newsletter-confirm/${await hex(email, 16)}/${await choiceKey(projects, experience)}/${slot}`,
     });
     // 409: the same key is in flight or was used, so the email is already on its way.
     if (!response.ok && response.status !== 409) return reply(502, 'Could not send the confirmation email. Please try again later.');
@@ -369,9 +453,9 @@ async function tokenFrom(request, url) {
  * is created there; an existing contact (one who unsubscribed before, or is changing
  * its choice by signing up again) is resubscribed, added and given exactly this choice.
  */
-async function addSubscriber(env, email, projects) {
+async function addSubscriber(env, email, { projects, experience }) {
   const path = `/contacts/${encodeURIComponent(email)}`;
-  const topics = topicSettings(topicMap(env), projects);
+  const topics = topicSettings(topicMap(env), projects, experience, experienceTopic(env));
   const existing = await resend(env, 'GET', path);
   if (existing.status === 404) {
     const created = await resend(env, 'POST', '/contacts', { email, unsubscribed: false, segments: [{ id: env.NEWSLETTER_SEGMENT_ID }], topics });
@@ -401,11 +485,11 @@ async function preferencesUrl(env, email) {
  * One short welcome email after a confirmation. It is a courtesy: a failure is
  * ignored, and pressing the button twice in a day sends it once (idempotency key).
  */
-async function sendWelcome(env, email, projects) {
+async function sendWelcome(env, email, { projects, experience }) {
   if (!env.NEWSLETTER_FROM) return;
   try {
-    const variables = { PREFERENCES_URL: await preferencesUrl(env, email), ...chosenVariables(projects) };
-    await sendTemplate(env, 'welcome', email, variables, { idempotencyKey: `newsletter-welcome/${await hex(email, 16)}/${await hex((projects ?? ['*']).join(','), 4)}` });
+    const variables = { PREFERENCES_URL: await preferencesUrl(env, email), ...chosenVariables(projects, experience) };
+    await sendTemplate(env, 'welcome', email, variables, { idempotencyKey: `newsletter-welcome/${await hex(email, 16)}/${await choiceKey(projects, experience)}` });
   } catch {
     // The subscription is saved; the welcome is optional.
   }
@@ -416,15 +500,18 @@ async function confirm(request, env, url) {
   if (request.method !== 'GET' && request.method !== 'POST') return page(405, 'Not allowed', 'Use the link in your email.');
   const token = await tokenFrom(request, url);
   const payload = await verifyToken(env, token, 'c');
-  const projects = payload ? chosenProjects(payload.t, topicMap(env)) : null;
+  const kinds = kindsOf(payload);
+  const projects = payload && kinds ? (kinds.projects ? chosenProjects(payload.t, topicMap(env)) : []) : null;
   if (!payload || projects === null) return page(400, 'Link expired', 'This confirmation link is invalid or has expired. Please sign up again on bailey-forbes.com.');
-  const which = projects ? `releases of ${projectList(projects)}` : 'releases of every project';
+  const choice = { projects, experience: kinds.experience };
+  if (choice.experience && !experienceTopic(env)) return page(503, 'Not available', NO_EXPERIENCE);
+  const which = updatesPhrase(projects, choice.experience);
   if (request.method === 'GET') {
     return page(200, 'Confirm your subscription', `Press the button to get emails from bailey-forbes.com about ${which}.`, { token, label: 'Confirm subscription' });
   }
   try {
-    if (await addSubscriber(env, payload.e, projects)) {
-      await sendWelcome(env, payload.e, projects);
+    if (await addSubscriber(env, payload.e, choice)) {
+      await sendWelcome(env, payload.e, choice);
       return page(200, 'You are subscribed', `You will get an email about ${which}. The welcome email has a link to change that, and every update has an unsubscribe link.`);
     }
   } catch {
@@ -468,15 +555,20 @@ async function preferences(request, env) {
       const subscription = new Map((Array.isArray(settings) ? settings : []).map((item) => [item?.id, item?.subscription]));
       // A topic the contact never set follows its default, which is on.
       const projects = [...map].filter(([, id]) => subscription.get(id) !== 'opt_out').map(([project]) => project);
-      return reply(200, 'Loaded.', { email: payload.e, projects, all: projects.length === map.size });
+      // Unlike a project, an experience topic nobody set is off.
+      const experience = subscription.get(experienceTopic(env)) === 'opt_in';
+      return reply(200, 'Loaded.', { email: payload.e, projects, all: projects.length === map.size, experience });
     }
     if (data.action === 'save') {
-      const projects = chosenProjects(data.projects, map);
-      if (projects === null) return reply(400, 'None of the projects that send updates match that choice. Clear the topics to get every project.');
-      const saved = await resend(env, 'PATCH', `${path}/topics`, topicSettings(map, projects));
+      const choice = requestedChoice(data, env, true);
+      if (choice.refusal) return reply(choice.refusal[0], choice.refusal[1]);
+      const { projects, experience } = choice;
+      const experienceId = experience === undefined ? undefined : experienceTopic(env);
+      const saved = await resend(env, 'PATCH', `${path}/topics`, topicSettings(map, projects, experience, experienceId));
       if (saved.status === 404) return gone();
       if (!saved.ok) return reply(502, 'Could not save your choice just now. Please try again later.');
-      return reply(200, `Saved. You will get emails about ${projects ? `releases of ${projectList(projects)}` : 'releases of every project'}.`, { projects: projects ?? [...map.keys()], all: !projects });
+      const chosen = projects ?? [...map.keys()];
+      return reply(200, `Saved. You will get emails about ${updatesPhrase(projects, experience)}.`, { projects: chosen, all: !projects, ...(experience === undefined ? {} : { experience }) });
     }
     if (data.action === 'delete') {
       const deleted = await resend(env, 'DELETE', path);

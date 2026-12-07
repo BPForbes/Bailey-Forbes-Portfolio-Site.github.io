@@ -1,0 +1,225 @@
+/** What a reader can choose to receive: project releases, experience updates, or both. */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import worker, { experienceTopic, kindsOf, signToken, topicMap } from './index.mjs';
+
+const projectTopics = { flinstone: 'topic-flinstone', keyquorum: 'topic-keyquorum', qpu: 'topic-qpu', 'homework-central': 'topic-hc' };
+const environmentWith = (topics) => ({
+  NEWSLETTER_RATE_LIMITER: { limit: async () => ({ success: true }) },
+  TURNSTILE_SECRET: 'test-only',
+  RESEND_API_KEY: 'test-only',
+  NEWSLETTER_FROM: 'updates@example.com',
+  NEWSLETTER_SEGMENT_ID: 'segment-1',
+  NEWSLETTER_CONFIRM_KEY: 'test-confirm-key-for-unit-tests-only',
+  NEWSLETTER_TOPICS: topics,
+});
+const environment = () => environmentWith(projectTopics);
+const environmentWithExperience = () => environmentWith({ ...projectTopics, experience: 'topic-experience' });
+
+const base = 'https://newsletter.example';
+const NO_KIND = 'Choose at least one kind of update.';
+const soon = () => Math.floor(Date.now() / 1000) + 600;
+
+function mockProviders(t, resend = {}) {
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    const target = new URL(String(url));
+    const route = `${options?.method ?? 'GET'} ${target.pathname}`;
+    calls.push({ url: String(url), route, options, body: options?.body ? JSON.parse(options.body) : undefined });
+    if (target.hostname.includes('cloudflare')) return Response.json({ success: true, hostname: 'bailey-forbes.com', action: 'contact' });
+    if (route in resend) return typeof resend[route] === 'number' ? Response.json({ message: 'mock' }, { status: resend[route] }) : Response.json(resend[route]);
+    if (route.startsWith('GET /contacts/')) return Response.json({ message: 'not found' }, { status: 404 });
+    return Response.json({ id: 'ok' });
+  });
+  return calls;
+}
+const resendCalls = (calls) => calls.filter((call) => call.url.startsWith('https://api.resend.com'));
+const post = (path, body) => new Request(`${base}${path}`, { method: 'POST', headers: { Origin: 'https://bailey-forbes.com', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+const subscribe = (extra) => post('/api/newsletter/subscribe', { email: 'reader@example.com', token: 'turnstile', ...extra });
+const preferences = (body) => post('/api/newsletter/preferences', body);
+const manageToken = (env) => signToken(env, { p: 'm', e: 'reader@example.com', x: soon() });
+const confirmForm = (token) =>
+  new Request(`${base}/newsletter/confirm`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: `t=${encodeURIComponent(token)}` });
+const confirmToken = (env, claims) => signToken(env, { p: 'c', e: 'reader@example.com', x: soon(), ...claims });
+const subscriptions = (topics) => topics.map((topic) => topic.subscription);
+
+test('the experience topic is read from NEWSLETTER_TOPICS and is never a project', () => {
+  assert.equal(experienceTopic(environmentWithExperience()), 'topic-experience');
+  assert.equal(experienceTopic(environment()), undefined);
+  assert.equal(experienceTopic(environmentWith(JSON.stringify({ experience: 'topic-json' }))), 'topic-json');
+  assert.equal(experienceTopic(environmentWith({ experience: 'not a valid id!' })), undefined);
+  assert.equal(experienceTopic(environmentWith(['experience'])), undefined);
+  assert.deepEqual([...topicMap(environmentWithExperience()).keys()], ['flinstone', 'keyquorum', 'qpu', 'homework-central']);
+});
+
+test('kinds must be a non-empty list of known kinds without repeats', async (t) => {
+  for (const kinds of [[], ['nope'], ['projects', 'projects'], 'projects', ['projects', 'experience', 'projects'], [1]]) {
+    const calls = mockProviders(t);
+    const response = await worker.fetch(subscribe({ kinds }), environmentWithExperience());
+    assert.equal(response.status, 400, JSON.stringify(kinds));
+    assert.equal((await response.json()).message, NO_KIND);
+    assert.equal(calls.length, 0);
+    t.mock.restoreAll();
+  }
+});
+
+test('experience is refused, not dropped, while no experience topic is configured', async (t) => {
+  const calls = mockProviders(t);
+  const env = environment();
+  for (const kinds of [['experience'], ['projects', 'experience']]) {
+    const response = await worker.fetch(subscribe({ kinds }), env);
+    assert.equal(response.status, 503);
+    assert.equal((await response.json()).message, 'Experience updates are not available yet.');
+  }
+  const saved = await worker.fetch(preferences({ t: await manageToken(env), action: 'save', kinds: ['experience'] }), env);
+  assert.equal(saved.status, 503);
+  assert.equal(calls.length, 0);
+});
+
+test('a sign-up without kinds, or with projects, is projects only and its token has no k', async (t) => {
+  for (const extra of [{}, { kinds: ['projects'] }]) {
+    const calls = mockProviders(t);
+    assert.equal((await worker.fetch(subscribe(extra), environmentWithExperience())).status, 200);
+    const link = resendCalls(calls)[0].body.text.match(/confirm\?t=(\S+)/)[1];
+    const payload = await (await import('./index.mjs')).verifyToken(environmentWithExperience(), link, 'c');
+    assert.equal('k' in payload, false);
+    assert.match(resendCalls(calls)[0].body.text, /releases of every one of Bailey Forbes's projects\./);
+    t.mock.restoreAll();
+  }
+});
+
+test('an experience sign-up says so in its email and signs k', async (t) => {
+  const env = environmentWithExperience();
+  const calls = mockProviders(t);
+  await worker.fetch(subscribe({ kinds: ['experience'], projects: ['qpu'] }), env);
+  const email = resendCalls(calls)[0];
+  assert.match(email.body.text, /about changes to Bailey's experience\./);
+  const { verifyToken } = await import('./index.mjs');
+  const payload = await verifyToken(env, email.body.text.match(/confirm\?t=(\S+)/)[1], 'c');
+  assert.equal(payload.k, 'e');
+  assert.equal('t' in payload, false, 'the projects list is ignored when projects was not chosen');
+
+  const both = mockProviders(t);
+  await worker.fetch(subscribe({ kinds: ['experience', 'projects'], projects: ['keyquorum', 'qpu'] }), env);
+  const mixed = resendCalls(both)[0];
+  assert.match(mixed.body.text, /releases of KeyQuorum and QPU, and changes to his experience\./);
+  assert.equal((await verifyToken(env, mixed.body.text.match(/confirm\?t=(\S+)/)[1], 'c')).k, 'pe');
+});
+
+test('the choice of kinds is part of the confirmation email key', async (t) => {
+  const env = environmentWithExperience();
+  const calls = mockProviders(t);
+  for (const extra of [{}, { kinds: ['experience'] }, { kinds: ['projects', 'experience'] }]) await worker.fetch(subscribe(extra), env);
+  const keys = resendCalls(calls).map((call) => call.options.headers['Idempotency-Key']);
+  assert.equal(new Set(keys).size, 3);
+});
+
+test('old tokens without k are projects only; an unknown k is an invalid link', async (t) => {
+  assert.deepEqual(kindsOf({}), { projects: true, experience: false });
+  assert.deepEqual(kindsOf({ k: 'pe' }), { projects: true, experience: true });
+  assert.equal(kindsOf({ k: 'x' }), null);
+  assert.equal(kindsOf({ k: 1 }), null);
+  assert.equal(kindsOf({ k: '__proto__' }), null);
+
+  const env = environmentWithExperience();
+  const calls = mockProviders(t);
+  assert.equal((await worker.fetch(confirmForm(await confirmToken(env, { k: 'zz' })), env)).status, 400);
+  assert.equal(calls.length, 0);
+  assert.equal((await worker.fetch(confirmForm(await confirmToken(env, {})), env)).status, 200);
+  const create = resendCalls(calls).find((call) => call.route === 'POST /contacts');
+  assert.deepEqual(subscriptions(create.body.topics), ['opt_in', 'opt_in', 'opt_in', 'opt_in', 'opt_out']);
+});
+
+test('confirming writes the three cases: projects, experience alone, both', async (t) => {
+  const env = environmentWithExperience();
+  const cases = [
+    [{ t: ['qpu'] }, ['opt_out', 'opt_out', 'opt_in', 'opt_out', 'opt_out'], /releases of QPU/],
+    [{ k: 'e' }, ['opt_out', 'opt_out', 'opt_out', 'opt_out', 'opt_in'], /changes to Bailey's experience/],
+    [{ k: 'pe', t: ['keyquorum'] }, ['opt_out', 'opt_in', 'opt_out', 'opt_out', 'opt_in'], /releases of KeyQuorum, and changes to his experience/],
+    [{ k: 'pe' }, ['opt_in', 'opt_in', 'opt_in', 'opt_in', 'opt_in'], /every one of Bailey Forbes's projects, and changes to his experience/],
+  ];
+  for (const [claims, expected, words] of cases) {
+    const calls = mockProviders(t);
+    const response = await worker.fetch(confirmForm(await confirmToken(env, claims)), env);
+    assert.equal(response.status, 200);
+    const create = resendCalls(calls).find((call) => call.route === 'POST /contacts');
+    assert.deepEqual(subscriptions(create.body.topics), expected);
+    assert.equal(create.body.topics.at(-1).id, 'topic-experience');
+    assert.match(resendCalls(calls).at(-1).body.text, words);
+    t.mock.restoreAll();
+  }
+});
+
+test('an existing contact gets its topics saved before it is made active, experience included', async (t) => {
+  const env = environmentWithExperience();
+  const calls = mockProviders(t, { 'GET /contacts/reader%40example.com': { object: 'contact', unsubscribed: true } });
+  await worker.fetch(confirmForm(await confirmToken(env, { k: 'e' })), env);
+  const routes = resendCalls(calls).map((call) => call.route);
+  assert.deepEqual(routes.slice(0, 3), ['GET /contacts/reader%40example.com', 'PATCH /contacts/reader%40example.com/topics', 'PATCH /contacts/reader%40example.com']);
+  assert.deepEqual(subscriptions(resendCalls(calls)[1].body), ['opt_out', 'opt_out', 'opt_out', 'opt_out', 'opt_in']);
+});
+
+test('a confirmation asking for experience is refused when the topic is gone', async (t) => {
+  const calls = mockProviders(t);
+  const env = environment();
+  assert.equal((await worker.fetch(confirmForm(await confirmToken(env, { k: 'e' })), env)).status, 503);
+  assert.equal(calls.length, 0);
+});
+
+test('a projects-only choice writes an explicit experience opt_out when configured, nothing when not', async (t) => {
+  const withTopic = mockProviders(t);
+  await worker.fetch(confirmForm(await confirmToken(environmentWithExperience(), {})), environmentWithExperience());
+  const topics = resendCalls(withTopic).find((call) => call.route === 'POST /contacts').body.topics;
+  assert.deepEqual(topics.at(-1), { id: 'topic-experience', subscription: 'opt_out' });
+  t.mock.restoreAll();
+
+  const without = mockProviders(t);
+  await worker.fetch(confirmForm(await confirmToken(environment(), {})), environment());
+  const plainTopics = resendCalls(without).find((call) => call.route === 'POST /contacts').body.topics;
+  assert.equal(plainTopics.length, 4);
+  assert.ok(plainTopics.every((topic) => topic.id !== 'topic-experience'));
+});
+
+test('reading preferences: experience is on only when explicitly opted in', async (t) => {
+  const env = environmentWithExperience();
+  const read = async (topics) => {
+    mockProviders(t, { 'GET /contacts/reader%40example.com': { id: 'c-1' }, 'GET /contacts/reader%40example.com/topics': { data: topics } });
+    const body = await (await worker.fetch(preferences({ t: await manageToken(env), action: 'read' }), env)).json();
+    t.mock.restoreAll();
+    return body;
+  };
+  assert.equal((await read([])).experience, false, 'unset is off');
+  assert.equal((await read([{ id: 'topic-experience', subscription: 'opt_out' }])).experience, false);
+  assert.equal((await read([{ id: 'topic-experience', subscription: 'opt_in' }])).experience, true);
+  const alone = await read([...Object.values(projectTopics).map((id) => ({ id, subscription: 'opt_out' })), { id: 'topic-experience', subscription: 'opt_in' }]);
+  assert.deepEqual([alone.projects, alone.all, alone.experience], [[], false, true]);
+
+  mockProviders(t, { 'GET /contacts/reader%40example.com': { id: 'c-1' }, 'GET /contacts/reader%40example.com/topics': { data: [{ id: 'topic-experience', subscription: 'opt_in' }] } });
+  const unconfigured = await (await worker.fetch(preferences({ t: await manageToken(environment()), action: 'read' }), environment())).json();
+  assert.equal(unconfigured.experience, false);
+});
+
+test('saving preferences: absent kinds leaves experience untouched; kinds set it explicitly', async (t) => {
+  const env = environmentWithExperience();
+  const token = await manageToken(env);
+  const calls = mockProviders(t);
+  const untouched = await (await worker.fetch(preferences({ t: token, action: 'save', projects: ['qpu'] }), env)).json();
+  assert.equal(resendCalls(calls).at(-1).body.length, 4, 'no experience entry');
+  assert.equal('experience' in untouched, false);
+
+  const alone = await worker.fetch(preferences({ t: token, action: 'save', kinds: ['experience'] }), env);
+  assert.match((await alone.json()).message, /Saved\. You will get emails about changes to Bailey's experience\./);
+  assert.deepEqual(subscriptions(resendCalls(calls).at(-1).body), ['opt_out', 'opt_out', 'opt_out', 'opt_out', 'opt_in']);
+
+  const projectsOnly = await (await worker.fetch(preferences({ t: token, action: 'save', kinds: ['projects'], projects: ['qpu'] }), env)).json();
+  assert.equal(projectsOnly.experience, false);
+  assert.deepEqual(subscriptions(resendCalls(calls).at(-1).body), ['opt_out', 'opt_out', 'opt_in', 'opt_out', 'opt_out']);
+
+  const both = await worker.fetch(preferences({ t: token, action: 'save', kinds: ['projects', 'experience'] }), env);
+  assert.match((await both.json()).message, /every one of Bailey Forbes's projects, and changes to his experience\./);
+  assert.ok(resendCalls(calls).at(-1).body.every((topic) => topic.subscription === 'opt_in'));
+
+  const empty = await worker.fetch(preferences({ t: token, action: 'save', kinds: [] }), env);
+  assert.equal(empty.status, 400);
+  assert.equal((await empty.json()).message, NO_KIND);
+});
