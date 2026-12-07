@@ -33,11 +33,14 @@ export const DARK = {
 /** The mark's copper line colour, also the fallback colour of its alt text. */
 export const MARK_COPPER = '#c98a4a';
 
-/** The same stacks as `--font-display`, `--font-body` and `--font-mono`, with email-safe tails. */
+/**
+ * Single-quoted names: these go inside `style="..."` attributes, where a double quote would end the attribute.
+ * The same stacks as `--font-display`, `--font-body` and `--font-mono`, with email-safe tails.
+ */
 export const FONTS = {
-  display: '"Fraunces","Iowan Old Style","Palatino Linotype",Georgia,serif',
-  body: '"Sora","Avenir Next","Segoe UI",Helvetica,Arial,sans-serif',
-  mono: '"IBM Plex Mono","SFMono-Regular",ui-monospace,Menlo,Consolas,"Courier New",monospace',
+  display: '\'Fraunces\',\'Iowan Old Style\',\'Palatino Linotype\',Georgia,serif',
+  body: '\'Sora\',\'Avenir Next\',\'Segoe UI\',Helvetica,Arial,sans-serif',
+  mono: '\'IBM Plex Mono\',\'SFMono-Regular\',ui-monospace,Menlo,Consolas,\'Courier New\',monospace',
 };
 
 /** Same href as home/index.html, added as an enhancement only: clients that ignore it fall back to the tails. */

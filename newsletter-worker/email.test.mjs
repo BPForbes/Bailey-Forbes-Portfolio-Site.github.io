@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { escapeHtml } from './email/escape.mjs';
-import { DARK, LIGHT, MARK_URL, SITE_LINKS } from './email/tokens.mjs';
+import { DARK, FONTS, LIGHT, MARK_URL, SITE_LINKS } from './email/tokens.mjs';
 import { button, documentHead, footer, hairline, masthead, page, preheader, tag, textLink, utilityRow, version } from './email/parts.mjs';
 
 test('escapeHtml escapes the five characters and leaves placeholders alone', () => {
@@ -99,4 +99,10 @@ test('page wraps a 600px card with Outlook conditionals, balanced tables and no 
   assert.match(html, /max-width:600px/);
   assert.equal((html.match(/<table/g) ?? []).length, (html.match(/<\/table>/g) ?? []).length);
   for (const tableTag of html.match(/<table [^>]*>/g)) assert.match(tableTag, /role="presentation" cellpadding="0" cellspacing="0" border="0"/);
+});
+
+test('font stacks never contain a double quote, which would end a style attribute', () => {
+  for (const stack of Object.values(FONTS)) assert.ok(!stack.includes('"'), stack);
+  const html = masthead({ date: 'x' }) + button('Go', 'https://x.test/');
+  assert.ok(!/font-family:[^;']*"/.test(html));
 });
