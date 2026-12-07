@@ -618,13 +618,18 @@
         </ul>
         </div>
         <form id="newsletter-form" class="contact-form" aria-labelledby="newsletter-title" hidden>
-          <h3 id="newsletter-title">Project updates</h3>
-          <p>Get an email when a project ships a release. You confirm by email first, and every update has an unsubscribe link.</p>
+          <h3 id="newsletter-title">Email updates</h3>
+          <p>Choose what to get by email: an email when a project ships a release, an email when the experience section changes, or both. You confirm by email first, and every update has an unsubscribe link.</p>
           <p class="source-note" data-newsletter-scope aria-live="polite">You will get releases from every project. To get only some, choose topics in Filter by topic above.</p>
           <p class="source-note" data-newsletter-current hidden></p>
+          <fieldset class="kinds" data-newsletter-kinds>
+            <legend>Send me:</legend>
+            <label class="consent"><input name="kind-projects" type="checkbox" value="projects" checked autocomplete="off"><span>Project releases</span></label>
+            <label class="consent"><input name="kind-experience" type="checkbox" value="experience" autocomplete="off"><span>Experience updates</span></label>
+          </fieldset>
           <label data-newsletter-signup>Your email<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
-          <label class="consent" data-newsletter-signup><input name="consent" type="checkbox" required><span>I agree to get project update emails from bailey-forbes.com and can unsubscribe at any time.</span></label>
-          <p class="source-note" data-newsletter-signup>Your address is kept only to send these updates, through Resend. The Cloudflare Turnstile check in the contact form above also covers sign-ups. Already subscribed? Sign up again with new topics to change what you get. If the confirmation email does not arrive, check your spam folder.</p>
+          <label class="consent" data-newsletter-signup><input name="consent" type="checkbox" required><span>I agree to get the emails I chose above from bailey-forbes.com and can unsubscribe at any time.</span></label>
+          <p class="source-note" data-newsletter-signup>Your address is kept only to send these updates, through Resend. The Cloudflare Turnstile check in the contact form above also covers sign-ups. Already subscribed? Sign up again with a new choice to change what you get. If the confirmation email does not arrive, check your spam folder.</p>
           <button class="btn btn-primary" type="submit" disabled>Subscribe</button>
           <button class="btn btn-ghost" type="button" data-newsletter-remove hidden>Unsubscribe and remove my address</button>
           <p id="newsletter-status" class="contact-status" role="status" aria-live="polite">Loading verification…</p>

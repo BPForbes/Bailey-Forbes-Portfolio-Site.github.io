@@ -1,6 +1,6 @@
 /**
  * The site's calls to the newsletter Worker: ask for a confirmation email (shared by
- * the "Project updates" form and the contact form's opt-in box), and read, change or
+ * the "Email updates" form and the contact form's opt-in box), and read, change or
  * delete a subscription from the welcome email's preferences link.
  *
  * NEWSLETTER_API names the newsletter Worker on workers.dev (newsletter-worker/README.md,
@@ -12,16 +12,25 @@ export const NEWSLETTER_API: string = 'https://portfolio-newsletter.dx8tsbf5gq.w
 
 export type SubscribeResult = { ok: boolean; message: string };
 
+/** The two kinds of email a visitor can choose; the Worker's `kinds` request field. */
+export type NewsletterKind = 'projects' | 'experience';
+
+/** The kinds whose checkboxes are ticked, in a fixed order; empty means nothing was chosen. */
+export function chosenKinds(wantsProjects: boolean, wantsExperience: boolean): NewsletterKind[] {
+  return [...(wantsProjects ? ['projects' as const] : []), ...(wantsExperience ? ['experience' as const] : [])];
+}
+
 /**
  * Request a confirmation email for `email`. `token` is a token from the page's shared
  * Turnstile widget (src/turnstile.ts). `projects` narrows the emails to those project
- * ids; left out, the subscription covers every project.
+ * ids; left out, the subscription covers every project. `kinds` says which emails to
+ * send; the contact form's box keeps the default, project releases only.
  */
-export async function subscribe(email: string, token: string, projects?: readonly string[]): Promise<SubscribeResult> {
+export async function subscribe(email: string, token: string, projects?: readonly string[], kinds: readonly NewsletterKind[] = ['projects']): Promise<SubscribeResult> {
   try {
     const response = await fetch(`${NEWSLETTER_API}/api/newsletter/subscribe`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(projects ? { email, token, projects } : { email, token }),
+      body: JSON.stringify(projects ? { email, token, projects, kinds } : { email, token, kinds }),
       signal: AbortSignal.timeout(30000),
     });
     const result = await response.json() as { message?: string };
@@ -31,21 +40,22 @@ export async function subscribe(email: string, token: string, projects?: readonl
   }
 }
 
-export type PreferencesResult = SubscribeResult & { email?: string; projects?: string[]; all?: boolean };
+export type PreferencesResult = SubscribeResult & { email?: string; projects?: string[]; all?: boolean; experience?: boolean };
 
 /**
  * Read (`read`), change (`save`, with `projects`; left out means every project) or
- * delete (`delete`) the subscription a preferences link's token names.
+ * delete (`delete`) the subscription a preferences link's token names. A `save` sends
+ * `kinds`; a reply without `experience` means experience updates are off.
  */
-export async function preferences(token: string, action: 'read' | 'save' | 'delete', projects?: readonly string[]): Promise<PreferencesResult> {
+export async function preferences(token: string, action: 'read' | 'save' | 'delete', projects?: readonly string[], kinds?: readonly NewsletterKind[]): Promise<PreferencesResult> {
   try {
     const response = await fetch(`${NEWSLETTER_API}/api/newsletter/preferences`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(projects ? { t: token, action, projects } : { t: token, action }),
+      body: JSON.stringify({ t: token, action, ...(projects ? { projects } : {}), ...(kinds ? { kinds } : {}) }),
       signal: AbortSignal.timeout(30000),
     });
     const result = await response.json() as Omit<PreferencesResult, 'ok'>;
-    return { ...result, ok: response.ok, message: result.message || 'Could not reach the newsletter. Please try again later.' };
+    return { ...result, experience: result.experience === true, ok: response.ok, message: result.message || 'Could not reach the newsletter. Please try again later.' };
   } catch {
     return { ok: false, message: 'Could not reach the newsletter. Please try again later.' };
   }

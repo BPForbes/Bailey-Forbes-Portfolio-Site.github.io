@@ -1,6 +1,6 @@
 import { icon } from "./icons.js";
 import { sharedVerification } from "./turnstile.js";
-import { NEWSLETTER_API, preferences, subscribe } from "./newsletter-api.js";
+import { NEWSLETTER_API, chosenKinds, preferences, subscribe } from "./newsletter-api.js";
 import { TOPIC_FILTER_CHANGE, matchesSelection, parseTopicsParam, topicsOf } from "./topics.js";
 const TONE_ICON = {
   wait: "circle-notch",
@@ -8,6 +8,7 @@ const TONE_ICON = {
   error: "circle-exclamation"
 };
 const MANAGE_PREFIX = "#newsletter-manage=";
+const NO_KIND = "Choose at least one kind of update: project releases, experience updates, or both.";
 const NO_MATCH = "None of the projects that send releases match the topics you chose. Clear topics to get every project.";
 const form = document.querySelector("#newsletter-form");
 const status = document.querySelector("#newsletter-status");
@@ -17,6 +18,10 @@ if (form && status && NEWSLETTER_API) {
   const remove = form.querySelector("[data-newsletter-remove]");
   const scope = form.querySelector("[data-newsletter-scope]");
   const current = form.querySelector("[data-newsletter-current]");
+  const projectsBox = form.querySelector('input[name="kind-projects"]');
+  const experienceBox = form.querySelector('input[name="kind-experience"]');
+  const kindsBox = form.querySelector("[data-newsletter-kinds]");
+  const kinds = () => chosenKinds(projectsBox.checked, experienceBox.checked);
   const tiles = Array.from(document.querySelectorAll("[data-newsletter-project]"));
   const nameOf = (tile) => document.getElementById(tile.getAttribute("aria-labelledby") ?? "")?.textContent?.trim() || (tile.dataset.newsletterProject ?? "");
   const nameById = new Map(tiles.map((tile) => [tile.dataset.newsletterProject ?? "", nameOf(tile)]));
@@ -39,10 +44,12 @@ if (form && status && NEWSLETTER_API) {
   let sending = false;
   let removed = false;
   let address = "";
-  const showCurrent = (all, projects) => {
+  const showCurrent = (all, projects, experience) => {
     if (!current || !address) return;
     const names = (projects ?? []).map((id) => nameById.get(id) ?? id);
-    current.textContent = `Updates for ${address}: ${all ? "every project" : names.length ? joined(names) : "none"}.`;
+    const releases = all ? "releases from every project" : names.length ? `releases from ${joined(names)}` : "";
+    const parts = [releases, experience ? "experience updates" : ""].filter(Boolean);
+    current.textContent = `Updates for ${address}: ${parts.length ? parts.join(" and ") : "none"}.`;
     current.hidden = false;
   };
   const refresh = () => {
@@ -51,6 +58,10 @@ if (form && status && NEWSLETTER_API) {
   };
   const describe = () => {
     if (!scope) return;
+    if (!projectsBox.checked) {
+      scope.textContent = "Project releases are off, so the topics above do not matter.";
+      return;
+    }
     const projects = choice();
     const verb = manageToken ? "Saving gives you" : "You will get";
     scope.textContent = projects === void 0 ? `${verb} releases from every project. To get only some, choose topics in Filter by topic above.` : projects.length === 0 ? NO_MATCH : `${verb} releases from ${joined(projects.map((id) => nameById.get(id) ?? id))}, the projects that match the topics you chose above.`;
@@ -60,6 +71,14 @@ if (form && status && NEWSLETTER_API) {
     describe();
   });
   describe();
+  const kindChange = () => {
+    describe();
+    if (!kinds().length) return;
+    kindsBox.removeAttribute("aria-describedby");
+    if (status.textContent?.includes(NO_KIND)) notice("Ready to subscribe.");
+  };
+  projectsBox.addEventListener("change", kindChange);
+  experienceBox.addEventListener("change", kindChange);
   form.hidden = false;
   if (manageToken) {
     window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}#newsletter-form`);
@@ -82,8 +101,11 @@ if (form && status && NEWSLETTER_API) {
         return;
       }
       address = result.email ?? "";
-      showCurrent(result.all, result.projects);
-      notice("Choose topics above, or clear them for every project, then save.");
+      showCurrent(result.all, result.projects, result.experience);
+      projectsBox.checked = result.all === true || (result.projects?.length ?? 0) > 0;
+      experienceBox.checked = result.experience === true;
+      describe();
+      notice("Choose what to get, and topics above if you want only some projects, then save.");
       refresh();
     });
     remove?.addEventListener("click", async () => {
@@ -112,7 +134,14 @@ if (form && status && NEWSLETTER_API) {
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (sending || removed || !form.reportValidity()) return;
-    const projects = choice();
+    const chosen = kinds();
+    if (!chosen.length) {
+      kindsBox.setAttribute("aria-describedby", status.id);
+      notice(NO_KIND, "error");
+      projectsBox.focus();
+      return;
+    }
+    const projects = chosen.includes("projects") ? choice() : void 0;
     if (projects?.length === 0) {
       notice(NO_MATCH, "error");
       return;
@@ -122,9 +151,9 @@ if (form && status && NEWSLETTER_API) {
       refresh();
       notice("Saving your choice\u2026", "wait");
       try {
-        const result = await preferences(manageToken, "save", projects);
+        const result = await preferences(manageToken, "save", projects, chosen);
         notice(result.message, result.ok ? "ok" : "error");
-        if (result.ok) showCurrent(result.all, result.projects);
+        if (result.ok) showCurrent(result.all, result.projects, result.experience);
       } finally {
         sending = false;
         refresh();
@@ -138,9 +167,12 @@ if (form && status && NEWSLETTER_API) {
     notice("Signing you up\u2026", "wait");
     try {
       const token = await verification.take();
-      const result = token ? await subscribe(String(email ?? ""), token, projects) : { ok: false, message: "Verification expired. Please verify again in the contact form above." };
+      const result = token ? await subscribe(String(email ?? ""), token, projects, chosen) : { ok: false, message: "Verification expired. Please verify again in the contact form above." };
       notice(result.message, result.ok ? "ok" : "error");
-      if (result.ok) form.reset();
+      if (result.ok) {
+        form.reset();
+        describe();
+      }
     } finally {
       sending = false;
       refresh();
