@@ -854,6 +854,26 @@ email's link opens the same form in preferences mode (`#newsletter-manage=<token
 read and then removed from the address bar): the address fields hide, "Save my choice"
 saves the filter's selection, and a ghost button removes the address.
 
+## Experience updates addition (2026-12-07)
+The sign-up form (now titled "Email updates") offers two separate opt-ins in a native
+`<fieldset data-newsletter-kinds>` with the legend "Send me:" (R22, R25). "Project
+releases" is ticked by default, so an existing sign-up behaves as before; "Experience
+updates" is never pre-ticked (`autocomplete="off"`). Both are native checkboxes in the
+`.consent` label pattern: a 1.5 rem box beside its text, stacking at 320 px, with the
+shared focus ring. A small reset (`.contact-form fieldset.kinds`) removes the browser
+border and uses existing tokens only, so no new contrast case is needed.
+
+At least one box must be ticked. When neither is, submit is blocked, the form keeps its
+values, the error goes into the `role=status` line, the fieldset is linked to it with
+`aria-describedby`, and focus moves to the first box. The "no project matches" error
+applies only when project releases are ticked; with it off the topic line says the
+topics do not matter. The fieldset is not part of `data-newsletter-signup`, so it stays
+visible in preferences mode, where it is filled from the stored choice and "Save my
+choice" can switch between projects only, experience only, and both. The request sends
+`kinds` (`"projects"`, `"experience"`); a reply without `experience` means off, and a
+server message such as "not available yet" is shown as text. The contact form's "Also
+email me project updates" box stays projects-only.
+
 ## Related instruction files
 
 These files refer to each other. A change to one that affects another should update both.
