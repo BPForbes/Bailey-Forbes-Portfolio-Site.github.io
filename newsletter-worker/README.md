@@ -92,7 +92,7 @@ Worker has no database.
 
 ## Email templates
 
-`templates.mjs` holds every email once, as styled HTML plus plain text, with Resend's
+`templates.mjs` gathers every email, each written once in `email/` (one module per template), as styled HTML plus plain text, with Resend's
 variable syntax (`{{{NAME}}}`):
 
 | Name | Alias in Resend | Variables | Used for |

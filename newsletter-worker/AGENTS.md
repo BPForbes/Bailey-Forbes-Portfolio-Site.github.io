@@ -42,7 +42,9 @@ no route on the domain.
 - A broadcast is named `Project update` plus one short hash per event, and the send route
   reads existing broadcasts before creating one. Keep that check, or events are emailed
   twice.
-- Email copy lives in `templates.mjs` only. Keep each template's `{{{NAME}}}`
+- Email copy lives in `email/*.mjs` (one module per template, built from the shared
+  `email/parts.mjs` and `email/tokens.mjs`) and is gathered by `templates.mjs`, the one
+  public entry. Keep each template's `{{{NAME}}}`
   placeholders and its `variables` list in step (the tests check this).
 - `POST /api/newsletter/email` is bearer-only, like `/send`, so the Worker is never an
   open relay. Its template list (`DIRECT_TEMPLATES`) never includes `confirm`.
@@ -53,7 +55,7 @@ no route on the domain.
 - An event link must start with `https://github.com/BPForbes/` or
   `https://bailey-forbes.com/`. `scripts/lib/newsletter.mjs` enforces the same list.
 - `NEWSLETTER_FROM` must match the verified Resend domain.
-- `PROJECTS` in `templates.mjs` names each project in update emails (name, site page,
+- `PROJECTS` in `email/update.mjs` (re-exported by `templates.mjs`) names each project in update emails (name, site page,
   accent). Keep repositories out of it: `scripts/project-sources.mjs` is the one map from
   projects to repositories, and the sync sends the repository as each event's `source`.
   What changed also comes from the event. A new project without an entry still gets a
