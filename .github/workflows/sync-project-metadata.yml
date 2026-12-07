@@ -101,22 +101,31 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
             git --no-pager diff --stat -- data/project-metadata.json data/commit-bodies.json src/generated/projectMetadata.ts
           fi
+          # Newsletter events an earlier run planned but could not send. Their
+          # retry runs even when no repository fact moved.
+          if [ -f data/newsletter-pending.json ]; then
+            echo "pending=true" >> "$GITHUB_OUTPUT"
+            echo "Unsent newsletter events are waiting from an earlier run."
+          fi
 
       # Finds what this sync will email about, before anything is pushed, so the
       # release articles and their pictures go out in the same commit as the
-      # metadata. Sends nothing: the last step does, once the push is live.
+      # metadata. Sends nothing: the notify step does, once the push is live.
+      # Events an earlier run could not send (data/newsletter-pending.json) are
+      # planned again, and the file is rewritten to hold this plan, so it is
+      # committed with the metadata and kept until a send succeeds.
       - name: Plan the newsletter
         id: plan
-        if: steps.diff.outputs.changed == 'true'
+        if: steps.diff.outputs.changed == 'true' || steps.diff.outputs.pending == 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PORTFOLIO_GITHUB_TOKEN: ${{ secrets.PORTFOLIO_GITHUB_TOKEN }}
-        run: node scripts/newsletter-notify.mjs --previous "$RUNNER_TEMP/previous-project-metadata.json" --plan "$RUNNER_TEMP/newsletter-events.json"
+        run: node scripts/newsletter-notify.mjs --previous "$RUNNER_TEMP/previous-project-metadata.json" --plan "$RUNNER_TEMP/newsletter-events.json" --pending data/newsletter-pending.json
 
       # Chromium for the release pictures, at the version package-lock.json pins
       # for playwright. Only when there is a release to photograph.
       - name: Install the browser for release pictures
-        if: steps.diff.outputs.changed == 'true' && steps.plan.outputs.events != '0' && steps.plan.outputs.events != ''
+        if: steps.plan.outputs.events != '0' && steps.plan.outputs.events != ''
         run: npx playwright install --with-deps chromium-headless-shell
 
       # One article per project released (projects/<id>/releases/<version>/),
@@ -124,11 +133,11 @@ jobs:
       # the last release's picture as "before". A scene that fails leaves the
       # article without pictures; it never stops the sync.
       - name: Write release articles
-        if: steps.diff.outputs.changed == 'true' && steps.plan.outputs.events != '0' && steps.plan.outputs.events != ''
+        if: steps.plan.outputs.events != '0' && steps.plan.outputs.events != ''
         run: node scripts/release-pages.mjs --events "$RUNNER_TEMP/newsletter-events.json"
 
       - name: Commit refreshed metadata
-        if: steps.diff.outputs.changed == 'true'
+        if: steps.diff.outputs.changed == 'true' || steps.diff.outputs.pending == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -147,6 +156,15 @@ jobs:
           git add data/project-metadata.json data/commit-bodies.json src/generated/projectMetadata.ts
           # The release articles and pictures, when this sync found a release.
           if [ -f data/releases.json ]; then git add -- data/releases.json 'projects/*/releases'; fi
+          # The unsent newsletter events, or the file's removal when there are none.
+          if [ -f data/newsletter-pending.json ] || git ls-files --error-unmatch data/newsletter-pending.json >/dev/null 2>&1; then
+            git add -A -- data/newsletter-pending.json
+          fi
+          # A run that only retries unsent events may have nothing new to commit.
+          if git diff --cached --quiet; then
+            echo "Nothing new to commit."
+            exit 0
+          fi
           git commit -m "chore(portfolio): sync project metadata"
           # Someone may have pushed while this ran; rebase rather than fail.
           git pull --rebase origin "${GITHUB_REF_NAME}"
@@ -165,15 +183,28 @@ jobs:
       # missing then is linked without its picture. Until NEWSLETTER_SEND_URL
       # and NEWSLETTER_SEND_TOKEN are set it only lists what it found. A
       # failure here leaves the metadata commit in place and fails the run, so
-      # it shows in Actions; the events of that run are not retried by the next
-      # sync, whose window starts after it. The Worker names each Resend
-      # broadcast after the events it announces and checks those names first,
-      # so no event is emailed twice.
+      # it shows in Actions; its events stay in data/newsletter-pending.json and
+      # the next sync tries them again (for up to 30 days). The Worker takes 20
+      # events a request, so a larger plan goes in several. The Worker names each
+      # Resend broadcast after the events it announces and checks those names
+      # first, so no event is emailed twice, a retried one included.
       - name: Notify newsletter subscribers
-        if: steps.diff.outputs.changed == 'true'
+        id: notify
+        if: steps.diff.outputs.changed == 'true' || steps.diff.outputs.pending == 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PORTFOLIO_GITHUB_TOKEN: ${{ secrets.PORTFOLIO_GITHUB_TOKEN }}
           NEWSLETTER_SEND_URL: ${{ vars.NEWSLETTER_SEND_URL }}
           NEWSLETTER_SEND_TOKEN: ${{ secrets.NEWSLETTER_SEND_TOKEN }}
         run: node scripts/newsletter-notify.mjs --events "$RUNNER_TEMP/newsletter-events.json"
+
+      # Everything planned is sent (or was announced before), so nothing is left
+      # to try again. Runs only when the notify step says so; a newsletter that is
+      # not configured yet sends nothing and keeps the file.
+      - name: Clear sent newsletter events
+        if: steps.notify.outputs.sent == 'true' && hashFiles('data/newsletter-pending.json') != ''
+        run: |
+          git rm -q -- data/newsletter-pending.json
+          git commit -m "chore(newsletter): clear sent events"
+          git pull --rebase origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"

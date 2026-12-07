@@ -1,7 +1,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { acceptableEvents, majorVersionEvents, newsletterMark, promotionEvents, withVersions } from "../scripts/lib/newsletter.mjs";
+import {
+  WORKER_MAX_EVENTS,
+  acceptableEvents,
+  batches,
+  majorVersionEvents,
+  newsletterMark,
+  promotionEvents,
+  withPending,
+  withVersions,
+} from "../scripts/lib/newsletter.mjs";
 
 const repo = "BPForbes/Bailey-Forbes-Flinstone";
 const pull = (number, head, base, mergedAt, extra = {}) => ({
@@ -170,4 +179,55 @@ test("acceptableEvents drops a source link the Worker would refuse, not the even
   const out = acceptableEvents([{ ...base, source: "https://github.com/someone/else" }, { ...base, id: "b", source: "https://github.com/BPForbes/x" }]);
   assert.equal("source" in out[0], false);
   assert.equal(out[1].source, "https://github.com/BPForbes/x");
+});
+
+const pendingEvent = (id, date) => ({
+  id,
+  kind: "promotion",
+  project: "qpu",
+  title: `Release ${id}`,
+  href: "https://github.com/BPForbes/BPForbes.QPU.github.io/pull/1",
+  date,
+});
+
+test("withPending tries unsent events again and keeps this run's copy of a repeat", () => {
+  const planned = [{ ...pendingEvent("promotion:a#2", "2026-12-07"), title: "New title" }];
+  const pending = {
+    events: [
+      pendingEvent("promotion:a#1", "2026-12-01"),
+      pendingEvent("promotion:a#2", "2026-12-06"),
+    ],
+  };
+  const merged = withPending(planned, pending, "2026-12-07");
+  assert.deepEqual(merged.map((event) => event.id), ["promotion:a#1", "promotion:a#2"]);
+  assert.equal(merged[1].title, "New title");
+});
+
+test("withPending drops old, malformed and unacceptable pending events", () => {
+  const pending = {
+    events: [
+      pendingEvent("promotion:old#1", "2026-11-06"),
+      pendingEvent("promotion:edge#1", "2026-11-07"),
+      { ...pendingEvent("promotion:bad#1", "2026-12-01"), href: "https://example.com/" },
+      { id: "promotion:nodate#1", title: "x", href: "https://github.com/BPForbes/x" },
+      "not an event",
+      null,
+    ],
+  };
+  const merged = withPending([], pending, "2026-12-07");
+  assert.deepEqual(merged.map((event) => event.id), ["promotion:edge#1"]);
+  assert.deepEqual(withPending([], undefined, "2026-12-07"), []);
+  assert.deepEqual(withPending([], { events: "nope" }, "2026-12-07"), []);
+});
+
+test("batches keeps every request within the Worker's limit", async () => {
+  const { readFileSync } = await import("node:fs");
+  const worker = readFileSync(new URL("../newsletter-worker/index.mjs", import.meta.url), "utf8");
+  assert.match(worker, new RegExp(`const MAX_EVENTS = ${WORKER_MAX_EVENTS};`));
+  const events = Array.from({ length: 45 }, (_, index) => index);
+  const split = batches(events, WORKER_MAX_EVENTS);
+  assert.deepEqual(split.map((batch) => batch.length), [20, 20, 5]);
+  assert.deepEqual(split.flat(), events);
+  assert.deepEqual(batches([], 20), []);
+  assert.throws(() => batches(events, 0), /positive integer/);
 });

@@ -97,6 +97,12 @@ repository. Do not change `CNAME` on your own.
   committed with the metadata. The notify step (`--events`) then waits up to 15 minutes
   (`NEWSLETTER_LIVE_TIMEOUT_SECONDS`) for the articles to be live before it sends. The
   pictures are files in this repository, so there is no image storage to set up.
+- The plan is also kept in `data/newsletter-pending.json`, committed with the metadata.
+  When the send fails, the file stays and the next sync plans those events again (for up
+  to 30 days), even if no repository fact moved; once a send succeeds the job removes the
+  file in a second commit. The Worker takes 20 events a request, so the notify step sends
+  a larger plan in several requests. The Worker skips anything already announced, so a
+  retry never emails twice.
 - Secrets `TURNSTILE_SECRET`, `RESEND_API_KEY` (full access, because a sending-only key
   cannot manage contacts or broadcasts), `NEWSLETTER_CONFIRM_KEY`, `NEWSLETTER_SEND_TOKEN` and `RESEND_WEBHOOK_SECRET` (the Resend webhook's signing secret) are Worker secrets set with `wrangler secret put`. The send
   token is also a GitHub Actions secret; the URL is a repository variable.

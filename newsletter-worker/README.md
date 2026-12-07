@@ -68,7 +68,10 @@ Worker has no database.
    posts the events, each with its project's synced version, to `/api/newsletter/send`
    with a bearer token. In the workflow this happens in two steps: before the commit,
    `--plan` writes the events to a file and `scripts/release-pages.mjs` writes a release
-   article for each project in it (below); after the push, `--events` sends that file.
+   article for each project in it (below); after the push, `--events` sends that file,
+   at most 20 events a request (the Worker's limit). The plan is also committed as
+   `data/newsletter-pending.json`; if the send fails, the next sync plans those events
+   again (for up to 30 days), and the file is removed once a send succeeds.
 5. The Worker reads the account's broadcasts, skips any event an earlier broadcast
    already announced (each broadcast is named "Project update" plus a short hash per
    event), then creates one broadcast per project, scoped to that project's topic
