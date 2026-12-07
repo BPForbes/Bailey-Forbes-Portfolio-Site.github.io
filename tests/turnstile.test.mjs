@@ -82,3 +82,12 @@ test("a script that cannot load leaves the forms unavailable", async () => {
   assert.equal(verification.state, "unavailable");
   assert.equal(await verification.take(), undefined);
 });
+
+test("a widget that cannot render leaves the forms unavailable and answers waiting submissions", async () => {
+  const api = { render() { throw new Error("Invalid sitekey"); }, reset() {} };
+  const verification = createVerification(Promise.resolve(api), {});
+  const waiting = verification.take(60000);
+  await settle();
+  assert.equal(verification.state, "unavailable");
+  assert.equal(await waiting, undefined);
+});

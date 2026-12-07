@@ -21,10 +21,11 @@ async function preferences(token, action, projects) {
       body: JSON.stringify(projects ? { t: token, action, projects } : { t: token, action }),
       signal: AbortSignal.timeout(3e4)
     });
-    const result = await response.json();
-    return { ...result, ok: response.ok, message: result.message || "Could not reach the newsletter. Please try again later." };
+    const retry = !response.ok && (response.status === 429 || response.status >= 500);
+    const result = await response.json().catch(() => ({}));
+    return { ...result, ok: response.ok, retry, message: result.message || "Could not reach the newsletter. Please try again later." };
   } catch {
-    return { ok: false, message: "Could not reach the newsletter. Please try again later." };
+    return { ok: false, retry: true, message: "Could not reach the newsletter. Please try again later." };
   }
 }
 export {

@@ -45,6 +45,17 @@ test("promotion events are develop -> main merges after the last sync only", () 
   assert.equal(events[0].date, "2026-10-12");
 });
 
+test("a pull request whose head repository is gone (a deleted fork) is not announced", () => {
+  const pulls = [
+    pull(373, "develop", "main", "2026-10-12T10:00:00Z", { head: { ref: "develop", repo: null } }),
+    pull(374, "feature/z", "main", "2026-10-12T10:00:00Z", { head: { ref: "feature/z", repo: null }, body: "Newsletter: Something." }),
+  ];
+  assert.deepEqual(
+    promotionEvents({ projectId: "flinstone", repo, defaultBranch: "main", pulls, sinceIso: "2026-10-01T00:00:00Z" }),
+    [],
+  );
+});
+
 test("no window means nothing old is announced", () => {
   const pulls = [pull(371, "develop", "main", "2026-10-12T10:00:00Z")];
   assert.deepEqual(
@@ -120,6 +131,9 @@ test("newsletterMark reads the label and the Newsletter: line", () => {
   assert.deepEqual(newsletterMark({ labels: [{ name: "newsletter" }], body: "Newsletter: skip." }), { marked: false, optOut: true, summary: "" });
   assert.deepEqual(newsletterMark({ body: "Mentions the newsletter: in passing" }), { marked: false, optOut: false, summary: "" });
   assert.deepEqual(newsletterMark({}), { marked: false, optOut: false, summary: "" });
+  // An opt-out on any marker line wins, wherever it stands.
+  assert.deepEqual(newsletterMark({ body: "Newsletter: Faster boot.\nNewsletter: skip" }), { marked: false, optOut: true, summary: "" });
+  assert.deepEqual(newsletterMark({ body: "Newsletter: First.\n- newsletter: Second." }).summary, "First.");
 });
 
 test("a marked pull request into main is announced with its summary; an unmarked one is not", () => {

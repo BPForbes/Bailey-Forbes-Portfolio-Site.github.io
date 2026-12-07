@@ -155,7 +155,11 @@ jobs:
           # to touch, and js/ is gitignored and rebuilt at deploy time anyway.
           git add data/project-metadata.json data/commit-bodies.json src/generated/projectMetadata.ts
           # The release articles and pictures, when this sync found a release.
-          if [ -f data/releases.json ]; then git add -- data/releases.json 'projects/*/releases'; fi
+          # A quoted 'projects/*/releases' pathspec matches no file and stops the step.
+          if [ -f data/releases.json ]; then
+            git add -- data/releases.json
+            find projects -path '*/releases/*' -type f -exec git add -- {} +
+          fi
           # The unsent newsletter events, or the file's removal when there are none.
           if [ -f data/newsletter-pending.json ] || git ls-files --error-unmatch data/newsletter-pending.json >/dev/null 2>&1; then
             git add -A -- data/newsletter-pending.json

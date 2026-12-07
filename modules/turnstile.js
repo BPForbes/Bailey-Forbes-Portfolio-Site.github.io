@@ -59,7 +59,7 @@ function createVerification(start, element) {
         set("unavailable");
       }
     });
-  }, () => {
+  }).catch(() => {
     for (const waiter of waiters.splice(0)) waiter(void 0);
     set("unavailable");
   });

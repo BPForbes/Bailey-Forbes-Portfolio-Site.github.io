@@ -105,22 +105,32 @@ test('sign-up only emails a confirmation link and stores nothing at Resend', asy
 });
 
 test('repeat sign-ups in one window send an identical email under one key', async (t) => {
+  // The clock stands still inside one cooldown window, so both sign-ups share it.
+  t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 11, 7, 12, 1) });
   const calls = mockProviders(t);
   const env = environment();
   const first = await (await worker.fetch(subscribeRequest(), env)).json();
   const again = await worker.fetch(subscribeRequest(), env);
   assert.deepEqual(await again.json(), first, 'the same answer, whatever the address state');
   const [a, b] = resendCalls(calls);
-  // Two calls at a window edge may straddle it; then each is its own window.
-  if (a.options.headers['Idempotency-Key'] === b.options.headers['Idempotency-Key']) assert.deepEqual(a.body, b.body);
+  assert.equal(a.options.headers['Idempotency-Key'], b.options.headers['Idempotency-Key']);
+  assert.deepEqual(a.body, b.body);
 });
 
-test('a refused confirmation email is reported, a duplicate key is not', async (t) => {
+test('a refused confirmation email is reported; one still in flight asks the visitor to retry if it does not come', async (t) => {
   mockProviders(t, { resend: { 'POST /emails': 422 } });
   assert.equal((await worker.fetch(subscribeRequest(), environment())).status, 502);
   t.mock.restoreAll();
-  mockProviders(t, { resend: { 'POST /emails': 409 } });
-  assert.equal((await worker.fetch(subscribeRequest(), environment())).status, 200);
+  const refusal = (name) => (url) => (String(url).startsWith('https://api.resend.com')
+    ? Response.json({ statusCode: 409, name, message: 'mock' }, { status: 409 })
+    : Response.json({ success: true, hostname: 'bailey-forbes.com', action: 'contact' }));
+  t.mock.method(globalThis, 'fetch', async (url) => refusal('concurrent_idempotent_requests')(url));
+  const inFlight = await worker.fetch(subscribeRequest(), environment());
+  assert.equal(inFlight.status, 202);
+  assert.match((await inFlight.json()).message, /try again/);
+  t.mock.restoreAll();
+  t.mock.method(globalThis, 'fetch', async (url) => refusal('invalid_idempotent_request')(url));
+  assert.equal((await worker.fetch(subscribeRequest(), environment())).status, 502);
 });
 
 test('confirmed opt-in: the contact is created only when the button is pressed', async (t) => {
@@ -159,13 +169,34 @@ test('a failed welcome email does not undo the subscription', async (t) => {
 test('confirming an existing contact resubscribes it and adds it to the segment', async (t) => {
   const env = environment();
   const token = await signToken(env, { p: 'c', e: 'back@example.com', x: Math.floor(Date.now() / 1000) + 60 });
-  const calls = mockProviders(t, { resend: { 'GET /contacts/back%40example.com': { object: 'contact', unsubscribed: true }, 'POST /contacts/back%40example.com/segments/segment-1': 409 } });
+  const calls = mockProviders(t, { resend: { 'GET /contacts/back%40example.com': { object: 'contact', unsubscribed: true } } });
   const response = await worker.fetch(formPost(`${base}/newsletter/confirm`, token), env);
   assert.equal(response.status, 200);
   const routes = resendCalls(calls).map((call) => call.route);
   assert.deepEqual(routes, ['GET /contacts/back%40example.com', 'PATCH /contacts/back%40example.com/topics', 'PATCH /contacts/back%40example.com', 'POST /contacts/back%40example.com/segments/segment-1', 'POST /emails']);
   assert.deepEqual(resendCalls(calls)[2].body, { unsubscribed: false });
   assert.ok(resendCalls(calls)[1].body.every((topic) => topic.subscription === 'opt_in'), 'no choice means every project');
+});
+
+test('a 409 or 422 from the segment add counts only when the contact is in the segment', async (t) => {
+  const env = environment();
+  const token = await signToken(env, { p: 'c', e: 'back@example.com', x: Math.floor(Date.now() / 1000) + 60 });
+  const contact = { 'GET /contacts/back%40example.com': { object: 'contact', unsubscribed: true } };
+  const segments = 'GET /contacts/back%40example.com/segments';
+  for (const status of [409, 422]) {
+    const add = { 'POST /contacts/back%40example.com/segments/segment-1': status };
+    let calls = mockProviders(t, { resend: { ...contact, ...add, [segments]: { object: 'list', data: [{ id: 'segment-1' }] } } });
+    assert.equal((await worker.fetch(formPost(`${base}/newsletter/confirm`, token), env)).status, 200);
+    assert.ok(resendCalls(calls).some((call) => call.route === segments));
+    t.mock.restoreAll();
+    calls = mockProviders(t, { resend: { ...contact, ...add, [segments]: { object: 'list', data: [{ id: 'another' }] } } });
+    assert.equal((await worker.fetch(formPost(`${base}/newsletter/confirm`, token), env)).status, 502);
+    assert.ok(!resendCalls(calls).some((call) => call.route === 'POST /emails'), 'no welcome without the segment');
+    t.mock.restoreAll();
+    mockProviders(t, { resend: { ...contact, ...add, [segments]: 500 } });
+    assert.equal((await worker.fetch(formPost(`${base}/newsletter/confirm`, token), env)).status, 502);
+    t.mock.restoreAll();
+  }
 });
 
 test('an existing contact whose choice cannot be saved is not made active', async (t) => {
@@ -244,10 +275,28 @@ test('an event already in a sent broadcast is not announced again', async (t) =>
 
 test('a draft left by a stopped run is sent instead of a second copy', async (t) => {
   const name = await broadcastName([event]);
-  const calls = mockProviders(t, { broadcasts: [{ id: 'draft-1', name, status: 'draft' }] });
+  const detail = { object: 'broadcast', id: 'draft-1', segment_id: 'segment-1', topic_id: 'topic-flinstone', status: 'draft' };
+  const calls = mockProviders(t, { broadcasts: [{ id: 'draft-1', name, status: 'draft' }], resend: { 'GET /broadcasts/draft-1': detail } });
   const response = await (await worker.fetch(sendRequest([event]), environment())).json();
   assert.deepEqual(response.broadcasts, ['draft-1']);
-  assert.deepEqual(resendCalls(calls).map((call) => call.route), ['GET /broadcasts', 'POST /broadcasts/draft-1/send']);
+  assert.deepEqual(resendCalls(calls).map((call) => call.route), ['GET /broadcasts', 'GET /broadcasts/draft-1', 'POST /broadcasts/draft-1/send']);
+});
+
+test('a draft made for another segment or topic is deleted and a new broadcast goes to the configured one', async (t) => {
+  const name = await broadcastName([event]);
+  for (const stale of [{ segment_id: 'segment-1', topic_id: 'topic-old' }, { segment_id: 'segment-old', topic_id: 'topic-flinstone' }]) {
+    const calls = mockProviders(t, { broadcasts: [{ id: 'draft-1', name, status: 'draft' }], resend: { 'GET /broadcasts/draft-1': { object: 'broadcast', id: 'draft-1', status: 'draft', ...stale } } });
+    const response = await (await worker.fetch(sendRequest([event]), environment())).json();
+    assert.deepEqual(response.broadcasts, ['broadcast-new']);
+    assert.deepEqual(resendCalls(calls).map((call) => call.route), ['GET /broadcasts', 'GET /broadcasts/draft-1', 'DELETE /broadcasts/draft-1', 'POST /broadcasts', 'POST /broadcasts/broadcast-new/send']);
+    const created = resendCalls(calls).find((call) => call.route === 'POST /broadcasts').body;
+    assert.equal(created.segment_id, 'segment-1');
+    assert.equal(created.topic_id, 'topic-flinstone');
+    t.mock.restoreAll();
+  }
+  const calls = mockProviders(t, { broadcasts: [{ id: 'draft-1', name, status: 'draft' }], resend: { 'GET /broadcasts/draft-1': 500 } });
+  assert.equal((await worker.fetch(sendRequest([event]), environment())).status, 502);
+  assert.ok(!resendCalls(calls).some((call) => call.route.endsWith('/send')), 'nothing sent when the draft cannot be read');
 });
 
 test('nothing is sent when existing broadcasts cannot be read or the create fails', async (t) => {
@@ -314,14 +363,27 @@ test('with Resend templates on, emails use the published template and fall back 
   assert.equal(sent[0].body.html, undefined);
   t.mock.restoreAll();
 
-  calls = mockProviders(t, { resend: { 'POST /emails': 422 } });
-  await worker.fetch(subscribeRequest(), env);
+  // The published template is refused and the local copy is accepted: the sign-up succeeds.
+  calls = [];
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    const body = options?.body ? JSON.parse(options.body) : undefined;
+    calls.push({ url: String(url), route: `${options?.method ?? 'GET'} ${new URL(String(url)).pathname}`, options, body });
+    if (String(url).includes('cloudflare')) return Response.json({ success: true, hostname: 'bailey-forbes.com', action: 'contact' });
+    return body?.template ? Response.json({ message: 'mock' }, { status: 422 }) : Response.json({ id: 'ok' });
+  });
+  assert.equal((await worker.fetch(subscribeRequest(), env)).status, 200);
   sent = resendCalls(calls);
   assert.equal(sent.length, 2);
   assert.equal(sent[0].body.template.id, 'newsletter-confirm');
   assert.match(sent[0].body.template.variables.CONFIRM_URL, /\/newsletter\/confirm\?t=/);
   assert.match(sent[1].options.headers['Idempotency-Key'], /^newsletter-confirm\/[0-9a-f]{32}\/[0-9a-f]{8}\/\d+\/local$/);
   assert.match(sent[1].body.text, /\/newsletter\/confirm\?t=/);
+  t.mock.restoreAll();
+
+  // Both refused: the visitor is told the email could not be sent.
+  calls = mockProviders(t, { resend: { 'POST /emails': 422 } });
+  assert.equal((await worker.fetch(subscribeRequest(), env)).status, 502);
+  assert.equal(resendCalls(calls).length, 2);
 });
 
 /** Keys kept declared for callers and already-published templates although the wording no longer uses them. */
@@ -435,11 +497,43 @@ test('webhook signatures follow Svix, including its published test vector', asyn
   assert.equal(await verifyWebhook('not-a-secret', svixHeaders(id, timestamp, signature), body, at), false);
 });
 
+const contactId = 'e169aa45-1ecf-4183-9955-b1499d5701d3';
+/** The contact and its segments as Resend answers now. */
+const contactNow = ({ unsubscribed: now = true, segments = ['segment-1'] } = {}) => ({
+  [`GET /contacts/${contactId}`]: { object: 'contact', id: contactId, email: 'reader@example.com', unsubscribed: now },
+  [`GET /contacts/${contactId}/segments`]: { object: 'list', data: segments.map((id) => ({ id })) },
+});
+
 test('an unsubscribed newsletter contact is deleted from Resend', async (t) => {
-  const calls = mockProviders(t);
+  const calls = mockProviders(t, { resend: contactNow() });
   const response = await worker.fetch(await signedWebhook(unsubscribed()), environment({ RESEND_WEBHOOK_SECRET: webhookSecret }));
   assert.equal(response.status, 200);
-  assert.deepEqual(resendCalls(calls).map((call) => call.route), ['DELETE /contacts/e169aa45-1ecf-4183-9955-b1499d5701d3']);
+  assert.deepEqual(resendCalls(calls).map((call) => call.route), [`GET /contacts/${contactId}`, `GET /contacts/${contactId}/segments`, `DELETE /contacts/${contactId}`]);
+});
+
+test('a contact that confirmed again after unsubscribing is kept, whatever the delivery says', async (t) => {
+  const calls = mockProviders(t, { resend: contactNow({ unsubscribed: false }) });
+  const response = await worker.fetch(await signedWebhook(unsubscribed()), environment({ RESEND_WEBHOOK_SECRET: webhookSecret }));
+  assert.equal(response.status, 200);
+  assert.deepEqual(resendCalls(calls).map((call) => call.route), [`GET /contacts/${contactId}`]);
+});
+
+test('the segments are read now, not taken from the delivery', async (t) => {
+  const calls = mockProviders(t, { resend: contactNow({ segments: ['another'] }) });
+  const response = await worker.fetch(await signedWebhook(unsubscribed()), environment({ RESEND_WEBHOOK_SECRET: webhookSecret }));
+  assert.equal(response.status, 200);
+  assert.ok(!resendCalls(calls).some((call) => call.route.startsWith('DELETE')));
+});
+
+test('a contact that cannot be read is not deleted, and one already gone counts as deleted', async (t) => {
+  const env = environment({ RESEND_WEBHOOK_SECRET: webhookSecret });
+  let calls = mockProviders(t, { resend: { [`GET /contacts/${contactId}`]: 500 } });
+  assert.equal((await worker.fetch(await signedWebhook(unsubscribed()), env)).status, 502);
+  assert.ok(!resendCalls(calls).some((call) => call.route.startsWith('DELETE')));
+  t.mock.restoreAll();
+  calls = mockProviders(t, { resend: { [`GET /contacts/${contactId}`]: 404 } });
+  assert.equal((await worker.fetch(await signedWebhook(unsubscribed()), env)).status, 200);
+  assert.deepEqual(resendCalls(calls).map((call) => call.route), [`GET /contacts/${contactId}`]);
 });
 
 test('the webhook deletes nothing unless signed, configured and about an unsubscribed newsletter contact', async (t) => {
@@ -462,11 +556,11 @@ test('the webhook deletes nothing unless signed, configured and about an unsubsc
 
 test('a failed delete asks Resend to retry; a contact already gone counts as deleted', async (t) => {
   const env = environment({ RESEND_WEBHOOK_SECRET: webhookSecret });
-  const route = 'DELETE /contacts/e169aa45-1ecf-4183-9955-b1499d5701d3';
-  mockProviders(t, { resend: { [route]: 500 } });
+  const route = `DELETE /contacts/${contactId}`;
+  mockProviders(t, { resend: { ...contactNow(), [route]: 500 } });
   assert.equal((await worker.fetch(await signedWebhook(unsubscribed()), env)).status, 502);
   t.mock.restoreAll();
-  mockProviders(t, { resend: { [route]: 404 } });
+  mockProviders(t, { resend: { ...contactNow(), [route]: 404 } });
   assert.equal((await worker.fetch(await signedWebhook(unsubscribed()), env)).status, 200);
 });
 
@@ -474,15 +568,15 @@ test('without segment_ids in the delivery, the contact\'s segments are read befo
   const env = environment({ RESEND_WEBHOOK_SECRET: webhookSecret });
   const id = 'e169aa45-1ecf-4183-9955-b1499d5701d3';
   const event = unsubscribed({ segment_ids: undefined });
-  let calls = mockProviders(t, { resend: { [`GET /contacts/${id}/segments`]: { object: 'list', data: [{ id: 'segment-1', name: 'General' }] } } });
+  let calls = mockProviders(t, { resend: { ...contactNow(), [`GET /contacts/${id}/segments`]: { object: 'list', data: [{ id: 'segment-1', name: 'General' }] } } });
   assert.equal((await worker.fetch(await signedWebhook(event), env)).status, 200);
-  assert.deepEqual(resendCalls(calls).map((call) => call.route), [`GET /contacts/${id}/segments`, `DELETE /contacts/${id}`]);
+  assert.deepEqual(resendCalls(calls).map((call) => call.route), [`GET /contacts/${id}`, `GET /contacts/${id}/segments`, `DELETE /contacts/${id}`]);
   t.mock.restoreAll();
-  calls = mockProviders(t, { resend: { [`GET /contacts/${id}/segments`]: { object: 'list', data: [{ id: 'another' }] } } });
+  calls = mockProviders(t, { resend: { ...contactNow(), [`GET /contacts/${id}/segments`]: { object: 'list', data: [{ id: 'another' }] } } });
   assert.equal((await worker.fetch(await signedWebhook(event), env)).status, 200);
-  assert.deepEqual(resendCalls(calls).map((call) => call.route), [`GET /contacts/${id}/segments`]);
+  assert.deepEqual(resendCalls(calls).map((call) => call.route), [`GET /contacts/${id}`, `GET /contacts/${id}/segments`]);
   t.mock.restoreAll();
-  mockProviders(t, { resend: { [`GET /contacts/${id}/segments`]: 500 } });
+  mockProviders(t, { resend: { ...contactNow(), [`GET /contacts/${id}/segments`]: 500 } });
   assert.equal((await worker.fetch(await signedWebhook(event), env)).status, 502);
 });
 

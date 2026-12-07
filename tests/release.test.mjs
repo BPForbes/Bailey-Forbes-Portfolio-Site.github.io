@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 
 import { waitForArticles } from "../scripts/lib/newsletter.mjs";
-import { articleHtml, displayDate, planReleases, previousPictured, releaseTitle, slugFor, withArticles } from "../scripts/lib/release-articles.mjs";
+import { articleHtml, displayDate, newestVersion, planReleases, previousPictured, releaseTitle, slugFor, withArticles } from "../scripts/lib/release-articles.mjs";
 import { MAX_GIF_BYTES, captureScene, framesToGif, gifSize, pngSize, validScene } from "../scripts/lib/release-capture.mjs";
 import { RELEASE_SCENES } from "../scripts/release-scenes.mjs";
 
@@ -75,6 +75,18 @@ test("one release per project, and a rerun gets the same release back", () => {
   assert.equal(again[0].release, planned[0].release);
 });
 
+test("an article that combines a retried event with a newer one is titled with the newer version", () => {
+  // withPending puts the retried 5.3.0 event first.
+  const events = [flinstone(450, { version: "5.3.0" }), flinstone(470, { version: "6.0.0" })];
+  const [planned] = planReleases(events, { releases: [] }, "2026-12-07");
+  assert.equal(planned.release.version, "6.0.0");
+  assert.equal(planned.release.slug, "6.0.0");
+  assert.deepEqual(planned.release.events.map((event) => event.id), events.map((event) => event.id));
+  assert.equal(newestVersion([flinstone(1, { version: "5.0.0-rc.1" }), flinstone(2, { version: "5.0.0" })]), "5.0.0");
+  assert.equal(newestVersion([flinstone(1, { version: "build 13" })]), "build 13");
+  assert.equal(newestVersion([flinstone(1)]), undefined);
+});
+
 test("the before picture is the project's last pictured release", () => {
   const first = { project: "qpu", slug: "2.0.0", date: "2026-12-01", path: "/projects/qpu/releases/2.0.0/", events: [], pictures: { alt: "a", source: "s", still: picture("after.png") } };
   const unpictured = { project: "qpu", slug: "2.0.1", date: "2026-12-02", path: "/projects/qpu/releases/2.0.1/", events: [] };
@@ -100,6 +112,9 @@ test("the article escapes what it quotes, says where pictures came from, and emb
   assert.ok(!html.includes("<b>version</b>"));
   assert.match(html, /<h2 id="release-pictures-title">Before and after<\/h2>/);
   assert.match(html, /src="\/projects\/flinstone\/releases\/5\.3\.0\/after\.gif" alt="New terminal\." width="600" height="400"/);
+  // Only the GIF is hidden under reduced motion; the still after it stays.
+  assert.match(html, /<figure class="shot shot-motion">\s*<img src="\/projects\/flinstone\/releases\/5\.3\.0\/after\.gif"/);
+  assert.match(html, /<figure class="shot">\s*<img src="\/projects\/flinstone\/releases\/5\.3\.0\/after\.png"/);
   assert.match(html, /src="\/projects\/flinstone\/releases\/5\.2\.2\/after\.png" alt="Old terminal\."/);
   assert.match(html, /captured 4 Dec 2026 from <a href="https:\/\/bpforbes\.github\.io\/Bailey-Forbes-Flinstone\/">/);
   assert.match(html, /Before: captured 20 Nov 2026 .* for <a href="\/projects\/flinstone\/releases\/5\.2\.2\/">Flinstone Kernel 5\.2\.2<\/a>/);
@@ -169,7 +184,7 @@ test("a scene's steps run in order and leave a PNG and a GIF, with no frames beh
     ["wait", "#screen"],
   ]);
   assert.equal(ffmpeg[0], "ffmpeg");
-  assert.equal(ffmpeg[1][ffmpeg[1].indexOf("-framerate") + 1], "4");
+  assert.equal(ffmpeg[1][ffmpeg[1].indexOf("-framerate") + 1], "1000/250");
   assert.deepEqual(readdirSync(dir).sort(), ["after.gif", "after.png"]);
   assert.ok(browser.closed());
 });
@@ -206,11 +221,29 @@ test("a scene that hangs is stopped at its time limit", async (t) => {
   assert.deepEqual(result, { ok: false, reason: "timed out" });
 });
 
+test("a browser context that opens after the time limit is closed and shoots nothing", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "release-test-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const browser = fakeBrowser();
+  let release;
+  const late = { newContext: (options) => new Promise((resolve) => { release = () => resolve(browser.newContext(options)); }) };
+  const result = await captureScene({ browser: late, scene: { ...RELEASE_SCENES.flinstone, timeoutMs: 20 }, dir });
+  assert.deepEqual(result, { ok: false, reason: "timed out" });
+  release();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.ok(browser.closed(), "the late context is closed");
+  assert.ok(!browser.calls.some(([step]) => step === "goto"), "no page is opened in it");
+  assert.deepEqual(readdirSync(dir), []);
+});
+
 test("framesToGif asks ffmpeg for a looping, email-width GIF", async () => {
   let seen;
   await framesToGif("/x/frame-%02d.png", 500, "/x/after.gif", async (file, args) => { seen = [file, args]; return true; });
   assert.equal(seen[0], "ffmpeg");
-  assert.deepEqual(seen[1].slice(seen[1].indexOf("-framerate"), seen[1].indexOf("-framerate") + 4), ["-framerate", "2", "-i", "/x/frame-%02d.png"]);
+  assert.deepEqual(seen[1].slice(seen[1].indexOf("-framerate"), seen[1].indexOf("-framerate") + 4), ["-framerate", "1000/500", "-i", "/x/frame-%02d.png"]);
+  // Slower than one frame a second keeps its own interval rather than rounding to 1 fps.
+  await framesToGif("/x/frame-%02d.png", 2000, "/x/after.gif", async (file, args) => { seen = [file, args]; return true; });
+  assert.equal(seen[1][seen[1].indexOf("-framerate") + 1], "1000/2000");
   assert.match(seen[1][seen[1].indexOf("-vf") + 1], /^scale=600:-1/);
   assert.deepEqual(seen[1].slice(-3), ["-loop", "0", "/x/after.gif"]);
 });
