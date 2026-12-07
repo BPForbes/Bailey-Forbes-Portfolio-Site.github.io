@@ -154,6 +154,8 @@ The skill set is installed into `.claude/skills/` and is gitignored. Never commi
 
 - Pages publishes the entire repository root, so this file, `docs/`, and `CLAUDE.md` are
   public URLs. Keep them free of anything you would not publish.
+- `timeline.html` at the root and `timeline/index.html` are both redirects to `/projects/`.
+  Keep both: the root file serves old `/timeline.html` links. Keep the two byte-identical.
 - `.assetsignore` only affects the Cloudflare Worker, not GitHub Pages.
 - `CNAME` is the custom domain for GitHub Pages. Do not change it.
 - The lab iframes need cross-origin isolation headers set in the Cloudflare dashboard,
