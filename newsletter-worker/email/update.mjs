@@ -47,10 +47,7 @@ const REASON = 'You get this because you confirmed a subscription at bailey-forb
 const PICTURE_WIDTH = 528;
 const NOTE_MAX = 600;
 const ADDRESS_MAX = 300;
-/** Reading speed in words per minute: WPM = (words / seconds) * 60, so seconds = (words / WPM) * 60. */
-const WORDS_PER_MINUTE = 200;
-const SECONDS_PER_MINUTE = 60;
-const MIN_READ_MINUTES = 2;
+const WORD_COUNT_STEP = 10;
 const PREHEADER_MAX = 110;
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
@@ -183,7 +180,7 @@ const signOff = () => `<table ${TABLE} width="100%"><tr><td style="padding:4px 0
   + `<p class="tx" style="margin:0;font-family:${FONTS.display};font-size:17px;line-height:1.4;font-weight:600;color:${LIGHT.text}">Bailey</p></td></tr></table>`;
 
 const OPTIONAL = [
-  'PREHEADER', 'ISSUE_DATE', 'READ_TIME', 'NOTE_HTML', 'INDEX_HTML', 'ADDRESS_HTML', 'ADDRESS_TEXT',
+  'PREHEADER', 'ISSUE_DATE', 'WORD_COUNT', 'NOTE_HTML', 'INDEX_HTML', 'ADDRESS_HTML', 'ADDRESS_TEXT',
 ].map((key) => ({ key, type: 'string', fallback_value: '' }));
 
 export const updateTemplate = {
@@ -203,7 +200,7 @@ export const updateTemplate = {
   html: page({
     title: '{{{SUBJECT}}}',
     preheaderText: '{{{PREHEADER}}}',
-    body: masthead({ date: '{{{ISSUE_DATE}}}', dateNote: '{{{READ_TIME}}}' })
+    body: masthead({ date: '{{{ISSUE_DATE}}}', dateNote: '{{{WORD_COUNT}}}' })
       + '{{{NOTE_HTML}}}{{{INDEX_HTML}}}{{{ITEMS_HTML}}}'
       + signOff()
       + footer('broadcast', { reason: REASON, address: '{{{ADDRESS_HTML}}}' }),
@@ -235,12 +232,11 @@ const clean = (value, max) => String(value ?? '').replace(/[\u0000-\u0009\u000b-
 /** The postal address as lines of plain text, at most `ADDRESS_MAX` characters; none when it is unset. */
 const addressLines = (address) => clean(String(address ?? '').replace(/\r\n?/g, '\n'), ADDRESS_MAX).split('\n').map((line) => line.trim()).filter(Boolean);
 
-/** Whole minutes to read `text`, or '' when it takes under two: "1 MIN READ" is never shown. */
-function readTime(text) {
+/** The size of `text` as "~340 WORDS", rounded to the nearest 10; '' when that rounds to nothing. */
+function wordCount(text) {
   const words = text.replace(/https?:\/\/\S+/g, ' ').split(/\s+/).filter(Boolean).length;
-  const seconds = (words / WORDS_PER_MINUTE) * SECONDS_PER_MINUTE;
-  const minutes = Math.floor(seconds / SECONDS_PER_MINUTE);
-  return minutes >= MIN_READ_MINUTES ? `${minutes} MIN READ` : '';
+  const rounded = Math.round(words / WORD_COUNT_STEP) * WORD_COUNT_STEP;
+  return rounded > 0 ? `~${rounded} WORDS` : '';
 }
 
 function preheaderOf(groups) {
@@ -272,7 +268,7 @@ export function updateVariables(groups, { subject, note, address, date = new Dat
     SUBJECT: subject,
     PREHEADER: preheaderOf(groups),
     ISSUE_DATE: issueDate(date),
-    READ_TIME: readTime(itemsText),
+    WORD_COUNT: wordCount(itemsText),
     NOTE_HTML: noteText ? noteHtml(noteText) : '',
     INDEX_HTML: groups.length > 1 ? indexHtml(groups) : '',
     ITEMS_HTML: sections.map((section, i) => (i === 0 ? '' : hairline()) + section.html).join(''),

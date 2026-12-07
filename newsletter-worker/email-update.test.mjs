@@ -81,14 +81,15 @@ test('event title and summary are escaped in the lead and in a compact story', (
   }
 });
 
-test('"MIN READ" shows only from two minutes, never as 1', () => {
-  assert.ok(!updateBody([one, other], { date }).html.includes('MIN READ'));
+test('the word count is approximate, rounded to the nearest 10', () => {
   const long = { ...one, summary: 'word '.repeat(450).trim() };
-  assert.match(updateBody([long], { date }).html, />2 MIN READ</);
+  const [, count] = updateBody([long], { date }).html.match(/>~(\d+) WORDS</);
+  assert.equal(Number(count) % 10, 0);
+  assert.ok(Number(count) >= 450 && Number(count) < 600);
 });
 
 test('the update template declares its optional variables with empty fallbacks and renders without them', () => {
-  const optional = ['PREHEADER', 'ISSUE_DATE', 'READ_TIME', 'NOTE_HTML', 'INDEX_HTML', 'ADDRESS_HTML', 'ADDRESS_TEXT'];
+  const optional = ['PREHEADER', 'ISSUE_DATE', 'WORD_COUNT', 'NOTE_HTML', 'INDEX_HTML', 'ADDRESS_HTML', 'ADDRESS_TEXT'];
   assert.deepEqual(requiredKeys(TEMPLATES.update), ['SUBJECT', 'ITEMS_HTML', 'ITEMS_TEXT']);
   for (const key of optional) assert.equal(TEMPLATES.update.variables.find((item) => item.key === key)?.fallback_value, '', key);
   const bare = render(TEMPLATES.update, { SUBJECT: 'S', ITEMS_HTML: '<p>x</p>', ITEMS_TEXT: 'x' }, { rawHtml: ['ITEMS_HTML'] });

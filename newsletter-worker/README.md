@@ -100,7 +100,7 @@ variable syntax (`{{{NAME}}}`):
 | `confirm` | `newsletter-confirm` | `CONFIRM_URL`; optional `PROJECTS`, `UPDATES` | the confirmation link |
 | `welcome` | `newsletter-welcome` | `PREFERENCES_URL`; optional `PROJECTS`, `UPDATES` | after a confirmation |
 | `message` | `newsletter-message` | `MESSAGE`, `HEADING` (optional) | a plain message to one address |
-| `update` | not published | `SUBJECT`, `ITEMS_HTML`, `ITEMS_TEXT`; optional `PREHEADER`, `ISSUE_DATE`, `READ_TIME`, `NOTE_HTML`, `INDEX_HTML`, `ADDRESS_HTML`, `ADDRESS_TEXT` | project-update broadcasts |
+| `update` | not published | `SUBJECT`, `ITEMS_HTML`, `ITEMS_TEXT`; optional `PREHEADER`, `ISSUE_DATE`, `WORD_COUNT`, `NOTE_HTML`, `INDEX_HTML`, `ADDRESS_HTML`, `ADDRESS_TEXT` | project-update broadcasts |
 
 An update has one story per project, built by `updateVariables` in `email/update.mjs`
 (`projectSection` and `PROJECTS` are in the same file). The first project is the lead
@@ -118,8 +118,7 @@ home page as its link; add a name and page to `PROJECTS` when you add a project.
 
 The optional variables are built in JavaScript and left out when empty:
 `PREHEADER` (the hidden line some inboxes show beside the subject), `ISSUE_DATE` (such as
-`7 DEC 2026`), `READ_TIME` (`N MIN READ`, only when the email takes two minutes or more at
-200 words per minute), `NOTE_HTML` (a short "From Bailey" note), `INDEX_HTML` and
+`7 DEC 2026`), `WORD_COUNT` (`~N WORDS`, the email's approximate length rounded to the nearest 10), `NOTE_HTML` (a short "From Bailey" note), `INDEX_HTML` and
 `ADDRESS_HTML`/`ADDRESS_TEXT`. `updateBody(events, { note, address })` takes the note and
 the address as plain text and escapes them; nothing calls it with a note yet.
 
