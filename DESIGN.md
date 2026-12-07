@@ -876,6 +876,13 @@ from `favicon.svg`; the alt text uses the action colour so it stays legible with
 blocked. Both PNGs load from `bailey-forbes.com/images/email/`, so they resolve only after
 the Pages deploy.
 
+The experience-update broadcast (`email/experience.mjs`) is the same newsletter with the
+eyebrow "Experience updates": a tag per change (New role, Updated, Figures), the first
+story in the lead size and the next five compact, and one line each for any more. Copy is
+third person and restates only what the page says (title, organization, dates, bullets,
+figure values); a note from Bailey, when there is one, sits above the stories. It adds no
+colours or fonts to `email/tokens.mjs`.
+
 ## Related instruction files
 
 These files refer to each other. A change to one that affects another should update both.

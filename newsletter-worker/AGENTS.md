@@ -48,6 +48,14 @@ no route on the domain.
   placeholders and its `variables` list in step (the tests check this).
 - `POST /api/newsletter/email` is bearer-only, like `/send`, so the Worker is never an
   open relay. Its template list (`DIRECT_TEMPLATES`) never includes `confirm`.
+- `POST /api/newsletter/experience` is bearer-only, like `/send`, and sends ONE broadcast
+  named `Experience update` plus a short hash per event, only to the `experience` topic in
+  `NEWSLETTER_TOPICS`. With no such topic it answers 503 and sends nothing; never send a
+  broadcast without `topic_id`. That topic must be created Opt-out in Resend (the setting
+  cannot be changed later). Every event link must start with
+  `https://bailey-forbes.com/home/`, and more than 50 events is refused, not trimmed. Its
+  email is `email/experience.mjs`, built from the shared parts; it keeps the unsubscribe
+  placeholder in HTML and text.
 - The sign-up answer is the same whether or not the address is already subscribed.
 - The API enforces exact hostnames and the action `contact` itself: the page renders one
   Turnstile widget for both email forms (`src/turnstile.ts`), and each sign-up spends its
