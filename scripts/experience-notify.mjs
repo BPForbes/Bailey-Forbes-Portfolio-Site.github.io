@@ -214,20 +214,27 @@ export async function run(deps) {
 
   const { parseExperience, diffExperience } = deps.experience;
   const diff = diffExperience(parseExperience(beforeHtml), parseExperience(afterHtml));
-  for (const roleId of diff.removed ?? []) log(`Removed role ${roleId}: logged, never emailed.`);
+  for (const role of diff.removed ?? []) log(`Removed role ${role.id ?? role}: logged, never emailed.`);
   if (diff.events.length === 0) {
     log("No experience events in this push; nothing sent.");
     return none;
   }
 
   const markers = readCommitMarkers(deps.git.messages(args.before, args.after));
+  const url = env.NEWSLETTER_SEND_URL ?? "";
+  const token = env.NEWSLETTER_SEND_TOKEN ?? "";
+  const dry = args.dryRun || env.DRY_RUN === "true";
+  const enabled = env.EXPERIENCE_SWITCH === SWITCH_ON;
+  const live = !dry && enabled && Boolean(url) && Boolean(token);
   let skip = markers.skip;
-  if (!skip) {
+  // The label lookup matters only for a real send, and a real send needs it: an email cannot be
+  // taken back, so when the opt-out cannot be checked the run stops instead of sending.
+  if (!skip && live) {
     try {
       const labels = await deps.labels({ repository: env.REPOSITORY, sha: args.after, token: env.GITHUB_TOKEN });
       skip = labels.includes(NO_NEWSLETTER_LABEL);
     } catch (error) {
-      log(`Pull request labels unavailable (${error instanceof Error ? error.message : error}); using commit messages only.`);
+      throw new Error(`Cannot confirm the no-newsletter label (${error instanceof Error ? error.message : error}); nothing sent.`);
     }
   }
   if (skip) {
@@ -239,14 +246,11 @@ export async function run(deps) {
   if (markers.note) request.note = markers.note;
   if (deps.git.resumeChanged(args.before, args.after)) request.resume = true;
 
-  const url = env.NEWSLETTER_SEND_URL ?? "";
-  const token = env.NEWSLETTER_SEND_TOKEN ?? "";
-  const enabled = env.EXPERIENCE_SWITCH === SWITCH_ON;
-  if (args.dryRun || env.DRY_RUN === "true" || !enabled || !url || !token) {
+  if (!live) {
     log(`Experience update: ${diff.events.length} event(s).`);
     log(JSON.stringify(request, null, 2));
     log(
-      args.dryRun || env.DRY_RUN === "true"
+      dry
         ? "Dry run; nothing sent."
         : enabled
           ? "Newsletter is not configured; nothing sent."

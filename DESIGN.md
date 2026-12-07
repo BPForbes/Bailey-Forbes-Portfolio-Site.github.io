@@ -828,7 +828,7 @@ pass; production email delivery and interactive browser verification remain
 pending those prerequisites.
 
 ## Newsletter sign-up addition (2026-12-02)
-A "Project updates" form joins the contact section, below the contact pair. It reuses
+An "Email updates" form (first titled "Project updates") joins the contact section, below the contact pair. It reuses
 the contact form's classes, tokens and status tones, so no new token or contrast case is
 needed. The whole section has one Turnstile widget, in the contact form (action
 `contact`, from `src/turnstile.ts`), which covers both forms; each submit spends its own

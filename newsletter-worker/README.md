@@ -224,6 +224,24 @@ Setup: in Resend, create a topic "Experience updates" with default subscription
 existing contact on the list. Then add its id to `NEWSLETTER_TOPICS` as `experience` and
 redeploy.
 
+### Before the first experience send (owner checks)
+
+- **Broadcast names.** A broadcast is named `Experience update` plus 12 characters per event,
+  so 50 events make a name of about 670 characters. Resend documents no limit for broadcast
+  names. Before the first real use, create one throwaway broadcast with a name that long; if
+  Resend refuses it, lower the event cap in `MAX_EXPERIENCE_EVENTS`. Never shorten the name
+  itself: the Worker reads the event keys back from it to avoid sending twice.
+- **Size.** The email shows six full stories and folds the rest into one line each. Ordinary
+  edits stay far below Gmail's roughly 102 KB limit; fifty roles with the longest allowed
+  bullets could pass it, and the end of such a message would be clipped.
+- **Drafts.** The Worker only creates drafts with a topic. Do not make a draft named
+  `Experience update ...` by hand in Resend, because a reused draft is sent as it stands.
+- **Unsubscribe.** What Resend's unsubscribe link does for a topic-scoped broadcast is not
+  documented. Test it with a throwaway address: if it removes the whole contact, the
+  Worker's webhook deletes the contact, project updates included.
+- **Existing readers.** Nobody is added to the experience topic by this release. Whether to
+  tell existing subscribers about the new option is yours to decide.
+
 ## Sending one email by API
 
 `POST /api/newsletter/email` sends the `message` or `welcome` template to one address.

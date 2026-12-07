@@ -11,7 +11,7 @@ const required = { PREFERENCES_URL: 'https://x.test/p?t=a&b=1' };
 transactionalChecks('welcome', required, 1);
 
 test('welcome keeps its subject and alias', () => {
-  assert.equal(TEMPLATES.welcome.subject, 'You are subscribed to Bailey Forbes project updates');
+  assert.equal(TEMPLATES.welcome.subject, 'You are subscribed to Bailey Forbes updates');
   assert.equal(TEMPLATES.welcome.alias, 'newsletter-welcome');
 });
 

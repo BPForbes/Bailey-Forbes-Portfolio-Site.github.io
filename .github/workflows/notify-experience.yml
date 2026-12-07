@@ -40,7 +40,8 @@ concurrency:
 
 jobs:
   notify:
-    if: github.repository == 'BPForbes/Bailey-Forbes-Portfolio-Site.github.io'
+    # A manual run on another branch may only be a dry run: the secrets stay with main.
+    if: github.repository == 'BPForbes/Bailey-Forbes-Portfolio-Site.github.io' && (github.event_name == 'push' || github.ref == 'refs/heads/main' || inputs.dry_run)
     runs-on: ubuntu-latest
     steps:
       # The whole history: `git show <before>:path` and `git log before..after`

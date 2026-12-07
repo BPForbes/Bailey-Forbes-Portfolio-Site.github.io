@@ -568,7 +568,8 @@ async function preferences(request, env) {
       // A topic the contact never set follows its default, which is on.
       const projects = [...map].filter(([, id]) => subscription.get(id) !== 'opt_out').map(([project]) => project);
       // Unlike a project, an experience topic nobody set is off.
-      const experience = subscription.get(experienceTopic(env)) === 'opt_in';
+      const experienceId = experienceTopic(env);
+      const experience = Boolean(experienceId) && subscription.get(experienceId) === 'opt_in';
       return reply(200, 'Loaded.', { email: payload.e, projects, all: projects.length === map.size, experience });
     }
     if (data.action === 'save') {
@@ -704,6 +705,8 @@ async function freshAndDraft(env, events, prefix = BROADCAST_PREFIX) {
 
 /** Create the broadcast (unless `draft` is one to reuse) and send it: `{ id }` or `{ failure }`. */
 async function deliverBroadcast(env, { topicId, draft, content }) {
+  // Without a topic Resend mails the whole segment, so no caller may reach it without one.
+  if (!topicId) return { failure: 'No topic; nothing sent.' };
   let broadcastId = draft?.id;
   if (!broadcastId) {
     const created = await resend(env, 'POST', '/broadcasts', { segment_id: env.NEWSLETTER_SEGMENT_ID, topic_id: topicId, from: env.NEWSLETTER_FROM, ...content });
@@ -855,7 +858,7 @@ function validExperienceEvent(raw) {
   const figures = validFigures(raw.figures);
   const roleId = raw.roleId === undefined ? undefined : (typeof raw.roleId === 'string' && roleIdShape.test(raw.roleId) && raw.roleId.length <= 200 ? raw.roleId : null);
   if (!eventId.test(id) || !EXPERIENCE_KINDS.has(raw.kind) || !title) return undefined;
-  if (!href.startsWith(EXPERIENCE_LINK) || /\s/.test(href) || href.length > 500) return undefined;
+  if (!href.startsWith(EXPERIENCE_LINK) || !/^[\x21-\x7e]+$/.test(href) || /[{}<>"'\\]/.test(href) || href.includes('..') || href.length > 500) return undefined;
   if ([org, when, bullets, changes, figures, roleId].includes(null)) return undefined;
   if (raw.kind === 'figures' && !figures?.length) return undefined;
   return { id, kind: raw.kind, title, href, ...(roleId ? { roleId } : {}), ...(org ? { org } : {}), ...(when ? { when } : {}), ...(bullets?.length ? { bullets } : {}), ...(changes ? { changes } : {}), ...(figures ? { figures } : {}) };

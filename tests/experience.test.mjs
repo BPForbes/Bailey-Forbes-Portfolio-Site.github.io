@@ -175,3 +175,9 @@ test("the real home page parses into four roles and four figures", () => {
   assert.equal(parsed.roles[1].bullets.length, 4);
   assert.deepEqual(diffExperience(parsed, parsed), { events: [], removed: [] });
 });
+
+test("a character reference for NUL or beyond Unicode is refused, not decoded", () => {
+  for (const reference of ["&#0;", "&#x110000;"]) {
+    assert.throws(() => parseExperience(page({ roles: [role({ bullets: [reference] })] })), /character reference/);
+  }
+});

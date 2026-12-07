@@ -52,7 +52,9 @@ function decodeEntities(text) {
   return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, body) => {
     if (body[0] === "#") {
       const hex = body[1].toLowerCase() === "x";
-      return String.fromCodePoint(parseInt(body.slice(hex ? 2 : 1), hex ? 16 : 10));
+      const code = parseInt(body.slice(hex ? 2 : 1), hex ? 16 : 10);
+      if (code === 0 || code > 0x10ffff) fail(`unexpected structure: character reference ${whole} is not allowed`);
+      return String.fromCodePoint(code);
     }
     const decoded = NAMED_ENTITIES[body.toLowerCase()];
     if (decoded === undefined) fail(`unexpected structure: unknown entity ${whole}`);

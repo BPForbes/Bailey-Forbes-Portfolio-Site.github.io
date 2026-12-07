@@ -21,6 +21,7 @@ if (form && status && NEWSLETTER_API) {
   const projectsBox = form.querySelector('input[name="kind-projects"]');
   const experienceBox = form.querySelector('input[name="kind-experience"]');
   const kindsBox = form.querySelector("[data-newsletter-kinds]");
+  const kindsFields = [projectsBox, experienceBox];
   const kinds = () => chosenKinds(projectsBox.checked, experienceBox.checked);
   const tiles = Array.from(document.querySelectorAll("[data-newsletter-project]"));
   const nameOf = (tile) => document.getElementById(tile.getAttribute("aria-labelledby") ?? "")?.textContent?.trim() || (tile.dataset.newsletterProject ?? "");
@@ -91,6 +92,9 @@ if (form && status && NEWSLETTER_API) {
     form.scrollIntoView({ block: "start" });
     notice("Loading your subscription\u2026", "wait");
     sending = true;
+    kindsFields.forEach((box) => {
+      box.disabled = true;
+    });
     refresh();
     void preferences(manageToken, "read").then((result) => {
       sending = false;
@@ -100,6 +104,9 @@ if (form && status && NEWSLETTER_API) {
         refresh();
         return;
       }
+      kindsFields.forEach((box) => {
+        box.disabled = false;
+      });
       address = result.email ?? "";
       showCurrent(result.all, result.projects, result.experience);
       projectsBox.checked = result.all === true || (result.projects?.length ?? 0) > 0;

@@ -10,7 +10,7 @@ const required = { CONFIRM_URL: 'https://x.test/c?t=a&b=1' };
 transactionalChecks('confirm', required, 1);
 
 test('confirm keeps its subject and alias', () => {
-  assert.equal(TEMPLATES.confirm.subject, 'Confirm your subscription to Bailey Forbes project updates');
+  assert.equal(TEMPLATES.confirm.subject, 'Confirm your subscription to Bailey Forbes updates');
   assert.equal(TEMPLATES.confirm.alias, 'newsletter-confirm');
 });
 

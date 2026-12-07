@@ -3,7 +3,7 @@ import { page, button } from './parts.mjs';
 import { closing, inlineLink, mutedLine, opening, paragraph, textFooter } from './prose.mjs';
 import { ALL_PROJECTS_UPDATES } from './tokens.mjs';
 
-const SUBJECT = 'You are subscribed to Bailey Forbes project updates';
+const SUBJECT = 'You are subscribed to Bailey Forbes updates';
 const PREHEADER = 'You are subscribed. Here is what to expect and how to change it.';
 const REASON = 'Every update has a link to unsubscribe.';
 const WHAT_COUNTS = '. Emails go out only when something changes, never on a schedule.';

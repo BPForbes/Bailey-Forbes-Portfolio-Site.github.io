@@ -223,3 +223,44 @@ test('saving preferences: absent kinds leaves experience untouched; kinds set it
   assert.equal(empty.status, 400);
   assert.equal((await empty.json()).message, NO_KIND);
 });
+
+test('a signed token whose k or t was changed is refused', async (t) => {
+  const env = environmentWithExperience();
+  const calls = mockProviders(t);
+  const token = await confirmToken(env, {});
+  const [payload, signature] = token.split('.');
+  const forged = JSON.parse(Buffer.from(payload, 'base64url').toString());
+  forged.k = 'pe';
+  const tampered = `${Buffer.from(JSON.stringify(forged)).toString('base64url')}.${signature}`;
+  const response = await worker.fetch(confirmForm(tampered), env);
+  assert.notEqual(response.status, 200);
+  assert.equal(resendCalls(calls).length, 0);
+});
+
+test('the confirm page words each choice before the button is pressed', async (t) => {
+  const env = environmentWithExperience();
+  mockProviders(t);
+  for (const [claims, words] of [[{ k: 'e' }, /changes to Bailey&#39;s experience/], [{ k: 'pe' }, /and changes to his experience/]]) {
+    const page = await worker.fetch(new Request(`${base}/newsletter/confirm?t=${encodeURIComponent(await confirmToken(env, claims))}`), env);
+    assert.equal(page.status, 200);
+    assert.match(await page.text(), words);
+  }
+});
+
+test('a projects-only confirmation for an existing contact writes an explicit experience opt_out', async (t) => {
+  // Signing up again without choosing experience takes it back: the choice is exactly what was confirmed.
+  const env = environmentWithExperience();
+  const calls = mockProviders(t, { 'GET /contacts/reader%40example.com': { object: 'contact', unsubscribed: false } });
+  await worker.fetch(confirmForm(await confirmToken(env, {})), env);
+  const patch = resendCalls(calls).find((call) => call.route === 'PATCH /contacts/reader%40example.com/topics');
+  assert.deepEqual(patch.body.at(-1), { id: 'topic-experience', subscription: 'opt_out' });
+});
+
+test('saving experience alone ignores a projects list in the request', async (t) => {
+  const env = environmentWithExperience();
+  const calls = mockProviders(t);
+  const response = await worker.fetch(preferences({ t: await manageToken(env), action: 'save', kinds: ['experience'], projects: ['qpu'] }), env);
+  assert.equal(response.status, 200);
+  const patch = resendCalls(calls).find((call) => call.route.endsWith('/topics') && call.route.startsWith('PATCH'));
+  assert.deepEqual(subscriptions(patch.body), ['opt_out', 'opt_out', 'opt_out', 'opt_out', 'opt_in']);
+});

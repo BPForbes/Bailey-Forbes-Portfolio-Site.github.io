@@ -48,6 +48,7 @@ if (form && status && NEWSLETTER_API) {
   const projectsBox = form.querySelector<HTMLInputElement>('input[name="kind-projects"]')!;
   const experienceBox = form.querySelector<HTMLInputElement>('input[name="kind-experience"]')!;
   const kindsBox = form.querySelector<HTMLElement>('[data-newsletter-kinds]')!;
+  const kindsFields = [projectsBox, experienceBox];
   const kinds = (): NewsletterKind[] => chosenKinds(projectsBox.checked, experienceBox.checked);
   const tiles = Array.from(document.querySelectorAll<HTMLElement>('[data-newsletter-project]'));
   const nameOf = (tile: HTMLElement) =>
@@ -135,10 +136,13 @@ if (form && status && NEWSLETTER_API) {
     form.scrollIntoView({ block: 'start' });
     notice('Loading your subscription…', 'wait');
     sending = true;
+    // The boxes show defaults until the stored choice arrives, so they stay locked until then.
+    kindsFields.forEach(box => { box.disabled = true; });
     refresh();
     void preferences(manageToken, 'read').then(result => {
       sending = false;
       if (!result.ok) { notice(result.message, 'error'); removed = true; refresh(); return; }
+      kindsFields.forEach(box => { box.disabled = false; });
       address = result.email ?? '';
       showCurrent(result.all, result.projects, result.experience);
       projectsBox.checked = result.all === true || (result.projects?.length ?? 0) > 0;

@@ -40,7 +40,9 @@ no route on the domain.
   in `NEWSLETTER_TOPICS`, is not a project, and must be created with default subscription
   Opt-out (it cannot be changed later). Unset means off: read it only as `=== 'opt_in'`,
   and refuse a request for it, never drop it, while no topic is configured. The token's `k`
-  is absent for projects only so older links still work.
+  is absent for projects only so older links still work. A projects-only sign-up for an
+  existing contact writes an explicit experience opt-out, because a sign-up gives exactly
+  the confirmed choice; the sign-up note says so before launch.
 - `POST /api/newsletter/preferences` acts only on a signed token of purpose `m` (the
   welcome email's link to the site), never on an address in the request. A confirmation
   token (`c`) cannot manage.

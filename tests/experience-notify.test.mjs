@@ -26,7 +26,7 @@ const stubExperience = {
       if (!(id in before.roles)) events.push({ id: `exp:${id}:new`, kind: "role-added", role: id });
       else if (before.roles[id] !== text) events.push({ id: `exp:${id}:chg`, kind: "role-changed", role: id });
     }
-    const removed = Object.keys(before.roles).filter((id) => !(id in after.roles));
+    const removed = Object.keys(before.roles).filter((id) => !(id in after.roles)).map((id) => ({ id }));
     return { events, removed };
   },
 };
@@ -174,15 +174,30 @@ test("the no-newsletter label opts out", async () => {
   assert.equal(posts.length, 0);
 });
 
-test("an unreachable label lookup falls back to the commit messages", async () => {
-  const { deps, logs, posts } = setup({
+test("an unreachable label lookup stops a live run: the opt-out cannot be checked", async () => {
+  const { deps, posts } = setup({
     labels: async () => {
       throw new Error("offline");
     },
   });
-  assert.equal((await run(deps)).sent, true);
-  assert.equal(posts.length, 1);
-  assert.ok(logs.some((line) => line.includes("labels unavailable")));
+  await assert.rejects(run(deps), /Cannot confirm the no-newsletter label/);
+  assert.equal(posts.length, 0);
+});
+
+test("a dry run or a switched-off run never looks up labels", async () => {
+  for (const over of [{ args: { dryRun: true } }, { env: { EXPERIENCE_SWITCH: "off" } }]) {
+    let looked = false;
+    const { deps, posts } = setup({
+      ...over,
+      labels: async () => {
+        looked = true;
+        return [];
+      },
+    });
+    assert.equal((await run(deps)).sent, false);
+    assert.equal(looked, false);
+    assert.equal(posts.length, 0);
+  }
 });
 
 test("a Newsletter: sentence becomes the note, capped at 300 characters", async () => {
