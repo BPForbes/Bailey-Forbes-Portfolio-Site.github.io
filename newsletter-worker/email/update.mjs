@@ -47,7 +47,9 @@ const REASON = 'You get this because you confirmed a subscription at bailey-forb
 const PICTURE_WIDTH = 528;
 const NOTE_MAX = 600;
 const ADDRESS_MAX = 300;
+/** Reading speed in words per minute: WPM = (words / seconds) * 60, so seconds = (words / WPM) * 60. */
 const WORDS_PER_MINUTE = 200;
+const SECONDS_PER_MINUTE = 60;
 const MIN_READ_MINUTES = 2;
 const PREHEADER_MAX = 110;
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
@@ -236,7 +238,8 @@ const addressLines = (address) => clean(String(address ?? '').replace(/\r\n?/g, 
 /** Whole minutes to read `text`, or '' when it takes under two: "1 MIN READ" is never shown. */
 function readTime(text) {
   const words = text.replace(/https?:\/\/\S+/g, ' ').split(/\s+/).filter(Boolean).length;
-  const minutes = Math.floor(words / WORDS_PER_MINUTE);
+  const seconds = (words / WORDS_PER_MINUTE) * SECONDS_PER_MINUTE;
+  const minutes = Math.floor(seconds / SECONDS_PER_MINUTE);
   return minutes >= MIN_READ_MINUTES ? `${minutes} MIN READ` : '';
 }
 
