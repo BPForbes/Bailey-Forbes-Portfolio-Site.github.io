@@ -60,7 +60,9 @@ Worker has no database.
    (`/home/#newsletter-manage=<token>`, purpose `m`, 30 days), where the topic filter
    changes the choice through `POST /api/newsletter/preferences` and a button removes the
    address. Signing up again with another selection also replaces the choice, after its
-   own confirmation; every update's footer points there. The link is signed with `NEWSLETTER_CONFIRM_KEY` and expires
+   own confirmation. Every update's footer links to the sign-up form (`#newsletter-form`),
+   not to a signed preferences link, so a reader changes their choice from an update by
+   signing up again and confirming. The link is signed with `NEWSLETTER_CONFIRM_KEY` and expires
    after 48 hours. A welcome email that fails does not undo the subscription.
 4. `.github/workflows/sync-project-metadata.yml` keeps the snapshot from before each sync.
    When the sync commits new facts, `scripts/newsletter-notify.mjs` compares the two and
@@ -275,13 +277,18 @@ ones must be present. The confirmation template cannot be sent this way.
    unsubscribe page settings.
 4. In the Turnstile widget for bailey-forbes.com, nothing changes: the page renders one
    widget for both forms, with the contact form's site key and action `contact`.
-5. Set the secrets (each prompts for its value; never put one in a file):
+5. In Resend, open Webhooks and add an endpoint with the URL
+   `https://portfolio-newsletter.dx8tsbf5gq.workers.dev/api/newsletter/resend-events` and
+   the event `contact.updated`, then copy its signing secret (it starts with `whsec_`) for
+   the last command below. It deletes unsubscribed addresses; until its secret is set, the
+   route answers 503 and unsubscribed contacts stay in Resend, marked unsubscribed. Then
+   set the secrets (each prompts for its value; never put one in a file):
    ```bash
    npx wrangler secret put TURNSTILE_SECRET --config newsletter-worker/wrangler.jsonc
    npx wrangler secret put RESEND_API_KEY --config newsletter-worker/wrangler.jsonc          # the full-access key from step 1
    npx wrangler secret put NEWSLETTER_CONFIRM_KEY --config newsletter-worker/wrangler.jsonc  # 32+ random bytes
    npx wrangler secret put NEWSLETTER_SEND_TOKEN --config newsletter-worker/wrangler.jsonc   # 32+ random bytes
-   npx wrangler secret put RESEND_WEBHOOK_SECRET --config newsletter-worker/wrangler.jsonc   # the whsec_ secret from step 10
+   npx wrangler secret put RESEND_WEBHOOK_SECRET --config newsletter-worker/wrangler.jsonc   # the whsec_ secret from this step
    ```
 6. Validate and deploy:
    ```bash
@@ -296,15 +303,18 @@ ones must be present. The confirmation template cannot be sent this way.
    and the contact form's opt-in box.
 9. Optionally, publish the templates to Resend and turn on `NEWSLETTER_RESEND_TEMPLATES`
    (see "Email templates" above).
-10. To delete unsubscribed addresses: in Resend, open Webhooks, add an endpoint with the
-    URL `https://portfolio-newsletter.dx8tsbf5gq.workers.dev/api/newsletter/resend-events`
-    and the event `contact.updated`, then copy its signing secret (it starts with
-    `whsec_`) into the `RESEND_WEBHOOK_SECRET` Worker secret. Until it is set, the route
-    answers 503 and unsubscribed contacts stay in Resend, marked unsubscribed.
 
-Until steps 7 and 8 are done, the sync only lists what it would announce, and the form
-stays hidden. Rotating `NEWSLETTER_CONFIRM_KEY` invalidates outstanding confirmation
-links only; existing subscribers are not affected.
+The two halves turn on separately. Step 7 (the send URL and token) lets the sync send;
+without it the sync only lists what it would announce. Step 8 (`NEWSLETTER_API`) shows the
+form and the contact form's opt-in box; without it they stay hidden. Either can be done
+while the other is not. Rotating `NEWSLETTER_CONFIRM_KEY` invalidates outstanding
+confirmation links and existing preferences links (purpose `m`). Subscribers stay
+subscribed, but their preferences links stop working.
+
+The send route checks Resend for a broadcast before it makes one, but two requests
+running at the same moment could both make one. The sync runs one at a time (its
+workflow's concurrency group), so do not send by hand to `/api/newsletter/send` while a
+sync is running.
 
 ## Resend limits and sending by hand
 
@@ -326,7 +336,7 @@ sync never treats it as an announcement of a project event.
 
 Nothing in Cloudflare. At Resend: a contact (the address) in one segment, with its
 project topic choices, created only
-after the confirmation press and deleted when it unsubscribes (step 10), the broadcasts
+after the confirmation press and deleted when it unsubscribes (setup step 5), the broadcasts
 sent, and the confirmation and welcome emails in Resend's email log, which deleting the
 contact does not clear. Broadcast
 names carry short hashes of event ids, never addresses. Deleting the segment or a contact

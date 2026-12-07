@@ -23,6 +23,9 @@
     // "on": single emails use the templates published to Resend (scripts/newsletter-templates.mjs),
     // so they can be edited in Resend's dashboard. Empty: the copies in templates.mjs are used.
     "NEWSLETTER_RESEND_TEMPLATES": "",
+    // The Resend topic "Experience updates". Kept here so a deploy does not drop it.
+    // The Worker does not read it yet; nothing is sent to this topic. Not secret.
+    "RESEND_EXPERIENCE_TOPIC_ID": "30dcf034-4ab0-4b3e-81b2-02e86f86c7b0",
     // The sender's postal address, printed in the footer of every project update (README, "Postal address").
     // Empty: the update email carries no address line. Set it before production sends.
     "NEWSLETTER_POSTAL_ADDRESS": ""

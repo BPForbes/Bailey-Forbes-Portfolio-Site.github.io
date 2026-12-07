@@ -98,10 +98,23 @@ for name,g in GLASS.items():
 # Email: the newsletter's own palette (newsletter-worker/email/tokens.mjs), both
 # themes. Text and small labels need 4.5:1 on the ground and on the card, and the
 # button text on the button. Hairlines are decoration and are not checked.
-EMAIL = {
- "email-light": dict(ground="#ebe3d2",card="#fffaf0",text="#1f1b14",muted="#453d2e",action="#8a4612",label="#3f6b33",button_text="#fffaf0"),
- "email-dark":  dict(ground="#10120f",card="#181a16",text="#ebe6d8",muted="#c4bdae",action="#e0b27a",label="#9dc389",button_text="#10120f"),
-}
+# The palettes are read from tokens.mjs itself, so this check cannot drift from it.
+import os, re
+TOKENS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "newsletter-worker", "email", "tokens.mjs")
+EMAIL_ROLES = ("ground","card","text","muted","action","label","button_text")
+def email_palette(source, name):
+    block = re.search(r"export const " + name + r" = \{(.*?)\};", source, re.S)
+    if not block:
+        sys.exit(f"tools/contrast.py: {name} not found in {TOKENS}")
+    values = {re.sub(r"(?<!^)(?=[A-Z])", "_", key).lower(): value
+              for key, value in re.findall(r"(\w+):\s*'(#[0-9a-fA-F]{6})'", block.group(1))}
+    missing = [role for role in EMAIL_ROLES if role not in values]
+    if missing:
+        sys.exit(f"tools/contrast.py: {name} in {TOKENS} has no {', '.join(missing)}")
+    return values
+with open(TOKENS, encoding="utf-8") as handle:
+    _tokens = handle.read()
+EMAIL = {"email-light": email_palette(_tokens, "LIGHT"), "email-dark": email_palette(_tokens, "DARK")}
 print("== email")
 for name,t in EMAIL.items():
     pairs=[(role,surface) for role in ("text","muted","action","label") for surface in ("card","ground")]

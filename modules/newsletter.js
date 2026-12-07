@@ -44,6 +44,8 @@ if (form && status && NEWSLETTER_API) {
   const verification = manageToken ? void 0 : sharedVerification();
   let sending = false;
   let removed = false;
+  let loaded = false;
+  let loadSubscription;
   let address = "";
   const showCurrent = (all, projects, experience) => {
     if (!current || !address) return;
@@ -90,23 +92,31 @@ if (form && status && NEWSLETTER_API) {
     button.textContent = "Save my choice";
     if (remove) remove.hidden = false;
     form.scrollIntoView({ block: "start" });
-    notice("Loading your subscription\u2026", "wait");
-    sending = true;
-    kindsFields.forEach((box) => {
-      box.disabled = true;
-    });
-    refresh();
-    void preferences(manageToken, "read").then((result) => {
+    const load = async () => {
+      notice("Loading your subscription\u2026", "wait");
+      sending = true;
+      kindsFields.forEach((box) => {
+        box.disabled = true;
+      });
+      refresh();
+      const result = await preferences(manageToken, "read");
       sending = false;
       if (!result.ok) {
-        notice(result.message, "error");
-        removed = true;
+        if (result.retry) {
+          button.textContent = "Try again";
+          notice(`${result.message} Press Try again to reload your subscription.`, "error");
+        } else {
+          removed = true;
+          notice(result.message, "error");
+        }
         refresh();
         return;
       }
       kindsFields.forEach((box) => {
         box.disabled = false;
       });
+      loaded = true;
+      button.textContent = "Save my choice";
       address = result.email ?? "";
       showCurrent(result.all, result.projects, result.experience);
       projectsBox.checked = result.all === true || (result.projects?.length ?? 0) > 0;
@@ -114,7 +124,9 @@ if (form && status && NEWSLETTER_API) {
       describe();
       notice("Choose what to get, and topics above if you want only some projects, then save.");
       refresh();
-    });
+    };
+    void load();
+    loadSubscription = load;
     remove?.addEventListener("click", async () => {
       if (sending || removed) return;
       sending = true;
@@ -140,7 +152,12 @@ if (form && status && NEWSLETTER_API) {
   refresh();
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    if (sending || removed || !form.reportValidity()) return;
+    if (sending || removed) return;
+    if (manageToken && !loaded) {
+      await loadSubscription?.();
+      return;
+    }
+    if (!form.reportValidity()) return;
     const chosen = kinds();
     if (!chosen.length) {
       kindsBox.setAttribute("aria-describedby", status.id);

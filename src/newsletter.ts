@@ -80,6 +80,10 @@ if (form && status && NEWSLETTER_API) {
   const verification = manageToken ? undefined : sharedVerification();
   let sending = false;
   let removed = false;
+  // In preferences mode: whether the current choice has been read. Until it has, the
+  // button reads it again; the token stays here once it has left the address bar.
+  let loaded = false;
+  let loadSubscription: (() => Promise<void>) | undefined;
   let address = '';
   const showCurrent = (all: boolean | undefined, projects: string[] | undefined, experience: boolean | undefined) => {
     if (!current || !address) return;
@@ -134,15 +138,30 @@ if (form && status && NEWSLETTER_API) {
     button.textContent = 'Save my choice';
     if (remove) remove.hidden = false;
     form.scrollIntoView({ block: 'start' });
-    notice('Loading your subscription…', 'wait');
-    sending = true;
-    // The boxes show defaults until the stored choice arrives, so they stay locked until then.
-    kindsFields.forEach(box => { box.disabled = true; });
-    refresh();
-    void preferences(manageToken, 'read').then(result => {
+    const load = async () => {
+      notice('Loading your subscription…', 'wait');
+      sending = true;
+      // The boxes show defaults until the stored choice arrives, so they stay locked until then.
+      kindsFields.forEach(box => { box.disabled = true; });
+      refresh();
+      const result = await preferences(manageToken, 'read');
       sending = false;
-      if (!result.ok) { notice(result.message, 'error'); removed = true; refresh(); return; }
+      if (!result.ok) {
+        // A timeout, 429 or 5xx can be tried again with the same link; an expired link
+        // or a removed address cannot.
+        if (result.retry) {
+          button.textContent = 'Try again';
+          notice(`${result.message} Press Try again to reload your subscription.`, 'error');
+        } else {
+          removed = true;
+          notice(result.message, 'error');
+        }
+        refresh();
+        return;
+      }
       kindsFields.forEach(box => { box.disabled = false; });
+      loaded = true;
+      button.textContent = 'Save my choice';
       address = result.email ?? '';
       showCurrent(result.all, result.projects, result.experience);
       projectsBox.checked = result.all === true || (result.projects?.length ?? 0) > 0;
@@ -150,7 +169,9 @@ if (form && status && NEWSLETTER_API) {
       describe();
       notice('Choose what to get, and topics above if you want only some projects, then save.');
       refresh();
-    });
+    };
+    void load();
+    loadSubscription = load;
     remove?.addEventListener('click', async () => {
       if (sending || removed) return;
       sending = true;
@@ -177,7 +198,9 @@ if (form && status && NEWSLETTER_API) {
 
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    if (sending || removed || !form.reportValidity()) return;
+    if (sending || removed) return;
+    if (manageToken && !loaded) { await loadSubscription?.(); return; }
+    if (!form.reportValidity()) return;
     const chosen = kinds();
     if (!chosen.length) {
       kindsBox.setAttribute('aria-describedby', status.id);

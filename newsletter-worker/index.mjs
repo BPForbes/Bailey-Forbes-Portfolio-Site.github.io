@@ -441,8 +441,16 @@ async function subscribe(request, env, base) {
     const response = await sendTemplate(env, 'confirm', email, { CONFIRM_URL: `${base}/newsletter/confirm?t=${confirmToken}`, ...chosenVariables(projects, experience) }, {
       idempotencyKey: `newsletter-confirm/${await hex(email, 16)}/${await choiceKey(projects, experience)}/${slot}`,
     });
-    // 409: the same key is in flight or was used, so the email is already on its way.
-    if (!response.ok && response.status !== 409) return reply(502, 'Could not send the confirmation email. Please try again later.');
+    // A 409 confirms nothing. concurrent_idempotent_requests: an identical request is
+    // still being sent, and it may yet fail, so the visitor is told to try again if no
+    // email comes. Any other 409 (the key reused with a different body) is a failure.
+    if (response.status === 409) {
+      const refusal = await response.json().catch(() => ({}));
+      if (refusal?.name === 'concurrent_idempotent_requests') {
+        return reply(202, 'A confirmation email is already being sent. If it has not arrived in a few minutes, look in your spam folder, then try again.');
+      }
+    }
+    if (!response.ok) return reply(502, 'Could not send the confirmation email. Please try again later.');
     return reply(200, 'Check your inbox for a link to confirm your subscription. If it is not there, look in your spam folder.');
   } catch {
     return reply(503, 'Sign-up is unavailable right now. Please try again later.');
@@ -482,8 +490,21 @@ async function addSubscriber(env, email, { projects, experience }) {
   const updated = await resend(env, 'PATCH', path, { unsubscribed: false });
   if (!updated.ok) return false;
   const added = await resend(env, 'POST', `${path}/segments/${encodeURIComponent(env.NEWSLETTER_SEGMENT_ID)}`);
-  // 409 and 422 cover a contact that is already in the segment.
-  return added.ok || added.status === 409 || added.status === 422;
+  if (added.ok) return true;
+  // Resend documents neither code as "already a member": 409 is resource_locked and
+  // 422 a rejected parameter. Count the contact as added only if it is in the segment.
+  if (added.status !== 409 && added.status !== 422) return false;
+  return (await segmentMember(env, path)) === true;
+}
+
+/** Whether the contact at `path` is in NEWSLETTER_SEGMENT_ID: false if it is not or is gone, undefined if Resend could not be read. */
+async function segmentMember(env, path) {
+  const response = await resend(env, 'GET', `${path}/segments`);
+  if (response.status === 404) return false;
+  if (!response.ok) return undefined;
+  const list = await response.json().catch(() => undefined);
+  if (!Array.isArray(list?.data)) return undefined;
+  return list.data.some((segment) => segment?.id === env.NEWSLETTER_SEGMENT_ID);
 }
 
 /** A link to the site's form in preferences mode for this address. The token sits in the fragment, so no server or referrer sees it. */
@@ -691,7 +712,7 @@ async function bearerJson(request, env, { isReady, max }) {
 
 /**
  * Which of `events` no earlier broadcast with this prefix announced, as {event, key}
- * pairs, and `draftFor(keys)`: a draft for exactly those keys, left by a run that
+ * pairs, and `draftFor(keys)`: the drafts for exactly those keys, left by a run that
  * stopped before sending. Undefined when Resend's broadcasts could not be read.
  */
 async function freshAndDraft(env, events, prefix = BROADCAST_PREFIX) {
@@ -699,15 +720,28 @@ async function freshAndDraft(env, events, prefix = BROADCAST_PREFIX) {
   if (!existing) return undefined;
   const keyed = await Promise.all(events.map(async (event) => ({ event, key: await hex(event.id, 6) })));
   const announced = new Set(existing.filter((item) => item.status !== 'draft').flatMap((item) => item.keys));
-  const draftFor = (keys) => existing.find((item) => item.status === 'draft' && item.keys.length === keys.length && item.keys.every((key) => keys.includes(key)));
+  const draftFor = (keys) => existing.filter((item) => item.status === 'draft' && item.keys.length === keys.length && item.keys.every((key) => keys.includes(key)));
   return { fresh: keyed.filter(({ key }) => !announced.has(key)), draftFor };
 }
 
-/** Create the broadcast (unless `draft` is one to reuse) and send it: `{ id }` or `{ failure }`. */
-async function deliverBroadcast(env, { topicId, draft, content }) {
+/**
+ * Create the broadcast (unless one of `drafts` can be reused) and send it: `{ id }` or `{ failure }`.
+ * A draft is reused only while it still goes to the configured segment and topic; one
+ * made before either was corrected is deleted, so it cannot be sent by hand later.
+ */
+async function deliverBroadcast(env, { topicId, drafts = [], content }) {
   // Without a topic Resend mails the whole segment, so no caller may reach it without one.
   if (!topicId) return { failure: 'No topic; nothing sent.' };
-  let broadcastId = draft?.id;
+  let broadcastId;
+  for (const draft of drafts) {
+    const path = `/broadcasts/${encodeURIComponent(draft.id)}`;
+    const read = await resend(env, 'GET', path);
+    if (read.status === 404) continue;
+    if (!read.ok) return { failure: 'Could not read a draft broadcast; the rest was not sent.' };
+    const detail = await read.json().catch(() => undefined);
+    if (detail?.segment_id === env.NEWSLETTER_SEGMENT_ID && detail?.topic_id === topicId) { broadcastId = draft.id; break; }
+    await resend(env, 'DELETE', path).catch(() => {});
+  }
   if (!broadcastId) {
     const created = await resend(env, 'POST', '/broadcasts', { segment_id: env.NEWSLETTER_SEGMENT_ID, topic_id: topicId, from: env.NEWSLETTER_FROM, ...content });
     if (!created.ok) return { failure: 'Email service refused a broadcast; the rest was not sent.' };
@@ -794,7 +828,7 @@ async function send(request, env) {
       // stopped before sending; send that one instead of a second copy.
       const projectEvents = items.map(({ event }) => event);
       const content = { name: await broadcastName(projectEvents), ...updateBody(projectEvents, { address: env.NEWSLETTER_POSTAL_ADDRESS }) };
-      const delivered = await deliverBroadcast(env, { topicId, draft: draftFor(items.map(({ key }) => key)), content });
+      const delivered = await deliverBroadcast(env, { topicId, drafts: draftFor(items.map(({ key }) => key)), content });
       if (delivered.failure) return partial(delivered.failure);
       sent.push(...projectEvents.map((event) => event.id));
       broadcasts.push(delivered.id);
@@ -900,7 +934,7 @@ async function experience(request, env) {
     if (plan.fresh.length === 0) return reply(200, { message: 'Nothing new.', sent: [], skipped: [], broadcasts: [] });
     const fresh = plan.fresh.map(({ event }) => event);
     const content = { name: await broadcastName(fresh, EXPERIENCE_PREFIX), ...experienceBody(fresh, { ...extras, address: env.NEWSLETTER_POSTAL_ADDRESS }) };
-    const delivered = await deliverBroadcast(env, { topicId, draft: plan.draftFor(plan.fresh.map(({ key }) => key)), content });
+    const delivered = await deliverBroadcast(env, { topicId, drafts: plan.draftFor(plan.fresh.map(({ key }) => key)), content });
     if (delivered.failure) return reply(502, { message: delivered.failure, sent: [], skipped: [], broadcasts: [] });
     return reply(200, { message: 'Sent.', sent: fresh.map((event) => event.id), skipped: [], broadcasts: [delivered.id] });
   } catch {
@@ -937,20 +971,6 @@ export async function verifyWebhook(secret, headers, body, nowSeconds = Math.flo
 }
 
 /**
- * Whether the contact is in NEWSLETTER_SEGMENT_ID. Resend's documented payload lists
- * segment_ids, but the live contact.updated delivery leaves them out, so they are
- * read from the contact's segments when absent. Undefined when that read fails.
- */
-async function inNewsletterSegment(env, contact) {
-  if (Array.isArray(contact.segment_ids)) return contact.segment_ids.includes(env.NEWSLETTER_SEGMENT_ID);
-  const response = await resend(env, 'GET', `/contacts/${encodeURIComponent(contact.id)}/segments`);
-  if (response.status === 404) return false;
-  if (!response.ok) return undefined;
-  const list = await response.json();
-  return Array.isArray(list?.data) && list.data.some((segment) => segment?.id === env.NEWSLETTER_SEGMENT_ID);
-}
-
-/**
  * Resend's contact webhook. A newsletter contact (one in NEWSLETTER_SEGMENT_ID)
  * that has become unsubscribed, through the link in an update email or the
  * dashboard, is deleted, so the address is not kept. Contacts outside the segment
@@ -973,11 +993,26 @@ async function resendEvents(request, env) {
   const contact = event?.data;
   if (event?.type !== 'contact.updated' || contact?.unsubscribed !== true) return reply(200, { message: 'Ignored.' });
   if (typeof contact.id !== 'string' || !contactIdShape.test(contact.id)) return reply(400, { message: 'Invalid contact.' });
+  // A delivery that lists the contact's segments without ours is about something else
+  // in the account. Resend's live contact.updated leaves the list out.
+  if (Array.isArray(contact.segment_ids) && !contact.segment_ids.includes(env.NEWSLETTER_SEGMENT_ID)) {
+    return reply(200, { message: 'Not a newsletter contact.' });
+  }
   try {
-    const inSegment = await inNewsletterSegment(env, contact);
+    // The delivery is the contact as it was when the event was raised. A reader who
+    // confirmed again since then is subscribed now and is kept, so the decision rests
+    // on the contact's state read now, not on the delivery. Resend has no conditional
+    // delete, so a confirmation landing between this read and the delete is not covered.
+    const path = `/contacts/${encodeURIComponent(contact.id)}`;
+    const current = await resend(env, 'GET', path);
+    if (current.status === 404) return reply(200, { message: 'Deleted.' });
+    const now = current.ok ? await current.json().catch(() => undefined) : undefined;
+    if (typeof now?.unsubscribed !== 'boolean') return reply(502, { message: 'Could not read the contact.' });
+    if (!now.unsubscribed) return reply(200, { message: 'Subscribed again; kept.' });
+    const inSegment = await segmentMember(env, path);
     if (inSegment === undefined) return reply(502, { message: 'Could not read the contact\'s segments.' });
     if (!inSegment) return reply(200, { message: 'Not a newsletter contact.' });
-    const deleted = await resend(env, 'DELETE', `/contacts/${encodeURIComponent(contact.id)}`);
+    const deleted = await resend(env, 'DELETE', path);
     if (!deleted.ok && deleted.status !== 404) return reply(502, { message: 'Email service did not delete the contact.' });
     return reply(200, { message: 'Deleted.' });
   } catch {

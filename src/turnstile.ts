@@ -83,7 +83,9 @@ export function createVerification(start: Promise<Turnstile>, element: HTMLEleme
         set('unavailable');
       },
     });
-  }, () => {
+  }).catch(() => {
+    // Also reached when render() throws (an empty or refused site key), not only when
+    // the script fails to load, so waiting submissions are not left until their timeout.
     for (const waiter of waiters.splice(0)) waiter(undefined);
     set('unavailable');
   });

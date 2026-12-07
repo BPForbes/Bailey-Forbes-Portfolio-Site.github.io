@@ -40,7 +40,8 @@ export async function subscribe(email: string, token: string, projects?: readonl
   }
 }
 
-export type PreferencesResult = SubscribeResult & { email?: string; projects?: string[]; all?: boolean; experience?: boolean };
+/** `retry`: the failure is temporary (no answer, a timeout, 429 or 5xx), so the same link can be tried again. */
+export type PreferencesResult = SubscribeResult & { email?: string; projects?: string[]; all?: boolean; experience?: boolean; retry?: boolean };
 
 /**
  * Read (`read`), change (`save`, with `projects`; left out means every project) or
@@ -54,9 +55,10 @@ export async function preferences(token: string, action: 'read' | 'save' | 'dele
       body: JSON.stringify({ t: token, action, ...(projects ? { projects } : {}), ...(kinds ? { kinds } : {}) }),
       signal: AbortSignal.timeout(30000),
     });
-    const result = await response.json() as Omit<PreferencesResult, 'ok'>;
-    return { ...result, experience: result.experience === true, ok: response.ok, message: result.message || 'Could not reach the newsletter. Please try again later.' };
+    const retry = !response.ok && (response.status === 429 || response.status >= 500);
+    const result = await response.json().catch(() => ({})) as Omit<PreferencesResult, 'ok'>;
+    return { ...result, experience: result.experience === true, ok: response.ok, retry, message: result.message || 'Could not reach the newsletter. Please try again later.' };
   } catch {
-    return { ok: false, message: 'Could not reach the newsletter. Please try again later.' };
+    return { ok: false, retry: true, message: 'Could not reach the newsletter. Please try again later.' };
   }
 }

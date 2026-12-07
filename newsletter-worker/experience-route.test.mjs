@@ -149,10 +149,17 @@ test('events an earlier experience broadcast announced are skipped; the rest go 
 
 test('a draft left by a stopped run is sent instead of a second copy', async (t) => {
   const name = await broadcastName([added, updated], EXPERIENCE_PREFIX);
-  const calls = mockResend(t, { broadcasts: [{ id: 'draft-1', name, status: 'draft' }] });
+  const detail = { object: 'broadcast', id: 'draft-1', segment_id: 'segment-1', topic_id: 'topic-experience', status: 'draft' };
+  let calls = mockResend(t, { broadcasts: [{ id: 'draft-1', name, status: 'draft' }], resend: { 'GET /broadcasts/draft-1': detail } });
   const response = await (await worker.fetch(request({ events: [updated, added] }), environment())).json();
   assert.deepEqual(response.broadcasts, ['draft-1']);
-  assert.deepEqual(routes(calls), ['GET /broadcasts', 'POST /broadcasts/draft-1/send']);
+  assert.deepEqual(routes(calls), ['GET /broadcasts', 'GET /broadcasts/draft-1', 'POST /broadcasts/draft-1/send']);
+  // A draft made for another topic is deleted and a new broadcast is sent in its place.
+  t.mock.restoreAll();
+  calls = mockResend(t, { broadcasts: [{ id: 'draft-1', name, status: 'draft' }], resend: { 'GET /broadcasts/draft-1': { ...detail, topic_id: 'topic-old' } } });
+  const stale = await (await worker.fetch(request({ events: [updated, added] }), environment())).json();
+  assert.deepEqual(stale.broadcasts, ['broadcast-new']);
+  assert.ok(routes(calls).includes('DELETE /broadcasts/draft-1'));
 });
 
 test('without an experience topic nothing is read or sent: 503', async (t) => {
