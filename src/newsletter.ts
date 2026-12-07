@@ -1,8 +1,11 @@
 /**
- * "Project updates" on the home page: the sign-up form, and the same form in
+ * "Email updates" on the home page: the sign-up form, and the same form in
  * preferences mode when the welcome email's link opens the page.
  *
- * A subscription covers every project unless the visitor narrows it with the page's
+ * The "Send me:" fieldset holds two separate opt-ins: project releases (ticked by
+ * default) and experience updates (never pre-ticked). At least one must be ticked.
+ *
+ * A project subscription covers every project unless the visitor narrows it with the page's
  * own topic filter (src/topics.ts): the projects whose tiles the filter keeps are the
  * ones emailed, the same OR match the filter shows. Only the projects that ship
  * releases (tiles marked `data-newsletter-project`) count.
@@ -18,7 +21,7 @@
  */
 import { icon } from './icons.js';
 import { sharedVerification } from './turnstile.js';
-import { NEWSLETTER_API, preferences, subscribe } from './newsletter-api.js';
+import { NEWSLETTER_API, chosenKinds, preferences, subscribe, type NewsletterKind } from './newsletter-api.js';
 import { TOPIC_FILTER_CHANGE, matchesSelection, parseTopicsParam, topicsOf, type TopicFilterChange } from './topics.js';
 
 type Tone = 'wait' | 'ok' | 'error';
@@ -28,6 +31,7 @@ const TONE_ICON: Record<Tone, Parameters<typeof icon>[0]> = {
   error: 'circle-exclamation',
 };
 const MANAGE_PREFIX = '#newsletter-manage=';
+const NO_KIND = 'Choose at least one kind of update: project releases, experience updates, or both.';
 const NO_MATCH = 'None of the projects that send releases match the topics you chose. Clear topics to get every project.';
 
 const form = document.querySelector<HTMLFormElement>('#newsletter-form');
@@ -41,6 +45,10 @@ if (form && status && NEWSLETTER_API) {
   const remove = form.querySelector<HTMLButtonElement>('[data-newsletter-remove]');
   const scope = form.querySelector<HTMLElement>('[data-newsletter-scope]');
   const current = form.querySelector<HTMLElement>('[data-newsletter-current]');
+  const projectsBox = form.querySelector<HTMLInputElement>('input[name="kind-projects"]')!;
+  const experienceBox = form.querySelector<HTMLInputElement>('input[name="kind-experience"]')!;
+  const kindsBox = form.querySelector<HTMLElement>('[data-newsletter-kinds]')!;
+  const kinds = (): NewsletterKind[] => chosenKinds(projectsBox.checked, experienceBox.checked);
   const tiles = Array.from(document.querySelectorAll<HTMLElement>('[data-newsletter-project]'));
   const nameOf = (tile: HTMLElement) =>
     document.getElementById(tile.getAttribute('aria-labelledby') ?? '')?.textContent?.trim() || (tile.dataset.newsletterProject ?? '');
@@ -72,10 +80,12 @@ if (form && status && NEWSLETTER_API) {
   let sending = false;
   let removed = false;
   let address = '';
-  const showCurrent = (all: boolean | undefined, projects: string[] | undefined) => {
+  const showCurrent = (all: boolean | undefined, projects: string[] | undefined, experience: boolean | undefined) => {
     if (!current || !address) return;
     const names = (projects ?? []).map(id => nameById.get(id) ?? id);
-    current.textContent = `Updates for ${address}: ${all ? 'every project' : names.length ? joined(names) : 'none'}.`;
+    const releases = all ? 'releases from every project' : names.length ? `releases from ${joined(names)}` : '';
+    const parts = [releases, experience ? 'experience updates' : ''].filter(Boolean);
+    current.textContent = `Updates for ${address}: ${parts.length ? parts.join(' and ') : 'none'}.`;
     current.hidden = false;
   };
   const refresh = () => {
@@ -85,6 +95,10 @@ if (form && status && NEWSLETTER_API) {
 
   const describe = () => {
     if (!scope) return;
+    if (!projectsBox.checked) {
+      scope.textContent = 'Project releases are off, so the topics above do not matter.';
+      return;
+    }
     const projects = choice();
     const verb = manageToken ? 'Saving gives you' : 'You will get';
     scope.textContent = projects === undefined
@@ -98,6 +112,14 @@ if (form && status && NEWSLETTER_API) {
     describe();
   });
   describe();
+  const kindChange = () => {
+    describe();
+    if (!kinds().length) return;
+    kindsBox.removeAttribute('aria-describedby');
+    if (status.textContent?.includes(NO_KIND)) notice('Ready to subscribe.');
+  };
+  projectsBox.addEventListener('change', kindChange);
+  experienceBox.addEventListener('change', kindChange);
 
   form.hidden = false;
 
@@ -118,8 +140,11 @@ if (form && status && NEWSLETTER_API) {
       sending = false;
       if (!result.ok) { notice(result.message, 'error'); removed = true; refresh(); return; }
       address = result.email ?? '';
-      showCurrent(result.all, result.projects);
-      notice('Choose topics above, or clear them for every project, then save.');
+      showCurrent(result.all, result.projects, result.experience);
+      projectsBox.checked = result.all === true || (result.projects?.length ?? 0) > 0;
+      experienceBox.checked = result.experience === true;
+      describe();
+      notice('Choose what to get, and topics above if you want only some projects, then save.');
       refresh();
     });
     remove?.addEventListener('click', async () => {
@@ -149,16 +174,23 @@ if (form && status && NEWSLETTER_API) {
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (sending || removed || !form.reportValidity()) return;
-    const projects = choice();
+    const chosen = kinds();
+    if (!chosen.length) {
+      kindsBox.setAttribute('aria-describedby', status.id);
+      notice(NO_KIND, 'error');
+      projectsBox.focus();
+      return;
+    }
+    const projects = chosen.includes('projects') ? choice() : undefined;
     if (projects?.length === 0) { notice(NO_MATCH, 'error'); return; }
     if (manageToken) {
       sending = true;
       refresh();
       notice('Saving your choice…', 'wait');
       try {
-        const result = await preferences(manageToken, 'save', projects);
+        const result = await preferences(manageToken, 'save', projects, chosen);
         notice(result.message, result.ok ? 'ok' : 'error');
-        if (result.ok) showCurrent(result.all, result.projects);
+        if (result.ok) showCurrent(result.all, result.projects, result.experience);
       } finally { sending = false; refresh(); }
       return;
     }
@@ -170,10 +202,10 @@ if (form && status && NEWSLETTER_API) {
     try {
       const token = await verification.take();
       const result = token
-        ? await subscribe(String(email ?? ''), token, projects)
+        ? await subscribe(String(email ?? ''), token, projects, chosen)
         : { ok: false, message: 'Verification expired. Please verify again in the contact form above.' };
       notice(result.message, result.ok ? 'ok' : 'error');
-      if (result.ok) form.reset();
+      if (result.ok) { form.reset(); describe(); }
     } finally { sending = false; refresh(); }
   });
 }
