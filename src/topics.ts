@@ -171,6 +171,15 @@ function labelsOf(selected: ReadonlySet<string>): string[] {
   return TOPICS.filter((topic) => selected.has(topic.id)).map((topic) => topic.label);
 }
 
+/** The status sentence for a selection: how many of each noun stay visible. */
+export function describeSelection(groups: readonly FilterGroup[], selected: ReadonlySet<string>): string {
+  if (selected.size === 0) return "Showing everything.";
+  const parts = groups
+    .filter(({ members }) => members.length > 0)
+    .map(({ members, noun }) => `${members.filter((item) => !item.hidden).length} of ${plural(members.length, noun)}`);
+  return `Showing ${parts.join(" and ")} tagged ${labelsOf(selected).join(" or ")}.`;
+}
+
 /**
  * The Projects page (and any page with filterable items but no control) follows
  * the `?topics=` carried from home: it hides what does not match and fills the
@@ -187,11 +196,8 @@ export function mountCarriedFilter(): void {
     const available = presentTopics(document);
     const selected = new Set(parseTopicsParam(window.location.search).filter((id) => available.has(id)));
     applySelection(groups, selected);
+    text.textContent = describeSelection(groups, selected);
     banner.hidden = selected.size === 0;
-    const parts = groups
-      .filter(({ members }) => members.length > 0)
-      .map(({ members, noun }) => `${members.filter((item) => !item.hidden).length} of ${plural(members.length, noun)}`);
-    text.textContent = `Showing ${parts.join(" and ")} tagged ${labelsOf(selected).join(" or ")}.`;
   };
   render();
   window.addEventListener("popstate", render);
@@ -229,14 +235,7 @@ export function mountTopicFilters(): void {
     }
 
     if (announce) {
-      const labels = labelsOf(selected);
-      const parts = groups
-        .filter(({ members }) => members.length > 0)
-        .map(({ members, noun }) => `${members.filter((item) => !item.hidden).length} of ${plural(members.length, noun)}`);
-      const text =
-        selected.size === 0
-          ? "Showing everything."
-          : `Showing ${parts.join(" and ")} tagged ${labels.join(" or ")}.`;
+      const text = describeSelection(groups, selected);
       for (const status of statuses) status.textContent = text;
     }
 

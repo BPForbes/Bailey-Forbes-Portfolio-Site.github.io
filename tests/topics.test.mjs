@@ -16,12 +16,13 @@ import {
   TOPIC_KIND_LABELS,
   matchesSelection,
   applySelection,
+  mountCarriedFilter,
   parseTopicsParam,
   presentTopics,
   serializeTopics,
   topicById,
 } from "../modules/topics.js";
-import { withTopics } from "../modules/topics-carry.js";
+import { withTopics, carryLinks } from "../modules/topics-carry.js";
 
 const PAGES = ["home/index.html", "projects/index.html"];
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -72,7 +73,7 @@ for (const page of PAGES) {
     }
   });
 
-  test(`${page}: every filter item carries at least one topic, `, () => {
+  test(`${page}: every filter item carries at least one topic`, () => {
     const html = read(page);
     const items = html.split(/(?=<(?:article|li)\b[^>]*\bdata-filter-item\b)/).slice(1);
     assert.ok(items.length > 0, "no filter items");
@@ -160,4 +161,97 @@ test("every topic is used somewhere on the site", () => {
   const html = PAGES.map(read).join("\n");
   const unused = TOPICS.filter((topic) => !html.includes(`data-topic="${topic.id}"`)).map((t) => t.id);
   assert.deepEqual(unused, [], "topics defined but never tagged");
+});
+
+test("withTopics run twice gives the same href", () => {
+  const base = "https://bailey-forbes.com/home/";
+  for (const href of ["/projects/", "/projects/?x=1#about", "../projects/emr/"]) {
+    const once = withTopics(href, base, "c,react");
+    assert.equal(withTopics(once, base, "c,react"), once, href);
+  }
+});
+
+function fakeLink(href, extra = {}) {
+  const attrs = { href };
+  return {
+    target: "",
+    hasAttribute: (name) => name in extra,
+    getAttribute: (name) => attrs[name] ?? null,
+    setAttribute: (name, value) => {
+      attrs[name] = value;
+    },
+    attrs,
+    ...extra,
+  };
+}
+
+function withFakeWindow(search, run) {
+  const saved = { window: globalThis.window, document: globalThis.document };
+  globalThis.window = {
+    location: { href: `https://bailey-forbes.com/projects/${search}`, search },
+    addEventListener() {},
+  };
+  try {
+    return run();
+  } finally {
+    globalThis.window = saved.window;
+    globalThis.document = saved.document;
+  }
+}
+
+test("carryLinks rewrites eligible links, skips the rest, and is idempotent", () => {
+  const home = fakeLink("/home/");
+  const external = fakeLink("https://github.com/BPForbes");
+  const blank = fakeLink("/projects/emr/", { target: "_blank" });
+  const download = fakeLink("/projects/emr/", { download: "" });
+  const root = { querySelectorAll: () => [home, external, blank, download] };
+  withFakeWindow("", () => {
+    carryLinks("c,react", root);
+    carryLinks("c,react", root);
+  });
+  assert.equal(home.attrs.href, "/home/?topics=c,react");
+  assert.equal(external.attrs.href, "https://github.com/BPForbes");
+  assert.equal(blank.attrs.href, "/projects/emr/");
+  assert.equal(download.attrs.href, "/projects/emr/");
+  withFakeWindow("", () => carryLinks("", root));
+  assert.equal(home.attrs.href, "/home/");
+});
+
+function carriedDocument(search, items) {
+  const banner = { hidden: true, textContent: "" };
+  const group = {
+    dataset: { filterNoun: "project" },
+    contains: (item) => items.includes(item),
+    after() {},
+  };
+  const document = {
+    createElement: () => ({ hidden: true }),
+    querySelector: (selector) => (selector === "[data-topic-banner]" ? banner : null),
+    querySelectorAll: (selector) => (selector === "[data-filter-item]" ? items : selector === "[data-filter-group]" ? [group] : []),
+  };
+  banner.querySelector = () => null;
+  return { banner, document };
+}
+
+test("mountCarriedFilter fills the banner from ?topics=, drops unknown ids and unhides it", () => {
+  const items = [fakeItem(["c"]), fakeItem(["rust"]), fakeItem(["rust"])];
+  const { banner, document } = carriedDocument("?topics=rust,nonsense,java", items);
+  withFakeWindow("?topics=rust,nonsense,java", () => {
+    globalThis.document = document;
+    mountCarriedFilter();
+  });
+  assert.equal(banner.hidden, false);
+  assert.match(banner.textContent, /^Showing 2 of 3 projects tagged Rust\.$/);
+  assert.deepEqual(items.map((item) => item.hidden), [true, false, false]);
+});
+
+test("mountCarriedFilter leaves the banner hidden when no known topic is selected", () => {
+  const items = [fakeItem(["c"])];
+  const { banner, document } = carriedDocument("?topics=nonsense", items);
+  withFakeWindow("?topics=nonsense", () => {
+    globalThis.document = document;
+    mountCarriedFilter();
+  });
+  assert.equal(banner.hidden, true);
+  assert.equal(items[0].hidden, false);
 });
