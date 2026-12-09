@@ -32,27 +32,24 @@ export const TOPIC_LABELS = {
   quantum: 'Quantum computing',
 };
 
-/** Role id (the experience article's id on the home page) to its short name. */
+/** Role id (the experience article's id on the home page) to that article's h3 heading, word for word. */
 export const ROLE_LABELS = {
-  'role-homework-central-migration': 'Backend migration',
-  'role-baker-hill-intern': 'Baker Hill intern',
-  'role-emr-client-project': 'EMR client project',
-  'role-iu-homework-central-tutor': 'Teaching assistant',
+  'role-homework-central-migration': 'Developer and project lead',
+  'role-baker-hill-intern': 'Software engineer intern',
+  'role-emr-client-project': 'Software engineer, client-sponsored project',
+  'role-iu-homework-central-tutor': 'STEM tutor',
 };
-
-/** Most ids one request may name. */
-export const MAX_CHOSEN_IDS = 20;
 
 const knows = (map, id) => (map instanceof Map ? map.has(id) : Object.hasOwn(map, id));
 const idsOf = (map) => (map instanceof Map ? [...map.keys()] : Object.keys(map));
 
 /**
  * The ids a request names, checked against `map` (an object or a Map): every one must be
- * a string the map has as its own key. The result is without repeats and in the map's
+ * a string the map has as its own key, and the list is no longer than the map. The result is without repeats and in the map's
  * order. Anything else, an empty list included, is `null`.
  */
 export function chosenIds(value, map) {
-  if (!Array.isArray(value) || value.length === 0 || value.length > MAX_CHOSEN_IDS) return null;
+  if (!Array.isArray(value) || value.length === 0 || value.length > idsOf(map).length) return null;
   if (value.some((id) => typeof id !== 'string' || !knows(map, id))) return null;
   const wanted = new Set(value);
   return idsOf(map).filter((id) => wanted.has(id));

@@ -1,7 +1,9 @@
 /** What a reader can choose to receive: project releases, experience updates, or both. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import worker, { experienceTopic, kindsOf, signToken, topicMap } from './index.mjs';
+import { createHash } from 'node:crypto';
+import worker, { experienceTopic, kindsOf, signToken, topicMap, verifyToken } from './index.mjs';
+import { ROLE_LABELS, TOPIC_LABELS } from './topics.mjs';
 
 const projectTopics = { flinstone: 'topic-flinstone', keyquorum: 'topic-keyquorum', qpu: 'topic-qpu', 'homework-central': 'topic-hc' };
 const environmentWith = (topics) => ({
@@ -402,4 +404,56 @@ test('the welcome email carries the chosen topics in the manage link', async (t)
   const token = decodeURIComponent(welcome.match(/newsletter-manage=([\w.-]+)/)[1]);
   const { verifyToken } = await import('./index.mjs');
   assert.deepEqual((await verifyToken(env, token, 'm')).g, ['c', 'react']);
+});
+
+const everyChoice = () => ({
+  kinds: ['projects', 'experience'],
+  projects: Object.keys(projectTopics),
+  roles: Object.keys(roleTopics).concat('role-homework-central-migration'),
+  topics: Object.keys(TOPIC_LABELS),
+});
+
+test('a sign-up with every project, role and topic is accepted, signed and confirmed', async (t) => {
+  const env = environmentWith({ ...projectTopics, experience: 'topic-experience', ...roleTopics, 'role-homework-central-migration': 'topic-migration' });
+  const calls = mockProviders(t);
+  const email = `${'a'.repeat(242)}@example.com`;
+  assert.equal(email.length, 254);
+  const response = await worker.fetch(post('/api/newsletter/subscribe', { email, token: 'turnstile', ...everyChoice() }), env);
+  assert.equal(response.status, 200);
+  const link = resendCalls(calls)[0].body.text.match(/confirm\?t=(\S+)/)[1];
+  assert.ok(link.length <= 2048, `token is ${link.length} chars`);
+  const payload = await verifyToken(env, link, 'c');
+  assert.deepEqual(payload.r, Object.keys(ROLE_LABELS));
+  assert.deepEqual(payload.g, Object.keys(TOPIC_LABELS));
+  t.mock.restoreAll();
+  const confirmCalls = mockProviders(t);
+  assert.equal((await worker.fetch(confirmForm(link), env)).status, 200);
+  assert.ok(createdTopics(confirmCalls).length >= 5 + 4);
+});
+
+test('saving preferences accepts every topic and role', async (t) => {
+  const env = environmentWithRoles();
+  mockProviders(t);
+  const { roles, topics } = everyChoice();
+  const response = await worker.fetch(preferences({ t: await manageToken(env), action: 'save', kinds: ['experience'], roles, topics }), env);
+  assert.equal(response.status, 200);
+});
+
+test('an empty roles list is refused even when experience is off', async (t) => {
+  const calls = mockProviders(t);
+  const response = await worker.fetch(subscribe({ kinds: ['projects'], roles: [] }), environmentWithRoles());
+  assert.equal(response.status, 400);
+  assert.equal(calls.length, 0);
+});
+
+test('confirmation keys differ per choice, and a choice without roles or topics keeps its old key', async (t) => {
+  const env = environmentWithRoles();
+  const calls = mockProviders(t);
+  const choices = [{ kinds: ['experience'] }, { kinds: ['experience'], roles: ['role-emr-client-project'] }, { kinds: ['experience'], roles: ['role-baker-hill-intern'] }, { kinds: ['experience'], topics: ['c'] }, { kinds: ['experience'], topics: ['rust'] }, { kinds: ['projects'] }];
+  for (const extra of choices) await worker.fetch(subscribe(extra), env);
+  const keys = resendCalls(calls).map((call) => call.options.headers['Idempotency-Key'].split('/')[2]);
+  assert.equal(new Set(keys).size, choices.length);
+  assert.deepEqual(keys.map((key) => key.length), [8, 16, 16, 16, 16, 8]);
+  const projectsOnly = createHash('sha256').update('*').digest('hex').slice(0, 8);
+  assert.equal(keys[5], projectsOnly);
 });

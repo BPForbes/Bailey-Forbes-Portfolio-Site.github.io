@@ -56,7 +56,7 @@ const hostnames = new Set(['bailey-forbes.com', 'www.bailey-forbes.com']);
 const TURNSTILE_ACTION = 'contact';
 const linkPrefixes = ['https://github.com/BPForbes/', 'https://bailey-forbes.com/'];
 const eventId = /^[A-Za-z0-9:._#/-]{1,200}$/;
-const tokenShape = /^[A-Za-z0-9_-]{10,1024}\.[A-Za-z0-9_-]{20,128}$/;
+const tokenShape = /^[A-Za-z0-9_-]{10,2048}\.[A-Za-z0-9_-]{20,128}$/;
 const emailShape = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const segmentShape = /^[A-Za-z0-9-]{1,100}$/;
 const RESEND = 'https://api.resend.com';
@@ -269,9 +269,15 @@ function choiceClaims({ projects, experience, roles, topics }) {
   };
 }
 
-/** Idempotency-key part for a choice; projects only keeps the key it always had. */
-const choiceKey = ({ projects, experience, roles, topics }) => hex(
-  `${(projects ?? ['*']).join(',')}${experience ? '+experience' : ''}${experience && roles ? `+roles:${roles.join(',')}` : ''}${topics?.length ? `+topics:${topics.join(',')}` : ''}`, 4);
+/**
+ * Idempotency-key part for a choice. A choice without roles or topics keeps the 4-byte key
+ * it always had; role and topic subsets are many, so they get 8 bytes against collisions.
+ */
+const choiceKey = ({ projects, experience, roles, topics }) => {
+  const subset = Boolean(experience && roles) || Boolean(topics?.length);
+  return hex(
+    `${(projects ?? ['*']).join(',')}${experience ? '+experience' : ''}${experience && roles ? `+roles:${roles.join(',')}` : ''}${topics?.length ? `+topics:${topics.join(',')}` : ''}`, subset ? 8 : 4);
+};
 
 const encoder = new TextEncoder();
 
