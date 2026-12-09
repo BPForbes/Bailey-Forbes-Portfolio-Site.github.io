@@ -15,10 +15,13 @@ import {
   TOPICS,
   TOPIC_KIND_LABELS,
   matchesSelection,
+  applySelection,
   parseTopicsParam,
+  presentTopics,
   serializeTopics,
   topicById,
 } from "../modules/topics.js";
+import { withTopics } from "../modules/topics-carry.js";
 
 const PAGES = ["home/index.html", "projects/index.html"];
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -69,7 +72,7 @@ for (const page of PAGES) {
     }
   });
 
-  test(`${page}: every filter item carries at least one topic, and the control is hidden without script`, () => {
+  test(`${page}: every filter item carries at least one topic, `, () => {
     const html = read(page);
     const items = html.split(/(?=<(?:article|li)\b[^>]*\bdata-filter-item\b)/).slice(1);
     assert.ok(items.length > 0, "no filter items");
@@ -79,9 +82,79 @@ for (const page of PAGES) {
       const body = item.slice(0, item.indexOf(`</${tag}>`, tag === "li" ? item.indexOf("</a>") : 0));
       assert.match(body, /data-topic="/, `filter item without a topic: ${body.slice(0, 120)}`);
     }
-    assert.match(html, /data-topic-filter[^>]*\bhidden\b/, "the filter control must start hidden");
   });
 }
+
+test("home has the one filter control, and it starts hidden without script", () => {
+  assert.match(read("home/index.html"), /data-topic-filter[^>]*\bhidden\b/);
+});
+
+test("projects has no control, only a banner that starts hidden and announces itself", () => {
+  const html = read("projects/index.html");
+  assert.doesNotMatch(html, /data-topic-filter/);
+  assert.match(html, /<p class="topic-banner" role="status" data-topic-banner hidden>/);
+});
+
+// A minimal element: enough of the DOM for the pure matching code.
+function fakeItem(topics) {
+  const chips = topics.map((id) => ({
+    dataset: { topic: id },
+    matched: false,
+    toggleAttribute(_name, on) {
+      this.matched = on;
+    },
+  }));
+  return { hidden: false, chips, querySelectorAll: () => chips };
+}
+
+test("applySelection hides non-matching items, marks chips and reports the empty line", () => {
+  const a = fakeItem(["c", "react"]);
+  const b = fakeItem(["rust"]);
+  const empty = { hidden: true };
+  const groups = [{ group: {}, empty, noun: "project", members: [a, b] }];
+  assert.equal(applySelection(groups, new Set(["rust"])), 1);
+  assert.deepEqual([a.hidden, b.hidden], [true, false]);
+  assert.equal(b.chips[0].matched, true);
+  assert.equal(empty.hidden, true);
+  assert.equal(applySelection(groups, new Set(["java"])), 0);
+  assert.equal(empty.hidden, false);
+  assert.equal(applySelection(groups, new Set()), 2);
+  assert.deepEqual([a.hidden, b.hidden, empty.hidden], [false, false, true]);
+});
+
+test("presentTopics counts each topic once per item", () => {
+  const items = [fakeItem(["c", "c", "react"]), fakeItem(["c"])];
+  const root = { querySelectorAll: () => items };
+  assert.deepEqual([...presentTopics(root)], [["c", 2], ["react", 1]]);
+});
+
+test("withTopics sets, replaces and removes the query and keeps the fragment", () => {
+  const base = "https://bailey-forbes.com/home/";
+  assert.equal(withTopics("/projects/", base, "c,react"), "/projects/?topics=c,react");
+  assert.equal(withTopics("/projects/?x=1#about", base, "c"), "/projects/?x=1&topics=c#about");
+  assert.equal(withTopics("/projects/?topics=rust#about", base, "c"), "/projects/?topics=c#about");
+  assert.equal(withTopics("/projects/?topics=rust", base, ""), "/projects/");
+  assert.equal(withTopics("../projects/emr/", base, "c"), "/projects/emr/?topics=c");
+});
+
+test("withTopics leaves external, PDF, mailto and fragment-only links alone", () => {
+  const base = "https://bailey-forbes.com/home/";
+  for (const href of ["https://github.com/BPForbes", "mailto:a@b.c", "tel:123", "/resume.pdf", "#story", ""]) {
+    assert.equal(withTopics(href, base, "c"), undefined, href);
+  }
+});
+
+test("legacy redirect stubs forward the query and fragment", () => {
+  for (const id of ["emr", "flinstone", "homework-central", "keyquorum", "qpu"]) {
+    assert.ok(
+      read(`projects/${id}.html`).includes(`location.replace('/projects/${id}/' + location.search + location.hash)`),
+      id,
+    );
+  }
+  const timeline = read("timeline.html");
+  assert.ok(timeline.includes('location.replace("/projects/" + location.search + location.hash)'));
+  assert.equal(read("timeline/index.html"), timeline);
+});
 
 test("every topic is used somewhere on the site", () => {
   const html = PAGES.map(read).join("\n");

@@ -4439,6 +4439,20 @@ html.js .story-beat.is-seen:has(+ .story-beat.is-seen)::before {
   margin-top: var(--space-3);
 }
 
+.topic-banner {
+  margin: 0 0 var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border: var(--rule) solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+}
+
+.topic-banner a {
+  display: inline-block;
+  min-height: 24px;
+  margin-inline-start: var(--space-2);
+}
+
 .filter-empty {
   margin: var(--space-3) 0 0;
   padding: var(--space-3) var(--space-4);

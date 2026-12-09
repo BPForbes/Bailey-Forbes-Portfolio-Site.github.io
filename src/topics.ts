@@ -13,6 +13,9 @@
  * matches. A chip's text must equal its topic's label here; the test suite
  * checks every page for that.
  *
+ * `applySelection` and `mountCarriedFilter` let a page without the control
+ * follow a `?topics=` carried from home.
+ *
  * The filter is OR: an item stays visible if it has any selected topic. With
  * nothing selected everything is visible, which is also the state with
  * scripting off, because the control itself is only revealed by script.
@@ -107,27 +110,48 @@ export function topicsOf(item: Element): string[] {
     .filter((id) => BY_ID.has(id));
 }
 
-/**
- * Build every `[data-topic-filter]` control on the page and wire it to the
- * page's `[data-filter-item]` elements. One selection per page: if a page had
- * two controls they would share it.
- */
-export function mountTopicFilters(): void {
-  const mounts = Array.from(document.querySelectorAll<HTMLElement>("[data-topic-filter]"));
-  const items = Array.from(document.querySelectorAll<HTMLElement>("[data-filter-item]"));
-  if (mounts.length === 0 || items.length === 0) return;
+/** One `[data-filter-group]` and the items inside it. */
+export interface FilterGroup {
+  readonly group: Element;
+  readonly empty: HTMLElement;
+  readonly noun: string;
+  readonly members: readonly HTMLElement[];
+}
 
-  const itemTopics = new Map(items.map((item) => [item, topicsOf(item)]));
+/** How many filter items carry each topic. Only topics with a count are offered. */
+export function presentTopics(root: ParentNode): Map<string, number> {
   const counts = new Map<string, number>();
-  for (const topics of itemTopics.values()) {
-    for (const id of new Set(topics)) counts.set(id, (counts.get(id) ?? 0) + 1);
+  for (const item of Array.from(root.querySelectorAll<HTMLElement>("[data-filter-item]"))) {
+    for (const id of new Set(topicsOf(item))) counts.set(id, (counts.get(id) ?? 0) + 1);
   }
-  const present = TOPICS.filter((topic) => counts.has(topic.id));
-  if (present.length === 0) return;
+  return counts;
+}
 
-  // Groups give the status line its nouns ("2 of 5 projects") and get an
-  // empty-state line of their own when everything in them is filtered out.
-  const groups = Array.from(document.querySelectorAll<HTMLElement>("[data-filter-group]")).map((group) => {
+/**
+ * Hide the items of every group that do not match, mark the matching chips,
+ * and show each group's empty line when nothing in it is left. Returns how
+ * many items stay visible. Both the home filter and the carried filter on
+ * the Projects page call this, so there is one copy of the matching.
+ */
+export function applySelection(groups: readonly FilterGroup[], selected: ReadonlySet<string>): number {
+  let shown = 0;
+  for (const { members, empty } of groups) {
+    for (const item of members) {
+      item.hidden = !matchesSelection(topicsOf(item), selected);
+      if (!item.hidden) shown += 1;
+      item.querySelectorAll<HTMLElement>(".chip[data-topic]").forEach((chip) => {
+        chip.toggleAttribute("data-match", selected.has(chip.dataset.topic ?? ""));
+      });
+    }
+    empty.hidden = selected.size === 0 || members.some((item) => !item.hidden);
+  }
+  return shown;
+}
+
+/** Groups give the status line its nouns and get an empty-state line of their own. */
+export function collectGroups(root: ParentNode = document): FilterGroup[] {
+  const items = Array.from(root.querySelectorAll<HTMLElement>("[data-filter-item]"));
+  return Array.from(root.querySelectorAll<HTMLElement>("[data-filter-group]")).map((group) => {
     const empty = document.createElement("p");
     empty.className = "filter-empty";
     empty.hidden = true;
@@ -140,6 +164,53 @@ export function mountTopicFilters(): void {
       members: items.filter((item) => group.contains(item)),
     };
   });
+}
+
+/** Topic labels in display order, for a status line. */
+function labelsOf(selected: ReadonlySet<string>): string[] {
+  return TOPICS.filter((topic) => selected.has(topic.id)).map((topic) => topic.label);
+}
+
+/**
+ * The Projects page (and any page with filterable items but no control) follows
+ * the `?topics=` carried from home: it hides what does not match and fills the
+ * banner. It never writes the URL; only the control on home does.
+ */
+export function mountCarriedFilter(): void {
+  if (document.querySelector("[data-topic-filter]")) return;
+  const banner = document.querySelector<HTMLElement>("[data-topic-banner]");
+  const groups = collectGroups();
+  if (!banner || groups.length === 0) return;
+  const text = banner.querySelector<HTMLElement>("[data-topic-banner-text]") ?? banner;
+
+  const render = (): void => {
+    const available = presentTopics(document);
+    const selected = new Set(parseTopicsParam(window.location.search).filter((id) => available.has(id)));
+    applySelection(groups, selected);
+    banner.hidden = selected.size === 0;
+    const parts = groups
+      .filter(({ members }) => members.length > 0)
+      .map(({ members, noun }) => `${members.filter((item) => !item.hidden).length} of ${plural(members.length, noun)}`);
+    text.textContent = `Showing ${parts.join(" and ")} tagged ${labelsOf(selected).join(" or ")}.`;
+  };
+  render();
+  window.addEventListener("popstate", render);
+}
+
+/**
+ * Build every `[data-topic-filter]` control on the page and wire it to the
+ * page's `[data-filter-item]` elements. One selection per page: if a page had
+ * two controls they would share it.
+ */
+export function mountTopicFilters(): void {
+  const mounts = Array.from(document.querySelectorAll<HTMLElement>("[data-topic-filter]"));
+  if (mounts.length === 0) return;
+
+  const counts = presentTopics(document);
+  const present = TOPICS.filter((topic) => counts.has(topic.id));
+  if (present.length === 0) return;
+
+  const groups = collectGroups();
 
   const selected = new Set(parseTopicsParam(window.location.search).filter((id) => counts.has(id)));
   const buttons: HTMLButtonElement[] = [];
@@ -148,15 +219,7 @@ export function mountTopicFilters(): void {
   const summaries: HTMLElement[] = [];
 
   const apply = (announce: boolean): void => {
-    for (const [item, topics] of itemTopics) {
-      item.hidden = !matchesSelection(topics, selected);
-      item.querySelectorAll<HTMLElement>(".chip[data-topic]").forEach((chip) => {
-        chip.toggleAttribute("data-match", selected.has(chip.dataset.topic ?? ""));
-      });
-    }
-    for (const { members, empty } of groups) {
-      empty.hidden = selected.size === 0 || members.some((item) => !item.hidden);
-    }
+    applySelection(groups, selected);
     for (const button of buttons) {
       button.setAttribute("aria-pressed", String(selected.has(button.dataset.topicToggle ?? "")));
     }
@@ -166,7 +229,7 @@ export function mountTopicFilters(): void {
     }
 
     if (announce) {
-      const labels = TOPICS.filter((topic) => selected.has(topic.id)).map((topic) => topic.label);
+      const labels = labelsOf(selected);
       const parts = groups
         .filter(({ members }) => members.length > 0)
         .map(({ members, noun }) => `${members.filter((item) => !item.hidden).length} of ${plural(members.length, noun)}`);
