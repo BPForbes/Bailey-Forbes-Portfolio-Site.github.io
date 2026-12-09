@@ -43,6 +43,7 @@
  */
 
 import { experienceBody } from './email/experience.mjs';
+import { ROLE_LABELS, TOPIC_LABELS, chosenIds } from './topics.mjs';
 import { ALL_PROJECTS_UPDATES, PROJECTS, TEMPLATES, UPDATE_RAW_HTML, projectInfo, projectList, render, requiredKeys, updateVariables } from './templates.mjs';
 
 const origins = new Set(['https://bailey-forbes.com', 'https://www.bailey-forbes.com']);
@@ -108,50 +109,46 @@ const MANAGE_TTL_SECONDS = 30 * 24 * 3600;
 const DAY_SECONDS = 24 * 3600;
 
 /**
- * Project id to Resend topic id, from NEWSLETTER_TOPICS (an object in wrangler.jsonc,
- * or the same as JSON text). Only projects templates.mjs knows, in its order, with a
- * well-formed id. Empty when unset: the Worker then answers 503 to sign-ups and sends.
+ * Key to Resend topic id for the `keys` that NEWSLETTER_TOPICS (an object in
+ * wrangler.jsonc, or the same as JSON text) lists with a well-formed id, in the order
+ * of `keys`. The one place that file is read.
  */
-export function topicMap(env) {
+export function topicsFor(env, keys) {
   let raw = env.NEWSLETTER_TOPICS;
   if (typeof raw === 'string') {
     try { raw = JSON.parse(raw); } catch { raw = undefined; }
   }
   const map = new Map();
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return map;
-  for (const project of Object.keys(PROJECTS)) {
-    const id = raw[project];
-    if (typeof id === 'string' && topicIdShape.test(id)) map.set(project, id);
+  for (const key of keys) {
+    const id = Object.hasOwn(raw, key) ? raw[key] : undefined;
+    if (typeof id === 'string' && topicIdShape.test(id)) map.set(key, id);
   }
   return map;
 }
 
 /**
- * The projects a request asks for. `undefined` (absent) means every project. Otherwise
- * a list of known project ids with a topic, in the map's order, without repeats; an
- * empty or unknown choice is `null` (refused).
+ * Project id to Resend topic id: only projects templates.mjs knows, in its order. Empty
+ * when unset: the Worker then answers 503 to sign-ups and sends.
  */
-function chosenProjects(value, map) {
-  if (value === undefined) return undefined;
-  if (!Array.isArray(value) || value.length === 0 || value.length > 20) return null;
-  const wanted = new Set(value);
-  if ([...wanted].some((id) => typeof id !== 'string' || !map.has(id))) return null;
-  return [...map.keys()].filter((id) => wanted.has(id));
-}
+export const topicMap = (env) => topicsFor(env, Object.keys(PROJECTS));
+
+/** Role id to Resend topic id, for the roles ROLE_LABELS knows. A role without one is never emailed. */
+export const roleTopicMap = (env) => topicsFor(env, Object.keys(ROLE_LABELS));
 
 /**
  * The Resend topic id for experience updates: key `experience` of NEWSLETTER_TOPICS, with
  * the same id shape as a project's. Undefined when unset, which switches the whole feature
  * off. It is not a project (PROJECTS), so topicMap never lists it.
  */
-export function experienceTopic(env) {
-  let raw = env.NEWSLETTER_TOPICS;
-  if (typeof raw === 'string') {
-    try { raw = JSON.parse(raw); } catch { raw = undefined; }
-  }
-  const id = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw.experience : undefined;
-  return typeof id === 'string' && topicIdShape.test(id) ? id : undefined;
-}
+export const experienceTopic = (env) => topicsFor(env, ['experience']).get('experience');
+
+/**
+ * The projects a request asks for. `undefined` (absent) means every project. Otherwise
+ * a list of known project ids with a topic, in the map's order, without repeats; an
+ * empty or unknown choice is `null` (refused).
+ */
+const chosenProjects = (value, map) => (value === undefined ? undefined : chosenIds(value, map));
 
 const KIND_NAMES = ['projects', 'experience'];
 const NO_KIND = 'Choose at least one kind of update.';
@@ -181,14 +178,32 @@ export function kindsOf(payload) {
 }
 
 /**
- * Every project topic, opted in for the chosen projects (all of them when `projects` is
- * undefined, none when it is empty). When `experienceId` is given the experience topic
- * follows, opted in or out explicitly; without it nothing is said about experience.
+ * One explicit setting per entry (`{ kind, key, id }`): opted in when its key is in
+ * `chosen`, opted out otherwise, so a topic's own default never decides.
  */
-const topicSettings = (map, projects, experience, experienceId) => [
-  ...[...map].map(([project, id]) => ({ id, subscription: !projects || projects.includes(project) ? 'opt_in' : 'opt_out' })),
-  ...(experienceId ? [{ id: experienceId, subscription: experience ? 'opt_in' : 'opt_out' }] : []),
-];
+const topicSettings = (entries, chosen) => entries.map(({ id, key }) => ({ id, subscription: chosen.has(key) ? 'opt_in' : 'opt_out' }));
+
+const entriesOf = (kind, map) => [...map].map(([key, id]) => ({ kind, key, id }));
+
+/**
+ * The settings a choice writes: every project topic (all on when `projects` is undefined),
+ * and, once the choice says whether experience is on, the experience topic and every role
+ * topic. Roles follow experience: off with it, and all on when `roles` is undefined.
+ * A choice that says nothing about experience (`experience` undefined) leaves both alone.
+ */
+function settingsFor(env, { projects, experience, roles }) {
+  const projectMap = topicMap(env);
+  const entries = entriesOf('project', projectMap);
+  const chosen = new Set(projects ?? projectMap.keys());
+  if (experience !== undefined) {
+    entries.push(...entriesOf('experience', topicsFor(env, ['experience'])), ...entriesOf('role', roleTopicMap(env)));
+    if (experience) {
+      chosen.add('experience');
+      for (const role of roles ?? Object.keys(ROLE_LABELS)) chosen.add(role);
+    }
+  }
+  return topicSettings(entries, chosen);
+}
 
 /** "KeyQuorum and QPU" for the chosen projects, or undefined for every project (the template's own words). */
 const chosenNames = (projects) => (projects ? projectList(projects) : undefined);
@@ -210,31 +225,53 @@ const chosenVariables = (projects, experience = false) => {
   return { ...(names?.length ? { PROJECTS: names } : {}), UPDATES: updatesPhrase(projects, experience) };
 };
 
+const NO_ROLES = 'None of the roles match that choice. Clear the roles to get every role.';
+const NO_TOPICS = 'Some of those topics are not known.';
+
+/** The topics a request names: none when absent or empty; `null` when any is unknown. */
+const requestedTopics = (value) => (value === undefined || (Array.isArray(value) && value.length === 0) ? [] : chosenIds(value, TOPIC_LABELS));
+
 /**
  * What a request chose. `projects` is undefined for every project, a list, or [] when only
- * experience was asked for. `experience` is false when the request did not say, except
- * that a preferences save (`keepExperience`) then gets undefined: leave it untouched.
- * A refusal is `[status, message]`.
+ * experience was asked for. `roles` is undefined for every role, else a list of role ids.
+ * `topics` is the site topics the reader filtered by ([] for none); the Worker only
+ * echoes them in emails and the manage link. `experience` is false when the request did
+ * not say, except that a preferences save (`keepExperience`) then gets undefined: leave it
+ * untouched. A refusal is `[status, message]`.
  */
 function requestedChoice(data, env, keepExperience = false) {
   const kinds = requestedKinds(data.kinds);
   if (kinds === null) return { refusal: [400, NO_KIND] };
   if (kinds?.experience && !experienceTopic(env)) return { refusal: [503, NO_EXPERIENCE] };
+  const roles = data.roles === undefined ? undefined : chosenIds(data.roles, ROLE_LABELS);
+  if (roles === null) return { refusal: [400, NO_ROLES] };
+  const topics = requestedTopics(data.topics);
+  if (topics === null) return { refusal: [400, NO_TOPICS] };
   const experience = kinds ? kinds.experience : (keepExperience ? undefined : false);
-  if (kinds && !kinds.projects) return { projects: [], experience };
+  if (kinds && !kinds.projects) return { projects: [], experience, roles, topics };
   const projects = chosenProjects(data.projects, topicMap(env));
   if (projects === null) return { refusal: [400, NO_PROJECTS] };
-  return { projects, experience };
+  return { projects, experience, roles, topics };
 }
 
-/** The signed token's claims for a choice: `t` (projects) and `k` (kinds), each only when needed. */
-function choiceClaims({ projects, experience }) {
+/**
+ * The signed token's claims for a choice: `t` (projects), `r` (roles) and `g` (topics) as
+ * lists, `k` (kinds); each only when it differs from the default, so older tokens still
+ * mean what they meant (absent `r` is every role, absent `g` is no topic).
+ */
+function choiceClaims({ projects, experience, roles, topics }) {
   const code = kindCode({ projects: projects?.length !== 0, experience });
-  return { ...(projects?.length ? { t: projects } : {}), ...(code ? { k: code } : {}) };
+  return {
+    ...(projects?.length ? { t: projects } : {}),
+    ...(experience && roles ? { r: roles } : {}),
+    ...(topics?.length ? { g: topics } : {}),
+    ...(code ? { k: code } : {}),
+  };
 }
 
 /** Idempotency-key part for a choice; projects only keeps the key it always had. */
-const choiceKey = (projects, experience) => hex(`${(projects ?? ['*']).join(',')}${experience ? '+experience' : ''}`, 4);
+const choiceKey = ({ projects, experience, roles, topics }) => hex(
+  `${(projects ?? ['*']).join(',')}${experience ? '+experience' : ''}${experience && roles ? `+roles:${roles.join(',')}` : ''}${topics?.length ? `+topics:${topics.join(',')}` : ''}`, 4);
 
 const encoder = new TextEncoder();
 
@@ -439,7 +476,7 @@ async function subscribe(request, env, base) {
     const confirmToken = await signToken(env, { p: 'c', e: email, x: slot + RESEND_COOLDOWN_SECONDS + CONFIRM_TTL_SECONDS, ...choiceClaims(choice) });
     // The choice is part of the key, so a sign-up with a different choice gets its own email.
     const response = await sendTemplate(env, 'confirm', email, { CONFIRM_URL: `${base}/newsletter/confirm?t=${confirmToken}`, ...chosenVariables(projects, experience) }, {
-      idempotencyKey: `newsletter-confirm/${await hex(email, 16)}/${await choiceKey(projects, experience)}/${slot}`,
+      idempotencyKey: `newsletter-confirm/${await hex(email, 16)}/${await choiceKey(choice)}/${slot}`,
     });
     // A 409 confirms nothing. concurrent_idempotent_requests: an identical request is
     // still being sent, and it may yet fail, so the visitor is told to try again if no
@@ -473,9 +510,9 @@ async function tokenFrom(request, url) {
  * is created there; an existing contact (one who unsubscribed before, or is changing
  * its choice by signing up again) is resubscribed, added and given exactly this choice.
  */
-async function addSubscriber(env, email, { projects, experience }) {
+async function addSubscriber(env, email, choice) {
   const path = `/contacts/${encodeURIComponent(email)}`;
-  const topics = topicSettings(topicMap(env), projects, experience, experienceTopic(env));
+  const topics = settingsFor(env, choice);
   const existing = await resend(env, 'GET', path);
   if (existing.status === 404) {
     const created = await resend(env, 'POST', '/contacts', { email, unsubscribed: false, segments: [{ id: env.NEWSLETTER_SEGMENT_ID }], topics });
@@ -508,9 +545,9 @@ async function segmentMember(env, path) {
 }
 
 /** A link to the site's form in preferences mode for this address. The token sits in the fragment, so no server or referrer sees it. */
-async function preferencesUrl(env, email) {
+async function preferencesUrl(env, email, topics = []) {
   const day = Math.floor(Date.now() / 1000 / DAY_SECONDS) * DAY_SECONDS;
-  const token = await signToken(env, { p: 'm', e: email, x: day + DAY_SECONDS + MANAGE_TTL_SECONDS });
+  const token = await signToken(env, { p: 'm', e: email, x: day + DAY_SECONDS + MANAGE_TTL_SECONDS, ...(topics.length ? { g: topics } : {}) });
   return `${SITE_FORM.split('#')[0]}#newsletter-manage=${token}`;
 }
 
@@ -518,11 +555,11 @@ async function preferencesUrl(env, email) {
  * One short welcome email after a confirmation. It is a courtesy: a failure is
  * ignored, and pressing the button twice in a day sends it once (idempotency key).
  */
-async function sendWelcome(env, email, { projects, experience }) {
+async function sendWelcome(env, email, choice) {
   if (!env.NEWSLETTER_FROM) return;
   try {
-    const variables = { PREFERENCES_URL: await preferencesUrl(env, email), ...chosenVariables(projects, experience) };
-    await sendTemplate(env, 'welcome', email, variables, { idempotencyKey: `newsletter-welcome/${await hex(email, 16)}/${await choiceKey(projects, experience)}` });
+    const variables = { PREFERENCES_URL: await preferencesUrl(env, email, choice.topics), ...chosenVariables(choice.projects, choice.experience) };
+    await sendTemplate(env, 'welcome', email, variables, { idempotencyKey: `newsletter-welcome/${await hex(email, 16)}/${await choiceKey(choice)}` });
   } catch {
     // The subscription is saved; the welcome is optional.
   }
@@ -535,8 +572,9 @@ async function confirm(request, env, url) {
   const payload = await verifyToken(env, token, 'c');
   const kinds = kindsOf(payload);
   const projects = payload && kinds ? (kinds.projects ? chosenProjects(payload.t, topicMap(env)) : []) : null;
-  if (!payload || projects === null) return page(400, 'Link expired', 'This confirmation link is invalid or has expired. Please sign up again on bailey-forbes.com.');
-  const choice = { projects, experience: kinds.experience };
+  const claimed = payload && kinds ? claimedLists(payload) : null;
+  if (!payload || projects === null || !claimed) return page(400, 'Link expired', 'This confirmation link is invalid or has expired. Please sign up again on bailey-forbes.com.');
+  const choice = { projects, experience: kinds.experience, ...claimed };
   if (choice.experience && !experienceTopic(env)) return page(503, 'Not available', NO_EXPERIENCE);
   const which = updatesPhrase(projects, choice.experience);
   if (request.method === 'GET') {
@@ -551,6 +589,17 @@ async function confirm(request, env, url) {
     // Fall through to the same answer as a refusal.
   }
   return page(502, 'Try again later', 'Your subscription could not be saved just now. Please press the link in your email again later.');
+}
+
+/**
+ * The role and topic lists a signed payload carries. Absent `r` is every role (undefined)
+ * and absent `g` is no topic; a present one must be a valid, non-empty list. `null` when
+ * either is malformed, which makes the link invalid.
+ */
+function claimedLists(payload) {
+  const roles = payload.r === undefined ? undefined : chosenIds(payload.r, ROLE_LABELS);
+  const topics = payload.g === undefined ? [] : chosenIds(payload.g, TOPIC_LABELS);
+  return roles === null || topics === null ? null : { roles, topics };
 }
 
 /**
@@ -575,6 +624,7 @@ async function preferences(request, env) {
   const payload = await verifyToken(env, data?.t, 'm');
   if (!payload) return reply(400, 'This link has expired. Sign up again with the form to change what you get.');
   const map = topicMap(env);
+  const roleMap = roleTopicMap(env);
   const path = `/contacts/${encodeURIComponent(payload.e)}`;
   const gone = () => reply(404, 'This address is not subscribed. Sign up again with the form.');
 
@@ -591,18 +641,21 @@ async function preferences(request, env) {
       // Unlike a project, an experience topic nobody set is off.
       const experienceId = experienceTopic(env);
       const experience = Boolean(experienceId) && subscription.get(experienceId) === 'opt_in';
-      return reply(200, 'Loaded.', { email: payload.e, projects, all: projects.length === map.size, experience });
+      // Role topics are like experience: one nobody set is off.
+      const roles = [...roleMap].filter(([, id]) => subscription.get(id) === 'opt_in').map(([role]) => role);
+      const claimed = claimedLists(payload);
+      return reply(200, 'Loaded.', { email: payload.e, projects, all: projects.length === map.size, experience, roles, topics: claimed?.topics ?? [] });
     }
     if (data.action === 'save') {
       const choice = requestedChoice(data, env, true);
       if (choice.refusal) return reply(choice.refusal[0], choice.refusal[1]);
       const { projects, experience } = choice;
-      const experienceId = experience === undefined ? undefined : experienceTopic(env);
-      const saved = await resend(env, 'PATCH', `${path}/topics`, topicSettings(map, projects, experience, experienceId));
+      const saved = await resend(env, 'PATCH', `${path}/topics`, settingsFor(env, choice));
       if (saved.status === 404) return gone();
       if (!saved.ok) return reply(502, 'Could not save your choice just now. Please try again later.');
       const chosen = projects ?? [...map.keys()];
-      return reply(200, `Saved. You will get emails about ${updatesPhrase(projects, experience)}.`, { projects: chosen, all: !projects, ...(experience === undefined ? {} : { experience }) });
+      const savedRoles = experience ? (choice.roles ?? [...roleMap.keys()]).filter((role) => roleMap.has(role)) : [];
+      return reply(200, `Saved. You will get emails about ${updatesPhrase(projects, experience)}.`, { projects: chosen, all: !projects, topics: choice.topics, ...(experience === undefined ? {} : { experience, roles: savedRoles }) });
     }
     if (data.action === 'delete') {
       const deleted = await resend(env, 'DELETE', path);
@@ -724,6 +777,17 @@ async function freshAndDraft(env, events, prefix = BROADCAST_PREFIX) {
   return { fresh: keyed.filter(({ key }) => !announced.has(key)), draftFor };
 }
 
+/** Items grouped by `keyOf(item)`, in first-seen order. */
+function groupBy(items, keyOf) {
+  const groups = new Map();
+  for (const item of items) {
+    const key = keyOf(item);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(item);
+  }
+  return groups;
+}
+
 /**
  * Create the broadcast (unless one of `drafts` can be reused) and send it: `{ id }` or `{ failure }`.
  * A draft is reused only while it still goes to the configured segment and topic; one
@@ -813,11 +877,7 @@ async function send(request, env) {
     // One broadcast per project, to that project's topic only. A project with no
     // topic (no releases to announce) is skipped and reported.
     const map = topicMap(env);
-    const groups = new Map();
-    for (const item of fresh) {
-      if (!groups.has(item.event.project)) groups.set(item.event.project, []);
-      groups.get(item.event.project).push(item);
-    }
+    const groups = groupBy(fresh, ({ event }) => event.project);
     const sent = [];
     const skipped = [];
     const broadcasts = [];
@@ -914,32 +974,52 @@ function experienceExtras(data) {
   return { note, resume: data.resume === true };
 }
 
+/** Group key of experience events that belong to no role: figures, and anything without a role id. */
+const GENERAL_GROUP = 'experience';
+
+/** Where an experience event goes: its role's topic, or the general experience topic. */
+const experienceGroup = (event) => (event.kind === 'figures' || !event.roleId ? GENERAL_GROUP : event.roleId);
+
 /**
- * The experience route: the notify workflow's changes to the Experience section go out
- * as ONE broadcast to the experience topic. Bearer token only, like `send`. Without a
- * topic nothing is sent: Resend would otherwise mail the whole segment.
+ * The experience route: the notify workflow's changes to the Experience section. Bearer
+ * token only, like `send`. A role's changes go out as one broadcast to that role's topic,
+ * figures (and any event without a role) as one to the experience topic. A role without a
+ * topic is skipped and reported. Nothing is ever sent without a `topic_id`: Resend would
+ * otherwise mail the whole segment.
  */
 async function experience(request, env) {
   const reply = apiReply;
   const { early, data } = await bearerJson(request, env, { isReady: configured(env, 'RESEND_API_KEY', 'NEWSLETTER_FROM', 'NEWSLETTER_SEND_TOKEN'), max: 65536 });
   if (early) return early;
-  const topicId = experienceTopic(env);
-  if (!topicId) return reply(503, { message: 'Experience updates are not available yet.' });
+  const generalTopic = experienceTopic(env);
+  const roleTopics = roleTopicMap(env);
+  if (!generalTopic && roleTopics.size === 0) return reply(503, { message: 'Experience updates are not available yet.' });
   const events = validExperienceEvents(data?.events);
   const extras = data && typeof data === 'object' ? experienceExtras(data) : undefined;
   if (!events || !extras) return reply(400, { message: 'Invalid events.' });
+  // Only figures (and role-less events) need the experience topic; role changes can go alone.
+  if (!generalTopic && events.some((event) => experienceGroup(event) === GENERAL_GROUP)) return reply(503, { message: 'Experience updates are not available yet.' });
 
   try {
     const plan = await freshAndDraft(env, events, EXPERIENCE_PREFIX);
     if (!plan) return reply(502, { message: 'Could not read existing broadcasts; nothing sent.' });
     if (plan.fresh.length === 0) return reply(200, { message: 'Nothing new.', sent: [], skipped: [], broadcasts: [] });
-    const fresh = plan.fresh.map(({ event }) => event);
-    const content = { name: await broadcastName(fresh, EXPERIENCE_PREFIX), ...experienceBody(fresh, { ...extras, address: env.NEWSLETTER_POSTAL_ADDRESS }) };
-    const delivered = await deliverBroadcast(env, { topicId, drafts: plan.draftFor(plan.fresh.map(({ key }) => key)), content });
-    if (delivered.failure) return reply(502, { message: delivered.failure, sent: [], skipped: [], broadcasts: [] });
-    return reply(200, { message: 'Sent.', sent: fresh.map((event) => event.id), skipped: [], broadcasts: [delivered.id] });
+    const sent = [];
+    const skipped = [];
+    const broadcasts = [];
+    for (const [group, items] of groupBy(plan.fresh, ({ event }) => experienceGroup(event))) {
+      const groupEvents = items.map(({ event }) => event);
+      const topicId = group === GENERAL_GROUP ? generalTopic : roleTopics.get(group);
+      if (!topicId) { skipped.push(...groupEvents.map((event) => event.id)); continue; }
+      const content = { name: await broadcastName(groupEvents, EXPERIENCE_PREFIX), ...experienceBody(groupEvents, { ...extras, address: env.NEWSLETTER_POSTAL_ADDRESS }) };
+      const delivered = await deliverBroadcast(env, { topicId, drafts: plan.draftFor(items.map(({ key }) => key)), content });
+      if (delivered.failure) return reply(502, { message: delivered.failure, sent, skipped, broadcasts });
+      sent.push(...groupEvents.map((event) => event.id));
+      broadcasts.push(delivered.id);
+    }
+    return reply(200, { message: sent.length ? 'Sent.' : 'No role with a topic; nothing sent.', sent, skipped, broadcasts });
   } catch {
-    return reply(502, { message: 'Email service unreachable; nothing was sent.' });
+    return reply(502, { message: 'Email service unreachable; the rest was not sent.' });
   }
 }
 
