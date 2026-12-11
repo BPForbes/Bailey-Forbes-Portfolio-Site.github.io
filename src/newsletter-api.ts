@@ -21,16 +21,43 @@ export function chosenKinds(wantsProjects: boolean, wantsExperience: boolean): N
 }
 
 /**
- * Request a confirmation email for `email`. `token` is a token from the page's shared
- * Turnstile widget (src/turnstile.ts). `projects` narrows the emails to those project
- * ids; left out, the subscription covers every project. `kinds` says which emails to
- * send; the contact form's box keeps the default, project releases only.
+ * What a sign-up or a saved preference asks for. `topics` are the newsletter's chosen
+ * topic ids (canonical order; empty for none). `projects` and `roles` narrow the emails
+ * to those ids; left out, they cover every project and every role.
  */
-export async function subscribe(email: string, token: string, projects?: readonly string[], kinds: readonly NewsletterKind[] = ['projects']): Promise<SubscribeResult> {
+export type NewsletterChoice = {
+  readonly kinds: readonly NewsletterKind[];
+  readonly topics?: readonly string[];
+  readonly projects?: readonly string[] | undefined;
+  readonly roles?: readonly string[] | undefined;
+};
+
+/**
+ * The Worker's request fields for a choice: `{ kinds, topics, projects, roles }`.
+ * `topics` is always a list (the Worker reads [] as none); `projects` is sent only with
+ * project releases and `roles` only with experience updates, and each only when it
+ * narrows, so an absent list keeps meaning "every one".
+ */
+export function choiceBody(choice: NewsletterChoice): { kinds: NewsletterKind[]; topics: string[]; projects?: string[]; roles?: string[] } {
+  const { kinds, topics = [], projects, roles } = choice;
+  return {
+    kinds: [...kinds],
+    topics: [...topics],
+    ...(projects && kinds.includes('projects') ? { projects: [...projects] } : {}),
+    ...(roles && kinds.includes('experience') ? { roles: [...roles] } : {}),
+  };
+}
+
+/**
+ * Request a confirmation email for `email`. `token` is a token from the page's shared
+ * Turnstile widget (src/turnstile.ts). The contact form's box keeps the default choice,
+ * every project's releases only.
+ */
+export async function subscribe(email: string, token: string, choice: NewsletterChoice = { kinds: ['projects'] }): Promise<SubscribeResult> {
   try {
     const response = await fetch(`${NEWSLETTER_API}/api/newsletter/subscribe`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(projects ? { email, token, projects, kinds } : { email, token, kinds }),
+      body: JSON.stringify({ email, token, ...choiceBody(choice) }),
       signal: AbortSignal.timeout(30000),
     });
     const result = await response.json() as { message?: string };
@@ -41,18 +68,18 @@ export async function subscribe(email: string, token: string, projects?: readonl
 }
 
 /** `retry`: the failure is temporary (no answer, a timeout, 429 or 5xx), so the same link can be tried again. */
-export type PreferencesResult = SubscribeResult & { email?: string; projects?: string[]; all?: boolean; experience?: boolean; retry?: boolean };
+export type PreferencesResult = SubscribeResult & { email?: string; projects?: string[]; all?: boolean; experience?: boolean; roles?: string[]; topics?: string[]; retry?: boolean };
 
 /**
- * Read (`read`), change (`save`, with `projects`; left out means every project) or
- * delete (`delete`) the subscription a preferences link's token names. A `save` sends
- * `kinds`; a reply without `experience` means experience updates are off.
+ * Read (`read`), change (`save`, with a choice) or delete (`delete`) the subscription a
+ * preferences link's token names. A reply without `experience` means experience updates
+ * are off; a read's `topics` are the topic ids the manage link carries (claim `g`).
  */
-export async function preferences(token: string, action: 'read' | 'save' | 'delete', projects?: readonly string[], kinds?: readonly NewsletterKind[]): Promise<PreferencesResult> {
+export async function preferences(token: string, action: 'read' | 'save' | 'delete', choice?: NewsletterChoice): Promise<PreferencesResult> {
   try {
     const response = await fetch(`${NEWSLETTER_API}/api/newsletter/preferences`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ t: token, action, ...(projects ? { projects } : {}), ...(kinds ? { kinds } : {}) }),
+      body: JSON.stringify({ t: token, action, ...(choice ? choiceBody(choice) : {}) }),
       signal: AbortSignal.timeout(30000),
     });
     const retry = !response.ok && (response.status === 429 || response.status >= 500);

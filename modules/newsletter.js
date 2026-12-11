@@ -1,7 +1,8 @@
 import { icon } from "./icons.js";
 import { sharedVerification } from "./turnstile.js";
 import { NEWSLETTER_API, chosenKinds, preferences, subscribe } from "./newsletter-api.js";
-import { TOPIC_FILTER_CHANGE, matchesSelection, parseTopicsParam, topicsOf } from "./topics.js";
+import { canonicalTopics, matchingIds, mirrorMatches, mirrorOnEdit, mirrorOnFilter, mirrorReset } from "./newsletter-mirror.js";
+import { TOPICS, TOPIC_FILTER_CHANGE, TOPIC_KIND_LABELS, parseTopicsParam, presentTopics, topicById, topicsOf } from "./topics.js";
 const TONE_ICON = {
   wait: "circle-notch",
   ok: "circle-check",
@@ -9,7 +10,11 @@ const TONE_ICON = {
 };
 const MANAGE_PREFIX = "#newsletter-manage=";
 const NO_KIND = "Choose at least one kind of update: project releases, experience updates, or both.";
-const NO_MATCH = "None of the projects that send releases match the topics you chose. Clear topics to get every project.";
+const NO_MATCH = "None of the projects that send releases match the topics you chose. Untick newsletter topics to get every project.";
+const NO_ROLE_MATCH = "None of the roles in Experience match the topics you chose. Untick newsletter topics to get every role.";
+const GROUP_LABELS = { ...TOPIC_KIND_LABELS, practice: "Practices" };
+const FOLLOWING = "These boxes follow Filter by topic above until you change one.";
+const STOPPED = "You changed these boxes, so they no longer follow Filter by topic. Match my filter copies it again.";
 const form = document.querySelector("#newsletter-form");
 const status = document.querySelector("#newsletter-status");
 const joined = (names) => names.length <= 1 ? names[0] ?? "" : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
@@ -26,8 +31,70 @@ if (form && status && NEWSLETTER_API) {
   const tiles = Array.from(document.querySelectorAll("[data-newsletter-project]"));
   const nameOf = (tile) => document.getElementById(tile.getAttribute("aria-labelledby") ?? "")?.textContent?.trim() || (tile.dataset.newsletterProject ?? "");
   const nameById = new Map(tiles.map((tile) => [tile.dataset.newsletterProject ?? "", nameOf(tile)]));
-  let selected = new Set(parseTopicsParam(window.location.search));
-  const choice = () => selected.size === 0 ? void 0 : tiles.filter((tile) => matchesSelection(topicsOf(tile), selected)).map((tile) => tile.dataset.newsletterProject ?? "");
+  const projectItems = tiles.map((tile) => ({ id: tile.dataset.newsletterProject ?? "", topics: topicsOf(tile) }));
+  const roleItems = Array.from(document.querySelectorAll('article[id^="role-"][data-filter-item]')).map((entry) => ({ id: entry.id, topics: topicsOf(entry) }));
+  const counts = presentTopics(document);
+  const present = TOPICS.filter((topic) => counts.has(topic.id));
+  let filter = parseTopicsParam(window.location.search).filter((id) => counts.has(id));
+  let mirror = mirrorReset(filter);
+  const choice = () => matchingIds(projectItems, mirror.selected);
+  const roleChoice = () => matchingIds(roleItems, mirror.selected);
+  const picker = form.querySelector("[data-newsletter-topics]");
+  const topicBoxes = [];
+  let topicCount;
+  let mirrorNote;
+  let matchButton;
+  if (picker && present.length) {
+    const disclosure = document.createElement("details");
+    disclosure.className = "newsletter-topics-disclosure";
+    disclosure.open = filter.length > 0;
+    const summary = document.createElement("summary");
+    summary.className = "newsletter-topics-summary";
+    summary.innerHTML = '<span class="disclosure-toggle" aria-hidden="true"></span><span>Newsletter topics</span><span class="newsletter-topics-count"></span>';
+    topicCount = summary.querySelector(".newsletter-topics-count") ?? void 0;
+    const body = document.createElement("div");
+    body.className = "newsletter-topics-body";
+    for (const kind of Object.keys(GROUP_LABELS)) {
+      const ofKind = present.filter((topic) => topic.kind === kind);
+      if (!ofKind.length) continue;
+      const group = document.createElement("fieldset");
+      group.className = "kinds newsletter-topic-group";
+      const legend = document.createElement("legend");
+      legend.textContent = GROUP_LABELS[kind];
+      group.append(legend);
+      for (const topic of ofKind) {
+        const label = document.createElement("label");
+        label.className = "consent";
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        box.name = "newsletter-topic";
+        box.value = topic.id;
+        box.autocomplete = "off";
+        const text = document.createElement("span");
+        text.textContent = topic.label;
+        label.append(box, text);
+        group.append(label);
+        topicBoxes.push(box);
+      }
+      body.append(group);
+    }
+    mirrorNote = document.createElement("p");
+    mirrorNote.className = "source-note";
+    matchButton = document.createElement("button");
+    matchButton.type = "button";
+    matchButton.className = "btn btn-ghost";
+    matchButton.textContent = "Match my filter";
+    disclosure.append(summary, body);
+    picker.append(disclosure, mirrorNote, matchButton);
+    picker.hidden = false;
+  }
+  const renderTopics = () => {
+    const chosen = new Set(mirror.selected);
+    for (const box of topicBoxes) box.checked = chosen.has(box.value);
+    if (topicCount) topicCount.textContent = chosen.size ? `${chosen.size} chosen` : "";
+    if (mirrorNote) mirrorNote.textContent = mirror.edited ? STOPPED : FOLLOWING;
+    if (matchButton) matchButton.disabled = mirrorMatches(mirror, filter);
+  };
   const notice = (text, tone) => {
     if (tone === void 0) {
       status.textContent = text;
@@ -61,18 +128,55 @@ if (form && status && NEWSLETTER_API) {
   };
   const describe = () => {
     if (!scope) return;
-    if (!projectsBox.checked) {
-      scope.textContent = "Project releases are off, so the topics above do not matter.";
+    const chosen = kinds();
+    if (!chosen.length) {
+      scope.textContent = "Nothing is ticked yet: choose project releases, experience updates, or both.";
       return;
     }
-    const projects = choice();
-    const verb = manageToken ? "Saving gives you" : "You will get";
-    scope.textContent = projects === void 0 ? `${verb} releases from every project. To get only some, choose topics in Filter by topic above.` : projects.length === 0 ? NO_MATCH : `${verb} releases from ${joined(projects.map((id) => nameById.get(id) ?? id))}, the projects that match the topics you chose above.`;
+    const wantsProjects = chosen.includes("projects");
+    const wantsExperience = chosen.includes("experience");
+    if (!mirror.selected.length) {
+      const verb = manageToken ? "Saving gives you" : "You will get";
+      const parts2 = [wantsProjects ? "releases from every project" : "", wantsExperience ? "experience updates" : ""].filter(Boolean);
+      scope.textContent = `${verb} ${parts2.join(" and ")}. To get only some, choose newsletter topics below.`;
+      return;
+    }
+    const projects = wantsProjects ? choice() : void 0;
+    const roles = wantsExperience ? roleChoice() : void 0;
+    const misses = [projects?.length === 0 ? NO_MATCH : "", roles?.length === 0 ? NO_ROLE_MATCH : ""].filter(Boolean);
+    if (misses.length) {
+      scope.textContent = misses.join(" ");
+      return;
+    }
+    const what = wantsProjects && wantsExperience ? "Project releases and experience updates" : wantsProjects ? "Project releases" : "Experience updates";
+    const labels = mirror.selected.map((id) => topicById(id)?.label ?? id).join(" or ");
+    const parts = [
+      projects ? `releases from ${joined(projects.map((id) => nameById.get(id) ?? id))}` : "",
+      roles ? `changes to ${roles.length} ${roles.length === 1 ? "role" : "roles"}` : ""
+    ].filter(Boolean);
+    scope.textContent = `${what} tagged ${labels}: ${parts.join("; ")}.`;
   };
   document.addEventListener(TOPIC_FILTER_CHANGE, (event) => {
-    selected = new Set(event.detail.selected);
+    filter = canonicalTopics(event.detail.selected);
+    mirror = mirrorOnFilter(mirror, filter);
+    renderTopics();
     describe();
   });
+  for (const box of topicBoxes) {
+    box.addEventListener("change", () => {
+      mirror = mirrorOnEdit(mirror, box.value, box.checked);
+      if (mirrorMatches(mirror, filter)) mirror = mirrorReset(filter);
+      renderTopics();
+      describe();
+    });
+  }
+  matchButton?.addEventListener("click", () => {
+    mirror = mirrorReset(filter);
+    renderTopics();
+    describe();
+    topicBoxes[0]?.focus();
+  });
+  renderTopics();
   describe();
   const kindChange = () => {
     describe();
@@ -98,6 +202,9 @@ if (form && status && NEWSLETTER_API) {
       kindsFields.forEach((box) => {
         box.disabled = true;
       });
+      topicBoxes.forEach((box) => {
+        box.disabled = true;
+      });
       refresh();
       const result = await preferences(manageToken, "read");
       sending = false;
@@ -115,6 +222,12 @@ if (form && status && NEWSLETTER_API) {
       kindsFields.forEach((box) => {
         box.disabled = false;
       });
+      topicBoxes.forEach((box) => {
+        box.disabled = false;
+      });
+      const stored = canonicalTopics(result.topics ?? []).filter((id) => counts.has(id));
+      mirror = stored.length ? { selected: stored, edited: !mirrorMatches({ selected: stored, edited: false }, filter) } : mirrorReset(filter);
+      renderTopics();
       loaded = true;
       button.textContent = "Save my choice";
       address = result.email ?? "";
@@ -122,7 +235,7 @@ if (form && status && NEWSLETTER_API) {
       projectsBox.checked = result.all === true || (result.projects?.length ?? 0) > 0;
       experienceBox.checked = result.experience === true;
       describe();
-      notice("Choose what to get, and topics above if you want only some projects, then save.");
+      notice("Choose what to get, and newsletter topics if you want only some, then save.");
       refresh();
     };
     void load();
@@ -170,12 +283,18 @@ if (form && status && NEWSLETTER_API) {
       notice(NO_MATCH, "error");
       return;
     }
+    const roles = chosen.includes("experience") ? roleChoice() : void 0;
+    if (roles?.length === 0) {
+      notice(NO_ROLE_MATCH, "error");
+      return;
+    }
+    const request = { kinds: chosen, topics: mirror.selected, projects, roles };
     if (manageToken) {
       sending = true;
       refresh();
       notice("Saving your choice\u2026", "wait");
       try {
-        const result = await preferences(manageToken, "save", projects, chosen);
+        const result = await preferences(manageToken, "save", request);
         notice(result.message, result.ok ? "ok" : "error");
         if (result.ok) showCurrent(result.all, result.projects, result.experience);
       } finally {
@@ -191,10 +310,12 @@ if (form && status && NEWSLETTER_API) {
     notice("Signing you up\u2026", "wait");
     try {
       const token = await verification.take();
-      const result = token ? await subscribe(String(email ?? ""), token, projects, chosen) : { ok: false, message: "Verification expired. Please verify again in the contact form above." };
+      const result = token ? await subscribe(String(email ?? ""), token, request) : { ok: false, message: "Verification expired. Please verify again in the contact form above." };
       notice(result.message, result.ok ? "ok" : "error");
       if (result.ok) {
         form.reset();
+        mirror = mirrorReset(filter);
+        renderTopics();
         describe();
       }
     } finally {

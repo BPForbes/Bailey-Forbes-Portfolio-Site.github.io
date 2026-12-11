@@ -903,6 +903,26 @@ choice" can switch between projects only, experience only, and both. The request
 server message such as "not available yet" is shown as text. The contact form's "Also
 email me project updates" box stays projects-only.
 
+## Newsletter topics addition (2026-12-11)
+The form now has topic choices of its own, replacing "it follows the page's topic filter"
+above. Under "Send me:" a native `<details>` ("Newsletter topics") holds one `<fieldset>`
+per topic group (legends Languages, Platforms, Practices) of native checkboxes in the
+`.consent` pattern, listing only the topics present on the page (`presentTopics()`). Rows
+and the summary are 44 px tall, with the shared focus ring and existing tokens only, so
+no new contrast case. The picker is built by script; without it the form stays hidden
+anyway.
+
+The boxes copy the filter until the reader changes one (`src/newsletter-mirror.ts`); a
+line under them says whether they still follow it, and "Match my filter" (a ghost button,
+disabled while the boxes already match) copies it again. The form only listens to
+`topicfilterchange`; it never dispatches it or writes `?topics=`. A chosen topic means
+"anything tagged with any of them": the release tiles give `projects`, the experience
+entries (`article[id^="role-"]`) give `roles`, and no topic means every project and role.
+The one `[data-newsletter-scope]` line says what the choice matches; when a ticked kind
+matches nothing it says so and submit is refused for that kind (R20, R22). Requests send
+`{ kinds, topics, projects, roles }`; preferences mode starts the boxes from the topics
+the manage token carries, else from the filter.
+
 ## Related instruction files
 
 These files refer to each other. A change to one that affects another should update both.

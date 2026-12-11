@@ -5,15 +5,19 @@
  * The "Send me:" fieldset holds two separate opt-ins: project releases (ticked by
  * default) and experience updates (never pre-ticked). At least one must be ticked.
  *
- * A project subscription covers every project unless the visitor narrows it with the page's
- * own topic filter (src/topics.ts): the projects whose tiles the filter keeps are the
- * ones emailed, the same OR match the filter shows. Only the projects that ship
- * releases (tiles marked `data-newsletter-project`) count.
+ * A subscription covers every project and every role unless the reader narrows it with
+ * the "Newsletter topics" boxes under "Send me:". They list the topics present on the
+ * page and copy the page's topic filter (src/topics.ts) until the reader changes one;
+ * "Match my filter" copies it again (src/newsletter-mirror.ts). The projects and roles
+ * emailed are those tagged with any chosen topic, the same OR match the filter shows.
+ * Only the projects that ship releases (tiles marked `data-newsletter-project`) and the
+ * experience entries (`article[id^="role-"]`) count. This form never writes the filter:
+ * it only listens to `topicfilterchange`.
  *
  * Preferences mode: the link's fragment, `#newsletter-manage=<token>`, carries a signed
  * token that names one address. The script takes it out of the address bar at once,
- * then the form reads that subscription, saves a new choice from the filter, or removes
- * the address. The token never reaches a server but the Worker.
+ * then the form reads that subscription (starting the topic boxes from the topics the
+ * token carries, else from the filter), saves a new choice, or removes the address. The token never reaches a server but the Worker.
  *
  * The form ships with `hidden` and stays hidden until NEWSLETTER_API (in
  * newsletter-api.ts) names the deployed newsletter Worker, so nothing on the page offers
@@ -21,8 +25,9 @@
  */
 import { icon } from './icons.js';
 import { sharedVerification } from './turnstile.js';
-import { NEWSLETTER_API, chosenKinds, preferences, subscribe, type NewsletterKind } from './newsletter-api.js';
-import { TOPIC_FILTER_CHANGE, matchesSelection, parseTopicsParam, topicsOf, type TopicFilterChange } from './topics.js';
+import { NEWSLETTER_API, chosenKinds, preferences, subscribe, type NewsletterChoice, type NewsletterKind } from './newsletter-api.js';
+import { canonicalTopics, matchingIds, mirrorMatches, mirrorOnEdit, mirrorOnFilter, mirrorReset, type Mirror, type Tagged } from './newsletter-mirror.js';
+import { TOPICS, TOPIC_FILTER_CHANGE, TOPIC_KIND_LABELS, parseTopicsParam, presentTopics, topicById, topicsOf, type TopicFilterChange, type TopicKind } from './topics.js';
 
 type Tone = 'wait' | 'ok' | 'error';
 const TONE_ICON: Record<Tone, Parameters<typeof icon>[0]> = {
@@ -32,13 +37,18 @@ const TONE_ICON: Record<Tone, Parameters<typeof icon>[0]> = {
 };
 const MANAGE_PREFIX = '#newsletter-manage=';
 const NO_KIND = 'Choose at least one kind of update: project releases, experience updates, or both.';
-const NO_MATCH = 'None of the projects that send releases match the topics you chose. Clear topics to get every project.';
+const NO_MATCH = 'None of the projects that send releases match the topics you chose. Untick newsletter topics to get every project.';
+const NO_ROLE_MATCH = 'None of the roles in Experience match the topics you chose. Untick newsletter topics to get every role.';
+/** The newsletter's heading for each topic group; "Practices" reads better than the filter's "Practice" here. */
+const GROUP_LABELS: Readonly<Record<TopicKind, string>> = { ...TOPIC_KIND_LABELS, practice: 'Practices' };
+const FOLLOWING = 'These boxes follow Filter by topic above until you change one.';
+const STOPPED = 'You changed these boxes, so they no longer follow Filter by topic. Match my filter copies it again.';
 
 const form = document.querySelector<HTMLFormElement>('#newsletter-form');
 const status = document.querySelector<HTMLElement>('#newsletter-status');
 
 /** "QPU", "KeyQuorum and QPU", "Flinstone Kernel, KeyQuorum and QPU". */
-const joined = (names: string[]) => names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+const joined = (names: readonly string[]) => names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
 
 if (form && status && NEWSLETTER_API) {
   const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
@@ -54,13 +64,80 @@ if (form && status && NEWSLETTER_API) {
   const nameOf = (tile: HTMLElement) =>
     document.getElementById(tile.getAttribute('aria-labelledby') ?? '')?.textContent?.trim() || (tile.dataset.newsletterProject ?? '');
   const nameById = new Map(tiles.map(tile => [tile.dataset.newsletterProject ?? '', nameOf(tile)]));
+  const projectItems: Tagged[] = tiles.map(tile => ({ id: tile.dataset.newsletterProject ?? '', topics: topicsOf(tile) }));
+  const roleItems: Tagged[] = Array.from(document.querySelectorAll<HTMLElement>('article[id^="role-"][data-filter-item]'))
+    .map(entry => ({ id: entry.id, topics: topicsOf(entry) }));
 
+  // Only topics something on the page carries are offered, as in the filter.
+  const counts = presentTopics(document);
+  const present = TOPICS.filter(topic => counts.has(topic.id));
   // The filter announces each change; before its first one, the shared link's selection counts.
-  let selected = new Set(parseTopicsParam(window.location.search));
+  let filter = parseTopicsParam(window.location.search).filter(id => counts.has(id));
+  let mirror: Mirror = mirrorReset(filter);
   /** Project ids to email: `undefined` is every project; an empty list matches nothing. */
-  const choice = (): string[] | undefined => selected.size === 0
-    ? undefined
-    : tiles.filter(tile => matchesSelection(topicsOf(tile), selected)).map(tile => tile.dataset.newsletterProject ?? '');
+  const choice = (): string[] | undefined => matchingIds(projectItems, mirror.selected);
+  /** Role ids to email, the same way: `undefined` is every role. */
+  const roleChoice = (): string[] | undefined => matchingIds(roleItems, mirror.selected);
+
+  // The "Newsletter topics" picker: built here, so without script there is none.
+  const picker = form.querySelector<HTMLElement>('[data-newsletter-topics]');
+  const topicBoxes: HTMLInputElement[] = [];
+  let topicCount: HTMLElement | undefined;
+  let mirrorNote: HTMLElement | undefined;
+  let matchButton: HTMLButtonElement | undefined;
+  if (picker && present.length) {
+    const disclosure = document.createElement('details');
+    disclosure.className = 'newsletter-topics-disclosure';
+    disclosure.open = filter.length > 0;
+    const summary = document.createElement('summary');
+    summary.className = 'newsletter-topics-summary';
+    summary.innerHTML = '<span class="disclosure-toggle" aria-hidden="true"></span><span>Newsletter topics</span><span class="newsletter-topics-count"></span>';
+    topicCount = summary.querySelector<HTMLElement>('.newsletter-topics-count') ?? undefined;
+    const body = document.createElement('div');
+    body.className = 'newsletter-topics-body';
+    for (const kind of Object.keys(GROUP_LABELS) as TopicKind[]) {
+      const ofKind = present.filter(topic => topic.kind === kind);
+      if (!ofKind.length) continue;
+      const group = document.createElement('fieldset');
+      group.className = 'kinds newsletter-topic-group';
+      const legend = document.createElement('legend');
+      legend.textContent = GROUP_LABELS[kind];
+      group.append(legend);
+      for (const topic of ofKind) {
+        const label = document.createElement('label');
+        label.className = 'consent';
+        const box = document.createElement('input');
+        box.type = 'checkbox';
+        box.name = 'newsletter-topic';
+        box.value = topic.id;
+        box.autocomplete = 'off';
+        const text = document.createElement('span');
+        text.textContent = topic.label;
+        label.append(box, text);
+        group.append(label);
+        topicBoxes.push(box);
+      }
+      body.append(group);
+    }
+    mirrorNote = document.createElement('p');
+    mirrorNote.className = 'source-note';
+    matchButton = document.createElement('button');
+    matchButton.type = 'button';
+    matchButton.className = 'btn btn-ghost';
+    matchButton.textContent = 'Match my filter';
+    disclosure.append(summary, body);
+    // Outside the disclosure, so whether the boxes still follow the filter shows while it is closed.
+    picker.append(disclosure, mirrorNote, matchButton);
+    picker.hidden = false;
+  }
+  /** Show the mirror's state: ticks, count, the following/stopped line, the button. */
+  const renderTopics = () => {
+    const chosen = new Set(mirror.selected);
+    for (const box of topicBoxes) box.checked = chosen.has(box.value);
+    if (topicCount) topicCount.textContent = chosen.size ? `${chosen.size} chosen` : '';
+    if (mirrorNote) mirrorNote.textContent = mirror.edited ? STOPPED : FOLLOWING;
+    if (matchButton) matchButton.disabled = mirrorMatches(mirror, filter);
+  };
 
   // Server text goes in as text, never as markup.
   const notice = (text: string, tone?: Tone) => {
@@ -100,22 +177,57 @@ if (form && status && NEWSLETTER_API) {
 
   const describe = () => {
     if (!scope) return;
-    if (!projectsBox.checked) {
-      scope.textContent = 'Project releases are off, so the topics above do not matter.';
+    const chosen = kinds();
+    if (!chosen.length) {
+      scope.textContent = 'Nothing is ticked yet: choose project releases, experience updates, or both.';
       return;
     }
-    const projects = choice();
-    const verb = manageToken ? 'Saving gives you' : 'You will get';
-    scope.textContent = projects === undefined
-      ? `${verb} releases from every project. To get only some, choose topics in Filter by topic above.`
-      : projects.length === 0
-        ? NO_MATCH
-        : `${verb} releases from ${joined(projects.map(id => nameById.get(id) ?? id))}, the projects that match the topics you chose above.`;
+    const wantsProjects = chosen.includes('projects');
+    const wantsExperience = chosen.includes('experience');
+    if (!mirror.selected.length) {
+      const verb = manageToken ? 'Saving gives you' : 'You will get';
+      const parts = [wantsProjects ? 'releases from every project' : '', wantsExperience ? 'experience updates' : ''].filter(Boolean);
+      scope.textContent = `${verb} ${parts.join(' and ')}. To get only some, choose newsletter topics below.`;
+      return;
+    }
+    const projects = wantsProjects ? choice() : undefined;
+    const roles = wantsExperience ? roleChoice() : undefined;
+    const misses = [projects?.length === 0 ? NO_MATCH : '', roles?.length === 0 ? NO_ROLE_MATCH : ''].filter(Boolean);
+    if (misses.length) {
+      scope.textContent = misses.join(' ');
+      return;
+    }
+    const what = wantsProjects && wantsExperience ? 'Project releases and experience updates' : wantsProjects ? 'Project releases' : 'Experience updates';
+    const labels = mirror.selected.map(id => topicById(id)?.label ?? id).join(' or ');
+    const parts = [
+      projects ? `releases from ${joined(projects.map(id => nameById.get(id) ?? id))}` : '',
+      roles ? `changes to ${roles.length} ${roles.length === 1 ? 'role' : 'roles'}` : '',
+    ].filter(Boolean);
+    scope.textContent = `${what} tagged ${labels}: ${parts.join('; ')}.`;
   };
+  // Listen only: nothing here dispatches the event or writes the URL.
   document.addEventListener(TOPIC_FILTER_CHANGE, event => {
-    selected = new Set((event as CustomEvent<TopicFilterChange>).detail.selected);
+    filter = canonicalTopics((event as CustomEvent<TopicFilterChange>).detail.selected);
+    mirror = mirrorOnFilter(mirror, filter);
+    renderTopics();
     describe();
   });
+  for (const box of topicBoxes) {
+    box.addEventListener('change', () => {
+      mirror = mirrorOnEdit(mirror, box.value, box.checked);
+      // Back on the filter's selection by hand: follow it again, so the button never dead-ends.
+      if (mirrorMatches(mirror, filter)) mirror = mirrorReset(filter);
+      renderTopics();
+      describe();
+    });
+  }
+  matchButton?.addEventListener('click', () => {
+    mirror = mirrorReset(filter);
+    renderTopics();
+    describe();
+    topicBoxes[0]?.focus();
+  });
+  renderTopics();
   describe();
   const kindChange = () => {
     describe();
@@ -143,6 +255,7 @@ if (form && status && NEWSLETTER_API) {
       sending = true;
       // The boxes show defaults until the stored choice arrives, so they stay locked until then.
       kindsFields.forEach(box => { box.disabled = true; });
+      topicBoxes.forEach(box => { box.disabled = true; });
       refresh();
       const result = await preferences(manageToken, 'read');
       sending = false;
@@ -160,6 +273,11 @@ if (form && status && NEWSLETTER_API) {
         return;
       }
       kindsFields.forEach(box => { box.disabled = false; });
+      topicBoxes.forEach(box => { box.disabled = false; });
+      // The manage link carries the topics chosen at sign-up; without them, start from the filter.
+      const stored = canonicalTopics(result.topics ?? []).filter(id => counts.has(id));
+      mirror = stored.length ? { selected: stored, edited: !mirrorMatches({ selected: stored, edited: false }, filter) } : mirrorReset(filter);
+      renderTopics();
       loaded = true;
       button.textContent = 'Save my choice';
       address = result.email ?? '';
@@ -167,7 +285,7 @@ if (form && status && NEWSLETTER_API) {
       projectsBox.checked = result.all === true || (result.projects?.length ?? 0) > 0;
       experienceBox.checked = result.experience === true;
       describe();
-      notice('Choose what to get, and topics above if you want only some projects, then save.');
+      notice('Choose what to get, and newsletter topics if you want only some, then save.');
       refresh();
     };
     void load();
@@ -210,12 +328,15 @@ if (form && status && NEWSLETTER_API) {
     }
     const projects = chosen.includes('projects') ? choice() : undefined;
     if (projects?.length === 0) { notice(NO_MATCH, 'error'); return; }
+    const roles = chosen.includes('experience') ? roleChoice() : undefined;
+    if (roles?.length === 0) { notice(NO_ROLE_MATCH, 'error'); return; }
+    const request: NewsletterChoice = { kinds: chosen, topics: mirror.selected, projects, roles };
     if (manageToken) {
       sending = true;
       refresh();
       notice('Saving your choice…', 'wait');
       try {
-        const result = await preferences(manageToken, 'save', projects, chosen);
+        const result = await preferences(manageToken, 'save', request);
         notice(result.message, result.ok ? 'ok' : 'error');
         if (result.ok) showCurrent(result.all, result.projects, result.experience);
       } finally { sending = false; refresh(); }
@@ -229,10 +350,10 @@ if (form && status && NEWSLETTER_API) {
     try {
       const token = await verification.take();
       const result = token
-        ? await subscribe(String(email ?? ''), token, projects, chosen)
+        ? await subscribe(String(email ?? ''), token, request)
         : { ok: false, message: 'Verification expired. Please verify again in the contact form above.' };
       notice(result.message, result.ok ? 'ok' : 'error');
-      if (result.ok) { form.reset(); describe(); }
+      if (result.ok) { form.reset(); mirror = mirrorReset(filter); renderTopics(); describe(); }
     } finally { sending = false; refresh(); }
   });
 }
