@@ -9,7 +9,7 @@ const environment = (overrides = {}) => ({
   NEWSLETTER_SEGMENT_ID: 'segment-1',
   NEWSLETTER_CONFIRM_KEY: 'test-confirm-key-for-unit-tests-only',
   NEWSLETTER_SEND_TOKEN: 'test-send-token',
-  NEWSLETTER_TOPICS: { flinstone: 'topic-flinstone', experience: 'topic-experience' },
+  NEWSLETTER_TOPICS: { flinstone: 'topic-flinstone', experience: 'topic-experience', 'role-baker-hill-intern': 'topic-baker', 'role-emr-client-project': 'topic-emr' },
   ...overrides,
 });
 
@@ -101,25 +101,61 @@ test('experience enforces the plain-text limits and cleans control characters', 
   assert.ok(created.subject.length <= 200 && !/[\u0000-\u001f]/.test(created.subject));
 });
 
-test('experience sends one broadcast to the experience topic, named from the events', async (t) => {
+test('experience sends one broadcast per role topic and one for figures, each named from its events', async (t) => {
   const calls = mockResend(t);
   const response = await worker.fetch(request({ events: [added, updated, figures], note: 'A <b>note</b>', resume: true }), environment({ NEWSLETTER_POSTAL_ADDRESS: 'PO Box 1' }));
   assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { message: 'Sent.', sent: [added.id, updated.id, figures.id], skipped: [], broadcasts: ['broadcast-new'] });
-  assert.deepEqual(routes(calls), ['GET /broadcasts', 'POST /broadcasts', 'POST /broadcasts/broadcast-new/send']);
-  const created = calls[1].body;
-  assert.equal(created.topic_id, 'topic-experience');
-  assert.equal(created.segment_id, 'segment-1');
-  assert.equal(created.from, 'updates@example.com');
-  assert.equal(created.name, await broadcastName([added, updated, figures], EXPERIENCE_PREFIX));
-  assert.match(created.name, /^Experience update [0-9a-f]{12} [0-9a-f]{12} [0-9a-f]{12}$/);
-  assert.equal(created.subject, 'Experience updates: 3 changes');
-  assert.match(created.html, /href="\{\{\{RESEND_UNSUBSCRIBE_URL\}\}\}"/);
-  assert.match(created.text, /Unsubscribe: \{\{\{RESEND_UNSUBSCRIBE_URL\}\}\}/);
-  assert.match(created.html, /A &lt;b&gt;note&lt;\/b&gt;/);
-  assert.match(created.html, /PO Box 1/);
-  assert.match(created.html, /Résumé \(PDF\)/);
-  assert.ok(!JSON.stringify(created).includes('test-send-token'));
+  assert.deepEqual(await response.json(), { message: 'Sent.', sent: [added.id, updated.id, figures.id], skipped: [], broadcasts: ['broadcast-new', 'broadcast-new', 'broadcast-new'] });
+  assert.deepEqual(routes(calls), ['GET /broadcasts', ...Array(3).fill(['POST /broadcasts', 'POST /broadcasts/broadcast-new/send']).flat()]);
+  const created = calls.filter((call) => call.route === 'POST /broadcasts').map((call) => call.body);
+  assert.deepEqual(created.map((body) => body.topic_id), ['topic-baker', 'topic-emr', 'topic-experience']);
+  assert.deepEqual(created.map((body) => body.name), await Promise.all([[added], [updated], [figures]].map((group) => broadcastName(group, EXPERIENCE_PREFIX))));
+  for (const body of created) {
+    assert.equal(body.segment_id, 'segment-1');
+    assert.equal(body.from, 'updates@example.com');
+    assert.match(body.name, /^Experience update [0-9a-f]{12}$/);
+    assert.equal(body.subject.startsWith('Experience update'), true);
+    assert.match(body.html, /href="\{\{\{RESEND_UNSUBSCRIBE_URL\}\}\}"/);
+    assert.match(body.text, /Unsubscribe: \{\{\{RESEND_UNSUBSCRIBE_URL\}\}\}/);
+    assert.match(body.html, /A &lt;b&gt;note&lt;\/b&gt;/);
+    assert.match(body.html, /PO Box 1/);
+    assert.match(body.html, /Résumé \(PDF\)/);
+    assert.ok(!JSON.stringify(body).includes('test-send-token'));
+  }
+});
+
+test('two events of one role share its broadcast', async (t) => {
+  const calls = mockResend(t);
+  const again = { ...added, id: 'experience:dddddddddddd:role-baker-hill-intern:role-updated', kind: 'role-updated' };
+  const response = await (await worker.fetch(request({ events: [added, again] }), environment())).json();
+  assert.deepEqual(response.sent, [added.id, again.id]);
+  const created = calls.filter((call) => call.route === 'POST /broadcasts');
+  assert.equal(created.length, 1);
+  assert.equal(created[0].body.topic_id, 'topic-baker');
+  assert.equal(created[0].body.subject, 'Experience updates: 2 changes');
+});
+
+test('a role without a topic is skipped and reported, never sent to the segment', async (t) => {
+  const calls = mockResend(t);
+  const tutor = { ...added, id: 'experience:eeeeeeeeeeee:role-iu-homework-central-tutor:role-added', roleId: 'role-iu-homework-central-tutor' };
+  const response = await (await worker.fetch(request({ events: [tutor, added] }), environment())).json();
+  assert.deepEqual(response, { message: 'Sent.', sent: [added.id], skipped: [tutor.id], broadcasts: ['broadcast-new'] });
+  for (const call of calls.filter((item) => item.route === 'POST /broadcasts')) assert.ok(call.body.topic_id);
+  t.mock.restoreAll();
+  const alone = mockResend(t);
+  assert.deepEqual(await (await worker.fetch(request({ events: [tutor] }), environment())).json(), { message: 'No role with a topic; nothing sent.', sent: [], skipped: [tutor.id], broadcasts: [] });
+  assert.ok(!routes(alone).includes('POST /broadcasts'));
+});
+
+test('role events can go out alone, but figures need the experience topic: 503 before anything is read', async (t) => {
+  const calls = mockResend(t);
+  const roleOnly = environment({ NEWSLETTER_TOPICS: { 'role-baker-hill-intern': 'topic-baker' } });
+  assert.equal(await status({ events: [added] }, roleOnly), 200);
+  assert.equal(calls.find((call) => call.route === 'POST /broadcasts').body.topic_id, 'topic-baker');
+  const before = calls.length;
+  const response = await worker.fetch(request({ events: [added, figures] }), roleOnly);
+  assert.equal(response.status, 503);
+  assert.equal(calls.length, before);
 });
 
 test('a project broadcast name never counts as an experience one, and the reverse', async (t) => {
@@ -138,9 +174,8 @@ test('events an earlier experience broadcast announced are skipped; the rest go 
   assert.deepEqual(routes(calls), ['GET /broadcasts']);
   const mixed = await (await worker.fetch(request({ events: [added, updated, figures] }), env)).json();
   assert.deepEqual(mixed.sent, [updated.id, figures.id]);
-  const created = calls.find((call) => call.route === 'POST /broadcasts').body;
-  assert.equal(created.name, await broadcastName([updated, figures], EXPERIENCE_PREFIX));
-  assert.equal(created.subject, 'Experience updates: 2 changes');
+  const created = calls.filter((call) => call.route === 'POST /broadcasts').map((call) => call.body);
+  assert.deepEqual(created.map((body) => body.name), await Promise.all([[updated], [figures]].map((group) => broadcastName(group, EXPERIENCE_PREFIX))));
   t.mock.restoreAll();
   calls = mockResend(t, { broadcasts: [{ id: 'old', name, status: 'sent' }] });
   assert.equal(await status({ events: [added] }), 200);
@@ -148,17 +183,17 @@ test('events an earlier experience broadcast announced are skipped; the rest go 
 });
 
 test('a draft left by a stopped run is sent instead of a second copy', async (t) => {
-  const name = await broadcastName([added, updated], EXPERIENCE_PREFIX);
-  const detail = { object: 'broadcast', id: 'draft-1', segment_id: 'segment-1', topic_id: 'topic-experience', status: 'draft' };
+  const name = await broadcastName([added], EXPERIENCE_PREFIX);
+  const detail = { object: 'broadcast', id: 'draft-1', segment_id: 'segment-1', topic_id: 'topic-baker', status: 'draft' };
   let calls = mockResend(t, { broadcasts: [{ id: 'draft-1', name, status: 'draft' }], resend: { 'GET /broadcasts/draft-1': detail } });
   const response = await (await worker.fetch(request({ events: [updated, added] }), environment())).json();
-  assert.deepEqual(response.broadcasts, ['draft-1']);
-  assert.deepEqual(routes(calls), ['GET /broadcasts', 'GET /broadcasts/draft-1', 'POST /broadcasts/draft-1/send']);
+  assert.deepEqual(response.broadcasts, ['broadcast-new', 'draft-1']);
+  assert.deepEqual(routes(calls), ['GET /broadcasts', 'POST /broadcasts', 'POST /broadcasts/broadcast-new/send', 'GET /broadcasts/draft-1', 'POST /broadcasts/draft-1/send']);
   // A draft made for another topic is deleted and a new broadcast is sent in its place.
   t.mock.restoreAll();
   calls = mockResend(t, { broadcasts: [{ id: 'draft-1', name, status: 'draft' }], resend: { 'GET /broadcasts/draft-1': { ...detail, topic_id: 'topic-old' } } });
   const stale = await (await worker.fetch(request({ events: [updated, added] }), environment())).json();
-  assert.deepEqual(stale.broadcasts, ['broadcast-new']);
+  assert.deepEqual(stale.broadcasts, ['broadcast-new', 'broadcast-new']);
   assert.ok(routes(calls).includes('DELETE /broadcasts/draft-1'));
 });
 

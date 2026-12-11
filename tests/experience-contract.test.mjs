@@ -29,7 +29,13 @@ test("what the notifier builds from the real page is accepted by the Worker rout
     NEWSLETTER_SEND_TOKEN: "test-send-token",
     NEWSLETTER_CONFIRM_KEY: "test-confirm-key-for-unit-tests-only",
     NEWSLETTER_SEGMENT_ID: "segment-1",
-    NEWSLETTER_TOPICS: { experience: "topic-experience" },
+    NEWSLETTER_TOPICS: {
+      experience: "topic-experience",
+      "role-homework-central-migration": "topic-migration",
+      "role-baker-hill-intern": "topic-baker",
+      "role-emr-client-project": "topic-emr",
+      "role-iu-homework-central-tutor": "topic-tutor",
+    },
   };
   const response = await worker.fetch(new Request("https://newsletter.example/api/newsletter/experience", {
     method: "POST",
