@@ -28,10 +28,13 @@ project repository (Issues, Labels, New label) before they can be added; the
 `Newsletter:` line needs no setup. Marks are read when the sync runs, so a label added
 after a later sync does not send anything.
 
-A subscription covers every project. A visitor can narrow it with the site's own topic
-filter (the "Filter by topic" tile on the home page): the projects the filter keeps are
-the ones emailed. Each project that ships releases is a Resend topic, on by default
-(`NEWSLETTER_TOPICS`), and each release is one email sent only to its project's topic.
+A subscription covers every project. A visitor can narrow it with the form's own
+"Newsletter topics" boxes, which copy the home page's "Filter by topic" until the visitor
+changes one and never change the filter: the projects and experience roles tagged with
+any chosen topic are the ones emailed. Each project that ships releases is a Resend
+topic, on by default (`NEWSLETTER_TOPICS`), and each release is one email sent only to its
+project's topic. Each experience role is a topic too (see "Role topics and the choice
+block").
 
 Resend keeps the subscriber list (a segment of contacts). When someone unsubscribes, Resend
 tells this Worker and the Worker deletes that contact, so the address is not kept. This
@@ -42,14 +45,15 @@ Worker has no database.
 1. A visitor enters an address in the "Project updates" form on the home page and ticks
    its consent box, or ticks "Also email me project updates" on the contact form, which
    reuses the address typed there and always covers every project. A line above the
-   form's address says which projects the topic filter's current selection would email;
-   with nothing selected, that is every project. Both are hidden until `NEWSLETTER_API` in
+   form's address says which projects and roles the chosen newsletter topics would email;
+   with no topic chosen, that is every one. The form sends `{ kinds, topics, projects,
+   roles }`. Both are hidden until `NEWSLETTER_API` in
    `src/newsletter-api.ts` names this Worker. No Cloudflare feature tells a site a
    visitor's email address, so a true one-click opt-in is not possible; the box is the
    shortest honest path.
 2. The Worker checks Turnstile (action `contact`, exact hostnames) and a per-client
-   rate limit, then emails a confirmation link. The link carries the chosen projects, if
-   any, signed. Nothing is stored yet, at Resend or here.
+   rate limit, then emails a confirmation link. The link carries the choice, signed
+   (claims `t`, `r`, `g`, `k`, below), and the email shows it as "Your choice". Nothing is stored yet, at Resend or here.
    Repeat sign-ups for one address within 10 minutes send one email (a Resend
    idempotency key).
 3. The link opens a page with a "Confirm subscription" button. Only the press confirms:
@@ -57,8 +61,8 @@ Worker has no database.
    `NEWSLETTER_SEGMENT_ID` (or resubscribes an existing contact and adds it), sets every
    project topic to exactly the confirmed choice, and sends one short welcome email. The
    welcome email links to the site's form in preferences mode
-   (`/home/#newsletter-manage=<token>`, purpose `m`, 30 days), where the topic filter
-   changes the choice through `POST /api/newsletter/preferences` and a button removes the
+   (`/home/#newsletter-manage=<token>`, purpose `m`, 30 days), where the newsletter
+   topic boxes change the choice through `POST /api/newsletter/preferences` and a button removes the
    address. Signing up again with another selection also replaces the choice, after its
    own confirmation. Every update's footer links to the sign-up form (`#newsletter-form`),
    not to a signed preferences link, so a reader changes their choice from an update by
@@ -110,6 +114,37 @@ explicitly opt in: unset is off.
 
 Create the experience topic in Resend with default subscription **Opt-out**. The default
 cannot be changed later, and an Opt-in topic would subscribe every existing contact.
+
+A request may also carry `topics` (site topic ids, the reader's newsletter topics) and
+`roles` (experience role ids, the home page's `article` ids). Each is checked against an
+allowlist in `topics.mjs` (`TOPIC_LABELS`, `ROLE_LABELS`); an unknown id is a 400. Absent
+`roles` means every role; roles only matter while experience is on. `topics` set nothing
+at Resend: the Worker echoes them in the "Your choice" block and the manage link. The
+confirmation token signs the choice as `t` (projects), `r` (roles), `g` (topics) and `k`
+(kinds), each left out at its default; the manage token carries `g`.
+
+### Role topics and the choice block
+
+Each experience role has its own Resend topic, listed in `NEWSLETTER_TOPICS` under the
+role id (`role-homework-central-migration`, `role-baker-hill-intern`,
+`role-emr-client-project`, `role-iu-homework-central-tutor`). A choice with experience on
+opts in to the `experience` topic and to the chosen role topics (every role when `roles`
+is absent); with experience off, all of them are opted out. Like `experience`, a role
+topic reads as on only when it is explicitly `opt_in`. `/experience` sends a role's
+changes to that role's topic and figures to `experience`.
+
+Owner steps (agents do not do these):
+
+1. In Resend, create the four role topics with default subscription **Opt-out** (it
+   cannot be changed later; Opt-in would subscribe every existing contact) and add each
+   id to `NEWSLETTER_TOPICS` under its role id, then redeploy. A role without a topic is
+   skipped by `/experience` and reported.
+2. If `NEWSLETTER_RESEND_TEMPLATES` is on, publish the confirm and welcome templates again
+   (`scripts/newsletter-templates.mjs --apply`, or edit them by hand) so they carry
+   `CHOICE_HTML` and `CHOICE_TEXT`. Until then they send without the block.
+3. Test once with a throwaway address: sign up with a few topics and one role, check the
+   "Your choice" block in the confirm and welcome emails and the Resend contact's topics,
+   then unsubscribe and check the contact is deleted.
 
 ## Email templates
 
@@ -221,15 +256,18 @@ the page on `main`:
   left out when empty. `resume: true` adds a link to the résumé PDF.
 - The Worker reads existing broadcasts named `Experience update`, skips events one of them
   announced (the name carries a short hash per event), reuses a draft for exactly the
-  remaining events, and otherwise creates **one** broadcast for all of them and sends it.
+  remaining events, and otherwise creates one broadcast per role (to that role's topic)
+  and one for figures and role-less events (to the `experience` topic), and sends them. A
+  role without a topic is skipped and listed in `skipped`.
   The answer has the same shape as `/send`: `message`, `sent`, `skipped`, `broadcasts`.
 - The email is built by `email/experience.mjs` from the shared parts: the first six events
   get a story each, any others a one-line entry. The footer is the broadcast footer: manage
   link, Resend's unsubscribe placeholder (in HTML and text) and, when
   `NEWSLETTER_POSTAL_ADDRESS` is set, the postal address, as in update emails.
-- It sends only to the topic `experience` in `NEWSLETTER_TOPICS`. While that key is unset
-  the route answers 503 "Experience updates are not available yet." before it reads
-  anything: a broadcast without `topic_id` would go to the whole segment.
+- It sends only to role topics and the topic `experience` in `NEWSLETTER_TOPICS`. With
+  none of them set, or figures to send while `experience` is unset, the route answers 503
+  "Experience updates are not available yet." and sends nothing: a broadcast without
+  `topic_id` would go to the whole segment.
 
 Setup: in Resend, create a topic "Experience updates" with default subscription
 **Opt-out**. The default cannot be changed later, and an Opt-in topic would put every
@@ -282,7 +320,8 @@ ones must be present. The confirmation template cannot be sent this way.
    cannot be changed later) and list them in `NEWSLETTER_TOPICS` as project id to topic
    id. Until at least one is listed, sign-ups and sends answer 503. Experience updates
    use one more topic, created with default subscription Opt-out and listed under the key
-   `experience` (see "Choosing what to receive"); leave it out until it exists.
+   `experience` (see "Choosing what to receive"), and one Opt-out topic per role (see
+   "Role topics and the choice block"); leave each out until it exists.
 3. Optionally, set the unsubscribe page's title, colours and logo under Resend's
    unsubscribe page settings.
 4. In the Turnstile widget for bailey-forbes.com, nothing changes: the page renders one
@@ -345,7 +384,7 @@ sync never treats it as an announcement of a project event.
 ## What it stores
 
 Nothing in Cloudflare. At Resend: a contact (the address) in one segment, with its
-project topic choices, created only
+project, experience and role topic choices, created only
 after the confirmation press and deleted when it unsubscribes (setup step 5), the broadcasts
 sent, and the confirmation and welcome emails in Resend's email log, which deleting the
 contact does not clear. Broadcast
