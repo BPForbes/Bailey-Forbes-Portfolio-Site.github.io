@@ -2,12 +2,21 @@ const NEWSLETTER_API = "https://portfolio-newsletter.dx8tsbf5gq.workers.dev";
 function chosenKinds(wantsProjects, wantsExperience) {
   return [...wantsProjects ? ["projects"] : [], ...wantsExperience ? ["experience"] : []];
 }
-async function subscribe(email, token, projects, kinds = ["projects"]) {
+function choiceBody(choice) {
+  const { kinds, topics = [], projects, roles } = choice;
+  return {
+    kinds: [...kinds],
+    topics: [...topics],
+    ...projects && kinds.includes("projects") ? { projects: [...projects] } : {},
+    ...roles && kinds.includes("experience") ? { roles: [...roles] } : {}
+  };
+}
+async function subscribe(email, token, choice = { kinds: ["projects"] }) {
   try {
     const response = await fetch(`${NEWSLETTER_API}/api/newsletter/subscribe`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(projects ? { email, token, projects, kinds } : { email, token, kinds }),
+      body: JSON.stringify({ email, token, ...choiceBody(choice) }),
       signal: AbortSignal.timeout(3e4)
     });
     const result = await response.json();
@@ -16,12 +25,12 @@ async function subscribe(email, token, projects, kinds = ["projects"]) {
     return { ok: false, message: "Could not reach the sign-up service. Please try again later." };
   }
 }
-async function preferences(token, action, projects, kinds) {
+async function preferences(token, action, choice) {
   try {
     const response = await fetch(`${NEWSLETTER_API}/api/newsletter/preferences`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ t: token, action, ...projects ? { projects } : {}, ...kinds ? { kinds } : {} }),
+      body: JSON.stringify({ t: token, action, ...choice ? choiceBody(choice) : {} }),
       signal: AbortSignal.timeout(3e4)
     });
     const retry = !response.ok && (response.status === 429 || response.status >= 500);
@@ -33,6 +42,7 @@ async function preferences(token, action, projects, kinds) {
 }
 export {
   NEWSLETTER_API,
+  choiceBody,
   chosenKinds,
   preferences,
   subscribe

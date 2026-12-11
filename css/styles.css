@@ -3610,6 +3610,17 @@ body.guest-overlay-open {
 /* A native fieldset of consent boxes: no browser border, labels stack, focus ring from the shared rule. */
 .contact-form fieldset.kinds { display: grid; gap: var(--space-3); min-width: 0; margin: 0; padding: 0; border: 0; }
 .contact-form fieldset.kinds legend { padding: 0; margin-bottom: var(--space-2); font-weight: 600; color: var(--text); }
+/* "Newsletter topics" (src/newsletter.ts): a native disclosure of fieldsets of .consent boxes.
+   Rows and the summary are 44 px tall; the focus ring is the shared rule. Existing tokens only. */
+.newsletter-topics-summary { display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap-comfortable); cursor: pointer; list-style: none; font-weight: 600; color: var(--text); }
+.newsletter-topics-summary::-webkit-details-marker { display: none; }
+.newsletter-topics-disclosure[open] > .newsletter-topics-summary .disclosure-toggle { transform: rotate(225deg); }
+.newsletter-topics-count { color: var(--text-muted); font-weight: 400; }
+.newsletter-topics-body { display: grid; gap: var(--space-4); padding-top: var(--space-2); }
+.newsletter-topics { display: grid; gap: var(--space-3); }
+.newsletter-topics > .source-note { margin: 0; }
+.contact-form fieldset.newsletter-topic-group { gap: 0; }
+.contact-form .newsletter-topic-group .consent { min-height: var(--tap-comfortable); align-items: center; }
 
 /*
  * Peak-End Rule: this line is the last thing a visitor sees for the one task
