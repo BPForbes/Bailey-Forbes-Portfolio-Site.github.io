@@ -5,7 +5,7 @@ import { plain, transactionalChecks } from './email-test-helpers.mjs';
 
 // The sentences as the email reads now; the tail was reworded so it fits every kind of update.
 const NEW_ASK = 'Thanks for confirming. You will get an email from bailey-forbes.com about releases of every one of Bailey Forbes\'s projects. Emails go out only when something changes, never on a schedule.';
-const OLD_FILTER = 'That link opens the site\'s topic filter, where you can narrow the emails to the projects you care about or remove your address. It works for 30 days.';
+const OLD_FILTER = 'That link opens your newsletter choice on the site, where you can change the topics, projects and roles you get or remove your address. It works for 30 days.';
 const required = { PREFERENCES_URL: 'https://x.test/p?t=a&b=1' };
 
 transactionalChecks('welcome', required, 1);

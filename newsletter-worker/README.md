@@ -121,7 +121,10 @@ allowlist in `topics.mjs` (`TOPIC_LABELS`, `ROLE_LABELS`); an unknown id is a 40
 `roles` means every role; roles only matter while experience is on. `topics` set nothing
 at Resend: the Worker echoes them in the "Your choice" block and the manage link. The
 confirmation token signs the choice as `t` (projects), `r` (roles), `g` (topics) and `k`
-(kinds), each left out at its default; the manage token carries `g`.
+(kinds), each left out at its default; the manage token carries `g`. Topics are kept
+nowhere else, so a preferences save answers with a fresh manage token (`manage`) carrying
+the saved topics; the page uses it for the rest of the visit and offers it as a link to
+bookmark. A link in an older email still opens the topics it was signed with.
 
 ### Role topics and the choice block
 

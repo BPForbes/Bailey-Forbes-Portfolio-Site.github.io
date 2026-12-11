@@ -25,6 +25,15 @@ async function subscribe(email, token, choice = { kinds: ["projects"] }) {
     return { ok: false, message: "Could not reach the sign-up service. Please try again later." };
   }
 }
+function freshManageToken(result) {
+  const token = result.manage;
+  return typeof token === "string" && token.length <= 2048 && /^[\w-]+\.[\w-]+$/.test(token) ? token : void 0;
+}
+function choiceRowsOf(result) {
+  const rows = result.choice?.rows;
+  if (!Array.isArray(rows)) return [];
+  return rows.filter((row) => Array.isArray(row) && row.length === 2 && typeof row[0] === "string" && typeof row[1] === "string");
+}
 async function preferences(token, action, choice) {
   try {
     const response = await fetch(`${NEWSLETTER_API}/api/newsletter/preferences`, {
@@ -43,7 +52,9 @@ async function preferences(token, action, choice) {
 export {
   NEWSLETTER_API,
   choiceBody,
+  choiceRowsOf,
   chosenKinds,
+  freshManageToken,
   preferences,
   subscribe
 };

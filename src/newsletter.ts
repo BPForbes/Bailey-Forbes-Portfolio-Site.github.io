@@ -25,7 +25,7 @@
  */
 import { icon } from './icons.js';
 import { sharedVerification } from './turnstile.js';
-import { NEWSLETTER_API, chosenKinds, preferences, subscribe, type NewsletterChoice, type NewsletterKind } from './newsletter-api.js';
+import { NEWSLETTER_API, choiceRowsOf, freshManageToken, chosenKinds, preferences, subscribe, type NewsletterChoice, type PreferencesResult, type NewsletterKind } from './newsletter-api.js';
 import { canonicalTopics, matchingIds, mirrorMatches, mirrorOnEdit, mirrorOnFilter, mirrorReset, type Mirror, type Tagged } from './newsletter-mirror.js';
 import { TOPICS, TOPIC_FILTER_CHANGE, TOPIC_KIND_LABELS, parseTopicsParam, presentTopics, topicById, topicsOf, type TopicFilterChange, type TopicKind } from './topics.js';
 
@@ -85,8 +85,9 @@ if (form && status && NEWSLETTER_API) {
   let topicCount: HTMLElement | undefined;
   let mirrorNote: HTMLElement | undefined;
   let matchButton: HTMLButtonElement | undefined;
+  let disclosure: HTMLDetailsElement | undefined;
   if (picker && present.length) {
-    const disclosure = document.createElement('details');
+    disclosure = document.createElement('details');
     disclosure.className = 'newsletter-topics-disclosure';
     disclosure.open = filter.length > 0;
     const summary = document.createElement('summary');
@@ -153,7 +154,22 @@ if (form && status && NEWSLETTER_API) {
     status.dataset.tone = tone;
   };
 
-  const manageToken = window.location.hash.startsWith(MANAGE_PREFIX) ? window.location.hash.slice(MANAGE_PREFIX.length) : '';
+  // `let`: a save answers with a fresh token that carries the saved topics, used from then on.
+  let manageToken = window.location.hash.startsWith(MANAGE_PREFIX) ? window.location.hash.slice(MANAGE_PREFIX.length) : '';
+  // After a save, a link with that fresh token, so the reader can come back to this choice.
+  let nextLink: HTMLElement | undefined;
+  const offerNextLink = (token: string) => {
+    if (!current) return;
+    if (!nextLink) {
+      nextLink = document.createElement('p');
+      nextLink.className = 'source-note';
+      current.after(nextLink);
+    }
+    const link = document.createElement('a');
+    link.href = `${window.location.pathname}${window.location.search}${MANAGE_PREFIX}${token}`;
+    link.textContent = 'Change my newsletter choice';
+    nextLink.replaceChildren('Links in earlier emails open your choice as it was when they were sent. To start from this choice next time, bookmark this link: ', link, '.');
+  };
   const verification = manageToken ? undefined : sharedVerification();
   let sending = false;
   let removed = false;
@@ -162,12 +178,15 @@ if (form && status && NEWSLETTER_API) {
   let loaded = false;
   let loadSubscription: (() => Promise<void>) | undefined;
   let address = '';
-  const showCurrent = (all: boolean | undefined, projects: string[] | undefined, experience: boolean | undefined) => {
+  const showCurrent = (result: PreferencesResult) => {
     if (!current || !address) return;
+    const { all, projects, experience } = result;
     const names = (projects ?? []).map(id => nameById.get(id) ?? id);
     const releases = all ? 'releases from every project' : names.length ? `releases from ${joined(names)}` : '';
     const parts = [releases, experience ? 'experience updates' : ''].filter(Boolean);
-    current.textContent = `Updates for ${address}: ${parts.length ? parts.join(' and ') : 'none'}.`;
+    // The same Topics / Experience / Projects rows the confirm and welcome emails show.
+    const rows = choiceRowsOf(result).map(([label, value]) => `${label}: ${value}`).join('; ');
+    current.textContent = `Updates for ${address}: ${parts.length ? parts.join(' and ') : 'none'}.${rows ? ` Your choice: ${rows}.` : ''}`;
     current.hidden = false;
   };
   const refresh = () => {
@@ -225,6 +244,8 @@ if (form && status && NEWSLETTER_API) {
     mirror = mirrorReset(filter);
     renderTopics();
     describe();
+    // A box inside a closed disclosure cannot take focus, so open it first.
+    if (disclosure) disclosure.open = true;
     topicBoxes[0]?.focus();
   });
   renderTopics();
@@ -278,10 +299,12 @@ if (form && status && NEWSLETTER_API) {
       const stored = canonicalTopics(result.topics ?? []).filter(id => counts.has(id));
       mirror = stored.length ? { selected: stored, edited: !mirrorMatches({ selected: stored, edited: false }, filter) } : mirrorReset(filter);
       renderTopics();
+      // Restored topics arrive after the open state was set from the filter, so show them.
+      if (stored.length && disclosure) disclosure.open = true;
       loaded = true;
       button.textContent = 'Save my choice';
       address = result.email ?? '';
-      showCurrent(result.all, result.projects, result.experience);
+      showCurrent(result);
       projectsBox.checked = result.all === true || (result.projects?.length ?? 0) > 0;
       experienceBox.checked = result.experience === true;
       describe();
@@ -300,6 +323,8 @@ if (form && status && NEWSLETTER_API) {
       removed = result.ok;
       notice(result.message, result.ok ? 'ok' : 'error');
       if (result.ok && current) current.hidden = true;
+      // The address is gone, so a link to change its choice would only fail.
+      if (result.ok) nextLink?.remove();
       refresh();
     });
   } else {
@@ -338,7 +363,11 @@ if (form && status && NEWSLETTER_API) {
       try {
         const result = await preferences(manageToken, 'save', request);
         notice(result.message, result.ok ? 'ok' : 'error');
-        if (result.ok) showCurrent(result.all, result.projects, result.experience);
+        if (result.ok) {
+          showCurrent(result);
+          const fresh = freshManageToken(result);
+          if (fresh) { manageToken = fresh; offerNextLink(fresh); }
+        }
       } finally { sending = false; refresh(); }
       return;
     }

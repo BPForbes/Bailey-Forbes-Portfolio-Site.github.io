@@ -17,7 +17,7 @@ import {
   mirrorOnFilter,
   mirrorReset,
 } from "../modules/newsletter-mirror.js";
-import { choiceBody } from "../modules/newsletter-api.js";
+import { choiceBody, choiceRowsOf, freshManageToken } from "../modules/newsletter-api.js";
 import { ROLE_LABELS, TOPIC_LABELS, chosenIds } from "../newsletter-worker/topics.mjs";
 
 const home = readFileSync(new URL("../home/index.html", import.meta.url), "utf8");
@@ -90,4 +90,27 @@ test("the request body carries kinds, topics, and only the lists that narrow", (
   // Every topic the form can send is one the Worker knows.
   for (const id of canonicalTopics(Object.keys(TOPIC_LABELS))) assert.ok(Object.hasOwn(TOPIC_LABELS, id));
   assert.deepEqual(chosenIds(["react", "c"], TOPIC_LABELS), ["c", "react"]);
+});
+
+test("the preferences page shows only well-formed choice rows from the answer", () => {
+  const rows = [["Topics", "C, React"], ["Experience", "All"], ["Projects", "None"]];
+  assert.deepEqual(choiceRowsOf({ choice: { rows } }), rows);
+  assert.deepEqual(choiceRowsOf({}), []);
+  assert.deepEqual(choiceRowsOf({ choice: { rows: "Topics" } }), []);
+  assert.deepEqual(choiceRowsOf({ choice: { rows: [["Topics"], ["Projects", 3], ["Experience", "All"]] } }), [["Experience", "All"]]);
+});
+
+test("newsletter code only listens to the topic filter: it never dispatches it or writes the address's query", () => {
+  for (const file of ["newsletter.ts", "newsletter-mirror.ts", "newsletter-api.ts"]) {
+    const source = readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8");
+    assert.doesNotMatch(source, /dispatchEvent|pushState|location\.(search|href)\s*=|searchParams\.(set|append|delete)/, file);
+    // The one history write strips the manage token and keeps the query as it is.
+    for (const match of source.matchAll(/replaceState\(([^;]*)\)/g)) assert.match(match[1], /window\.location\.search/, file);
+  }
+});
+
+test("a save's fresh manage token is used only when it has the signed shape", () => {
+  assert.equal(freshManageToken({ manage: "eyJwIjoibSJ9.c2ln-_" }), "eyJwIjoibSJ9.c2ln-_");
+  assert.equal(freshManageToken({}), undefined);
+  for (const manage of ["", "no-dot", "a.b.c", "a.b\"><x>", "a b.c", 3, `${"a".repeat(2048)}.b`]) assert.equal(freshManageToken({ manage }), undefined, String(manage));
 });

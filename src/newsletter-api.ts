@@ -67,8 +67,26 @@ export async function subscribe(email: string, token: string, choice: Newsletter
   }
 }
 
+/** The "Your choice" rows the Worker builds for the emails: [label, value] pairs. */
+export type ChoiceRow = [string, string];
 /** `retry`: the failure is temporary (no answer, a timeout, 429 or 5xx), so the same link can be tried again. */
-export type PreferencesResult = SubscribeResult & { email?: string; projects?: string[]; all?: boolean; experience?: boolean; roles?: string[]; topics?: string[]; retry?: boolean };
+export type PreferencesResult = SubscribeResult & { email?: string; projects?: string[]; all?: boolean; experience?: boolean; roles?: string[]; topics?: string[]; choice?: { rows?: ChoiceRow[] }; manage?: string; retry?: boolean };
+
+/**
+ * The fresh manage token a save answers with (it carries the saved topics), if it has the
+ * shape the Worker signs: base64url body, a dot, base64url signature. Anything else is ignored.
+ */
+export function freshManageToken(result: Pick<PreferencesResult, 'manage'>): string | undefined {
+  const token = result.manage;
+  return typeof token === 'string' && token.length <= 2048 && /^[\w-]+\.[\w-]+$/.test(token) ? token : undefined;
+}
+
+/** Only well-formed rows from the answer: two strings each. Anything else is dropped. */
+export function choiceRowsOf(result: Pick<PreferencesResult, 'choice'>): ChoiceRow[] {
+  const rows: unknown = result.choice?.rows;
+  if (!Array.isArray(rows)) return [];
+  return rows.filter((row): row is ChoiceRow => Array.isArray(row) && row.length === 2 && typeof row[0] === 'string' && typeof row[1] === 'string');
+}
 
 /**
  * Read (`read`), change (`save`, with a choice) or delete (`delete`) the subscription a
