@@ -215,7 +215,7 @@ export const updateTemplate = {
     'Bailey',
     '',
     'You get this because you confirmed a subscription at bailey-forbes.com.',
-    `Change which projects you get by signing up again with the site's topic filter: ${FORM_URL}`,
+    `Change which projects you get by signing up again with the newsletter topics on the site: ${FORM_URL}`,
     'Unsubscribe: {{{RESEND_UNSUBSCRIBE_URL}}}',
     '{{{ADDRESS_TEXT}}}',
   ].join('\n'),

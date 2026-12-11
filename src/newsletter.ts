@@ -25,7 +25,7 @@
  */
 import { icon } from './icons.js';
 import { sharedVerification } from './turnstile.js';
-import { NEWSLETTER_API, chosenKinds, preferences, subscribe, type NewsletterChoice, type NewsletterKind } from './newsletter-api.js';
+import { NEWSLETTER_API, choiceRowsOf, chosenKinds, preferences, subscribe, type NewsletterChoice, type PreferencesResult, type NewsletterKind } from './newsletter-api.js';
 import { canonicalTopics, matchingIds, mirrorMatches, mirrorOnEdit, mirrorOnFilter, mirrorReset, type Mirror, type Tagged } from './newsletter-mirror.js';
 import { TOPICS, TOPIC_FILTER_CHANGE, TOPIC_KIND_LABELS, parseTopicsParam, presentTopics, topicById, topicsOf, type TopicFilterChange, type TopicKind } from './topics.js';
 
@@ -163,12 +163,15 @@ if (form && status && NEWSLETTER_API) {
   let loaded = false;
   let loadSubscription: (() => Promise<void>) | undefined;
   let address = '';
-  const showCurrent = (all: boolean | undefined, projects: string[] | undefined, experience: boolean | undefined) => {
+  const showCurrent = (result: PreferencesResult) => {
     if (!current || !address) return;
+    const { all, projects, experience } = result;
     const names = (projects ?? []).map(id => nameById.get(id) ?? id);
     const releases = all ? 'releases from every project' : names.length ? `releases from ${joined(names)}` : '';
     const parts = [releases, experience ? 'experience updates' : ''].filter(Boolean);
-    current.textContent = `Updates for ${address}: ${parts.length ? parts.join(' and ') : 'none'}.`;
+    // The same Topics / Experience / Projects rows the confirm and welcome emails show.
+    const rows = choiceRowsOf(result).map(([label, value]) => `${label}: ${value}`).join('; ');
+    current.textContent = `Updates for ${address}: ${parts.length ? parts.join(' and ') : 'none'}.${rows ? ` Your choice: ${rows}.` : ''}`;
     current.hidden = false;
   };
   const refresh = () => {
@@ -286,7 +289,7 @@ if (form && status && NEWSLETTER_API) {
       loaded = true;
       button.textContent = 'Save my choice';
       address = result.email ?? '';
-      showCurrent(result.all, result.projects, result.experience);
+      showCurrent(result);
       projectsBox.checked = result.all === true || (result.projects?.length ?? 0) > 0;
       experienceBox.checked = result.experience === true;
       describe();
@@ -343,7 +346,7 @@ if (form && status && NEWSLETTER_API) {
       try {
         const result = await preferences(manageToken, 'save', request);
         notice(result.message, result.ok ? 'ok' : 'error');
-        if (result.ok) showCurrent(result.all, result.projects, result.experience);
+        if (result.ok) showCurrent(result);
       } finally { sending = false; refresh(); }
       return;
     }

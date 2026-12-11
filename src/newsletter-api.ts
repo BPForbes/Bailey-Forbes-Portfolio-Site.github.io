@@ -67,8 +67,17 @@ export async function subscribe(email: string, token: string, choice: Newsletter
   }
 }
 
+/** The "Your choice" rows the Worker builds for the emails: [label, value] pairs. */
+export type ChoiceRow = [string, string];
 /** `retry`: the failure is temporary (no answer, a timeout, 429 or 5xx), so the same link can be tried again. */
-export type PreferencesResult = SubscribeResult & { email?: string; projects?: string[]; all?: boolean; experience?: boolean; roles?: string[]; topics?: string[]; retry?: boolean };
+export type PreferencesResult = SubscribeResult & { email?: string; projects?: string[]; all?: boolean; experience?: boolean; roles?: string[]; topics?: string[]; choice?: { rows?: ChoiceRow[] }; retry?: boolean };
+
+/** Only well-formed rows from the answer: two strings each. Anything else is dropped. */
+export function choiceRowsOf(result: Pick<PreferencesResult, 'choice'>): ChoiceRow[] {
+  const rows: unknown = result.choice?.rows;
+  if (!Array.isArray(rows)) return [];
+  return rows.filter((row): row is ChoiceRow => Array.isArray(row) && row.length === 2 && typeof row[0] === 'string' && typeof row[1] === 'string');
+}
 
 /**
  * Read (`read`), change (`save`, with a choice) or delete (`delete`) the subscription a

@@ -20,7 +20,7 @@
  *
  * Each portfolio project with releases has a Resend topic (NEWSLETTER_TOPICS), on by
  * default, so a subscriber gets every project unless they narrowed it with the site's
- * topic filter when they signed up or later on the preferences page. A release goes out
+ * newsletter topics when they signed up or later on the preferences page. A release goes out
  * as one broadcast per project, scoped to that project's topic.
  *
  * Updates go out as Resend broadcasts to that segment. Resend replaces
