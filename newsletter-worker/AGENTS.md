@@ -43,6 +43,24 @@ no route on the domain.
   is absent for projects only so older links still work. A projects-only sign-up for an
   existing contact writes an explicit experience opt-out, because a sign-up gives exactly
   the confirmed choice; the sign-up note says so before launch.
+- Each experience role has its own Resend topic, created Opt-out, listed in
+  `NEWSLETTER_TOPICS` under the role id (the home page's `article` id, the keys of
+  `ROLE_LABELS` in `topics.mjs`). Like `experience`, a role topic reads as on only when it
+  is explicitly `opt_in`. Roles follow experience: off with it, every role topic on when a
+  request names no `roles`.
+- A sign-up or save may carry `topics` (site topic ids) and `roles` (role ids) besides
+  `kinds` and `projects`. Each list is checked against its allowlist in `topics.mjs`
+  (`TOPIC_LABELS`, a copy of `src/topics.ts` kept equal by `tests/topics-parity.test.mjs`,
+  and `ROLE_LABELS`); an unknown id is a 400, never dropped. `topics` change no Resend
+  setting: the Worker only echoes them in emails and the manage link. The confirmation
+  token signs the choice as `t` (projects), `r` (roles), `g` (topics) and `k` (kinds),
+  each left out at its default (absent `r` is every role, absent `g` is no topic) so older
+  links still mean what they meant; the manage token carries `g` only.
+- The "Your choice" block (`email/choice.mjs`, template variables `CHOICE_HTML` and
+  `CHOICE_TEXT`) is built from allowlisted ids and the label maps only, never from request
+  text. `CHOICE_HTML` is escaped here and passed unescaped, so the direct route refuses
+  both keys from a caller. Empty Projects or Experience reads All when that kind is on and
+  None when off; empty Topics reads None.
 - `POST /api/newsletter/preferences` acts only on a signed token of purpose `m` (the
   welcome email's link to the site), never on an address in the request. A confirmation
   token (`c`) cannot manage.
@@ -55,11 +73,13 @@ no route on the domain.
   placeholders and its `variables` list in step (the tests check this).
 - `POST /api/newsletter/email` is bearer-only, like `/send`, so the Worker is never an
   open relay. Its template list (`DIRECT_TEMPLATES`) never includes `confirm`.
-- `POST /api/newsletter/experience` is bearer-only, like `/send`, and sends ONE broadcast
-  named `Experience update` plus a short hash per event, only to the `experience` topic in
-  `NEWSLETTER_TOPICS`. With no such topic it answers 503 and sends nothing; never send a
-  broadcast without `topic_id`. That topic must be created Opt-out in Resend (the setting
-  cannot be changed later). Every event link must start with
+- `POST /api/newsletter/experience` is bearer-only, like `/send`. It sends one broadcast
+  per role, named `Experience update` plus a short hash per event, to that role's topic,
+  and one for figures (and any event without a role) to the `experience` topic in
+  `NEWSLETTER_TOPICS`. A role without a topic is skipped and reported. With neither kind
+  of topic, or figures without the `experience` topic, it answers 503 and sends nothing;
+  never send a broadcast without `topic_id`. Every one of these topics must be created
+  Opt-out in Resend (the setting cannot be changed later). Every event link must start with
   `https://bailey-forbes.com/home/`, and more than 50 events is refused, not trimmed. Its
   email is `email/experience.mjs`, built from the shared parts; it keeps the unsubscribe
   placeholder in HTML and text.
@@ -82,8 +102,9 @@ no route on the domain.
   must be that folder's `after.png` or `after.gif`, and a `still` must be a PNG) and
   refuses the whole send otherwise. Keep that check and `scripts/lib/release-articles.mjs`
   in step.
-- Deploying this Worker, setting its secrets and creating the Resend segment are human
-  steps. Do not run `wrangler deploy` or `wrangler secret`, or call Resend with a real key,
+- Deploying this Worker, setting its secrets, creating the Resend segment and topics
+  (the four role topics included) and publishing templates are human steps (README,
+  "Role topics and the choice block"). Do not run `wrangler deploy` or `wrangler secret`, or call Resend with a real key,
   without a request to do it. Do not send a test email or broadcast to a real address.
 
 ## Related instruction files

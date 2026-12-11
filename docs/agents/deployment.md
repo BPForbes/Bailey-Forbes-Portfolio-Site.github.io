@@ -82,7 +82,9 @@ repository. Do not change `CNAME` on your own.
 - Confirmed opt-in: the email link opens a page, and only its button adds the contact.
   Updates are Resend broadcasts to the segment, one per project and scoped to that
   project's Resend topic (`NEWSLETTER_TOPICS`, on by default), with Resend's per-reader
-  unsubscribe link. Visitors narrow what they get with the site's topic filter.
+  unsubscribe link. Visitors narrow what they get with the form's "Newsletter topics"
+  boxes (which start from the site's topic filter); the confirm and welcome emails show
+  the choice (`CHOICE_HTML`, `CHOICE_TEXT`).
   Resend's signed `contact.updated` webhook tells the Worker about an unsubscribe, and the
   Worker deletes that contact.
 - `sync-project-metadata.yml` keeps the pre-sync snapshot and, when it commits new facts,
@@ -117,11 +119,12 @@ repository. Do not change `CNAME` on your own.
   `home/index.html` or the résumé changes on `main`. It posts the changed roles and figures
   to `POST /api/newsletter/experience` (the send URL with `/send` replaced by `/experience`,
   the same token) and sends only when the repository variable `NEWSLETTER_EXPERIENCE` is
-  exactly `on`. The Worker sends one broadcast to the `experience` topic in
-  `NEWSLETTER_TOPICS`, a topic created with default subscription Opt-out, and answers 503
-  while that topic is unset. A manual run takes `before` and `after` commits and defaults
+  exactly `on`. The Worker sends one broadcast per role to that role's topic and one for
+  figures to the `experience` topic, all keys of `NEWSLETTER_TOPICS` and all created with
+  default subscription Opt-out, and answers 503 while the topics it needs are unset. A manual run takes `before` and `after` commits and defaults
   to a dry run.
-- Creating the Resend segment, setting secrets and deploying are owner steps.
+- Creating the Resend segment and topics (the four role topics included), setting
+  secrets, publishing templates and deploying are owner steps.
 
 ## Flinstone's Cloudflare pieces (other repository, listed for linking)
 
