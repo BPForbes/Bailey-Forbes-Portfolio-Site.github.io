@@ -3355,6 +3355,11 @@ body.guest-overlay-open {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+
+  /* A looping GIF cannot be paused by CSS; its still twin stays in the article. */
+  :root:not([data-motion="full"]) .shot-motion {
+    display: none;
+  }
 }
 
 :root[data-motion="reduced"] {
@@ -3367,6 +3372,10 @@ body.guest-overlay-open {
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
+}
+
+:root[data-motion="reduced"] .shot-motion {
+  display: none;
 }
 
 /*
@@ -3562,6 +3571,9 @@ body.guest-overlay-open {
 .contact-form textarea { resize: vertical; min-height: 10rem; }
 .contact-form button { justify-self: start; }
 .contact-form button:disabled { opacity: .6; cursor: not-allowed; }
+/* An agreement checkbox: box beside its sentence, at least 24 x 24 px (R25). */
+.contact-form .consent { grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--space-3); }
+.contact-form .consent input { width: 1.5rem; height: 1.5rem; margin: 0; padding: 0; accent-color: var(--accent); }
 
 /*
  * Peak-End Rule: this line is the last thing a visitor sees for the one task

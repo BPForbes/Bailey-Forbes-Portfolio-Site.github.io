@@ -826,6 +826,55 @@ its encrypted API key are ready. Automated backend tests and TypeScript compile
 pass; production email delivery and interactive browser verification remain
 pending those prerequisites.
 
+## Newsletter sign-up addition (2026-12-02)
+A "Project updates" form joins the contact section, below the contact pair. It reuses
+the contact form's classes, tokens and status tones, so no new token or contrast case is
+needed. The whole section has one Turnstile widget, in the contact form (action
+`contact`, from `src/turnstile.ts`), which covers both forms; each submit spends its own
+single-use token and the widget renews the next one by itself. The form ships with `hidden` and stays hidden, with or
+without scripting, until `NEWSLETTER_API` in `src/newsletter-api.ts` names the deployed
+newsletter Worker. Server messages are written as text, not markup. Interactive browser
+verification is pending that deployment.
+
+The form has a required consent checkbox (`.consent`, a 24 px box with `accent-color`
+from `--accent`). The contact form gains the same kind of box, "Also email me project
+updates", hidden on the same condition; ticking it spends a second token from the same
+widget and sends a confirmation email to the address typed above after the message is
+sent. Both the sign-up note and the sign-up answer ask people to check their spam folder
+if the confirmation does not arrive.
+
+A subscription covers every project by default. The form has no project checkboxes of
+its own: it follows the page's topic filter (B4, `src/topics.ts`, which announces each
+change as a `topicfilterchange` event), and a line above the address says which
+projects the current selection would email, using the same OR match the filter shows.
+Only the four tiles marked `data-newsletter-project` count, because only those projects
+ship releases. The contact form's box always signs up for every project. The welcome
+email's link opens the same form in preferences mode (`#newsletter-manage=<token>`,
+read and then removed from the address bar): the address fields hide, "Save my choice"
+saves the filter's selection, and a ghost button removes the address.
+
+## Email design (2026-12-07)
+The newsletter Worker's four emails (`newsletter-worker/email/*.mjs`) follow the commit-log
+direction in table markup with inline styles, a dark palette in one `prefers-color-scheme`
+block, and no script. Values live in `email/tokens.mjs`; `tools/contrast.py` checks every
+text pair in both renderings.
+
+Deviations from the site's tokens, each made for contrast on a paper card or in clients
+that dim colours:
+- Ground is the site's "sunken" surface; muted text is `--text-subtle`.
+- Dark action `#e0b27a` (site `#c98a4a`) and dark label `#9dc389` (site `#7ea36a`), lighter
+  so small text clears 4.5:1 on the dark card.
+- Button text: light `#fffaf0` (site `#ffffff`), dark `#10120f` (site `#0b0c0a`), so the
+  button label matches the card it sits on.
+
+Fonts are the site's three (Fraunces, Sora, IBM Plex Mono) through one Google Fonts
+`<link>`, with Georgia, system sans and monospace stacks behind them, so clients that
+ignore the link still read well. The BF mark is a 120 px PNG (email clients drop SVG), a
+dark tile and a light tile, swapped in the dark block. It is drawn in Fraunces, not traced
+from `favicon.svg`; the alt text uses the action colour so it stays legible with images
+blocked. Both PNGs load from `bailey-forbes.com/images/email/`, so they resolve only after
+the Pages deploy.
+
 ## Related instruction files
 
 These files refer to each other. A change to one that affects another should update both.
@@ -834,3 +883,4 @@ These files refer to each other. A change to one that affects another should upd
 - [`docs/agents/multi-repo.md`](docs/agents/multi-repo.md): evidence rules R15 and R16 apply to project figures
 - [`projects/AGENTS.md`](projects/AGENTS.md): design rules and evidence rules for project pages
 - [`src/AGENTS.md`](src/AGENTS.md): design rules the components must follow
+- [`newsletter-worker/AGENTS.md`](newsletter-worker/AGENTS.md): the email templates follow Part B's email notes

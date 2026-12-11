@@ -1,6 +1,6 @@
 const GENERATED_PROJECT_METADATA = {
   "schemaVersion": 1,
-  "generatedAt": "2026-10-12T22:33:35.853Z",
+  "generatedAt": "2026-12-03T05:03:57.527Z",
   "projects": {
     "flinstone": {
       "repository": "BPForbes/Bailey-Forbes-Flinstone",
@@ -9,26 +9,26 @@ const GENERATED_PROJECT_METADATA = {
       "name": "Bailey-Forbes-Flinstone",
       "defaultBranch": "main",
       "createdAt": "2025-05-28T17:51:02Z",
-      "pushedAt": "2026-10-12T22:30:01Z",
-      "commitCount": 514,
-      "mergedPullRequestCount": 166,
-      "pullRequestCount": 225,
-      "latestVersion": "5.2.0",
+      "pushedAt": "2026-11-28T18:05:57Z",
+      "commitCount": 525,
+      "mergedPullRequestCount": 191,
+      "pullRequestCount": 251,
+      "latestVersion": "5.2.2",
       "latestVersionSource": "version-manifest:version/locked",
       "languages": [
         {
           "name": "C",
-          "bytes": 2909037,
+          "bytes": 2909179,
           "pct": 76.8
         },
         {
           "name": "Shell",
-          "bytes": 209931,
+          "bytes": 213436,
           "pct": 5.6
         },
         {
           "name": "Python",
-          "bytes": 178442,
+          "bytes": 178807,
           "pct": 4.7
         },
         {
@@ -140,15 +140,6 @@ const GENERATED_PROJECT_METADATA = {
           "detail": "Merged pull request #229: merge(develop\u2192main): promote develop to main \u2014 4.1.1 GM=1 BUILD 3.",
           "href": "https://github.com/BPForbes/Bailey-Forbes-Flinstone/pull/229",
           "identity": "pr:BPForbes/Bailey-Forbes-Flinstone#229"
-        },
-        {
-          "date": "2026-05-01",
-          "kind": "feature",
-          "project": "flinstone",
-          "title": "Add CI workflow for C/C++ projects",
-          "detail": "Merged pull request #33: Add CI workflow for C/C++ projects.",
-          "href": "https://github.com/BPForbes/Bailey-Forbes-Flinstone/pull/33",
-          "identity": "pr:BPForbes/Bailey-Forbes-Flinstone#33"
         }
       ],
       "namedReleases": [
@@ -159,7 +150,7 @@ const GENERATED_PROJECT_METADATA = {
           "endDate": null,
           "summary": "Project-metadata contract \xB7 Pages",
           "description": "Flintstone publishes project-metadata.json alongside its validated browser lab on every promoted deploy: GitHub-derived languages, a merged-pull-request timeline, and release milestones, gated by the same fail-closed promotion checks as the lab itself. Latest GA on main.",
-          "url": "https://github.com/BPForbes/Bailey-Forbes-Flinstone/tree/e9febb75b6ccf235e71afbde80173871678d9f01/version/locked"
+          "url": "https://github.com/BPForbes/Bailey-Forbes-Flinstone/tree/152dacd491db0ffcfc9e4b5b035cf8de025e723b/version/locked"
         },
         {
           "id": "4-5-4",
@@ -168,7 +159,7 @@ const GENERATED_PROJECT_METADATA = {
           "endDate": null,
           "summary": "Emscripten shell \xB7 shared relay",
           "description": "Sandboxed Emscripten Flinstone Shell as the default lab, and a shared relay room on a Cloudflare Durable Object with BroadcastChannel fallback. Latest GM promote on main.",
-          "url": "https://github.com/BPForbes/Bailey-Forbes-Flinstone/tree/e9febb75b6ccf235e71afbde80173871678d9f01/version/locked"
+          "url": "https://github.com/BPForbes/Bailey-Forbes-Flinstone/tree/152dacd491db0ffcfc9e4b5b035cf8de025e723b/version/locked"
         },
         {
           "id": "4-5-1-4-5-3",
@@ -177,7 +168,7 @@ const GENERATED_PROJECT_METADATA = {
           "endDate": null,
           "summary": "Relay CI \xB7 Cloudflare lab \xB7 guest DNS",
           "description": "Relay CI stabilised and Cloudflare Worker artifacts for first-visit lab boot; the QMP cont timeout fixed; guest DNS moved to same-origin /lab-dns with a Cloudflare DoH fallback.",
-          "url": "https://github.com/BPForbes/Bailey-Forbes-Flinstone/tree/e9febb75b6ccf235e71afbde80173871678d9f01/version/locked"
+          "url": "https://github.com/BPForbes/Bailey-Forbes-Flinstone/tree/152dacd491db0ffcfc9e4b5b035cf8de025e723b/version/locked"
         },
         {
           "id": "4-5-0",
@@ -186,7 +177,7 @@ const GENERATED_PROJECT_METADATA = {
           "endDate": null,
           "summary": "Freestanding boot \xB7 lab identity",
           "description": "Freestanding x86-64 BIOS boot candidate with long-mode entry, lab identity, and concurrent sessions. States plainly that the guest is not the hosted ELF.",
-          "url": "https://github.com/BPForbes/Bailey-Forbes-Flinstone/tree/e9febb75b6ccf235e71afbde80173871678d9f01/version/locked"
+          "url": "https://github.com/BPForbes/Bailey-Forbes-Flinstone/tree/152dacd491db0ffcfc9e4b5b035cf8de025e723b/version/locked"
         },
         {
           "id": "4-4-0",
@@ -195,7 +186,7 @@ const GENERATED_PROJECT_METADATA = {
           "endDate": null,
           "summary": "Browser-kernel contract \xB7 CI gate",
           "description": "Schema-versioned P8 browser-kernel artifact contract, a static lab harness, and a fail-closed CI promotion gate.",
-          "url": "https://github.com/BPForbes/Bailey-Forbes-Flinstone/tree/e9febb75b6ccf235e71afbde80173871678d9f01/version/locked"
+          "url": "https://github.com/BPForbes/Bailey-Forbes-Flinstone/tree/152dacd491db0ffcfc9e4b5b035cf8de025e723b/version/locked"
         },
         {
           "id": "4-3-0",
@@ -204,7 +195,7 @@ const GENERATED_PROJECT_METADATA = {
           "endDate": null,
           "summary": "Wi-Fi \xB7 WPA2/WPA3-SAE \xB7 nl80211",
           "description": "Production Wi-Fi: 802.11ax drivers, WPA2 and WPA3-SAE supplication, FullMAC and nl80211 backends, TWT, and post-association DHCP.",
-          "url": "https://github.com/BPForbes/Bailey-Forbes-Flinstone/tree/e9febb75b6ccf235e71afbde80173871678d9f01/version/locked"
+          "url": "https://github.com/BPForbes/Bailey-Forbes-Flinstone/tree/152dacd491db0ffcfc9e4b5b035cf8de025e723b/version/locked"
         },
         {
           "id": "4-2-0",
@@ -213,7 +204,7 @@ const GENERATED_PROJECT_METADATA = {
           "endDate": null,
           "summary": "P3 networking \xB7 WSL \xB7 Linux hosting",
           "description": "P3 networking, server foundations, WSL and native Linux integration.",
-          "url": "https://github.com/BPForbes/Bailey-Forbes-Flinstone/tree/e9febb75b6ccf235e71afbde80173871678d9f01/version/locked"
+          "url": "https://github.com/BPForbes/Bailey-Forbes-Flinstone/tree/152dacd491db0ffcfc9e4b5b035cf8de025e723b/version/locked"
         },
         {
           "id": "4-1-0-4-1-1",
@@ -222,7 +213,7 @@ const GENERATED_PROJECT_METADATA = {
           "endDate": "2026-05-24",
           "summary": "Identity \xB7 su/sudo \xB7 issue sweep",
           "description": "Identity stack; then issues #169-#222 (ARM ABI, sessions, batch argv, SHA-256 fetches, threadpool).",
-          "url": "https://github.com/BPForbes/Bailey-Forbes-Flinstone/tree/e9febb75b6ccf235e71afbde80173871678d9f01/version/locked"
+          "url": "https://github.com/BPForbes/Bailey-Forbes-Flinstone/tree/152dacd491db0ffcfc9e4b5b035cf8de025e723b/version/locked"
         },
         {
           "id": "4-0-0-4-0-1",
@@ -231,7 +222,7 @@ const GENERATED_PROJECT_METADATA = {
           "endDate": "2026-05-19",
           "summary": "Contracts \xB7 IPC/VFS \xB7 serial-j1",
           "description": "Inheritable system contracts; then IPC/VFS/shell hardening and serial -j1 default builds.",
-          "url": "https://github.com/BPForbes/Bailey-Forbes-Flinstone/tree/e9febb75b6ccf235e71afbde80173871678d9f01/version/locked"
+          "url": "https://github.com/BPForbes/Bailey-Forbes-Flinstone/tree/152dacd491db0ffcfc9e4b5b035cf8de025e723b/version/locked"
         },
         {
           "id": "3-3-0",
@@ -240,7 +231,7 @@ const GENERATED_PROJECT_METADATA = {
           "endDate": null,
           "summary": "fs_jail \xB7 audit \xB7 FL1 history",
           "description": "Contract surfaces for fs_jail and audit; FL1 history vs post-exec audit log.",
-          "url": "https://github.com/BPForbes/Bailey-Forbes-Flinstone/tree/e9febb75b6ccf235e71afbde80173871678d9f01/version/locked"
+          "url": "https://github.com/BPForbes/Bailey-Forbes-Flinstone/tree/152dacd491db0ffcfc9e4b5b035cf8de025e723b/version/locked"
         },
         {
           "id": "2-2-4-3-2-3",
@@ -249,11 +240,11 @@ const GENERATED_PROJECT_METADATA = {
           "endDate": "2026-05-12",
           "summary": "Shell \xB7 FAT32 \xB7 AArch64 \xB7 disk history",
           "description": "Syscall-style shell dispatch, FAT32 host volumes, AArch64/Pi defaults, disk-backed history, OS roadmap.",
-          "url": "https://github.com/BPForbes/Bailey-Forbes-Flinstone/tree/e9febb75b6ccf235e71afbde80173871678d9f01/version/locked"
+          "url": "https://github.com/BPForbes/Bailey-Forbes-Flinstone/tree/152dacd491db0ffcfc9e4b5b035cf8de025e723b/version/locked"
         }
       ],
       "source": "contract",
-      "fetchedAt": "2026-10-12T22:33:33.588Z"
+      "fetchedAt": "2026-12-03T05:03:54.415Z"
     },
     "homework-central": {
       "repository": "BPForbes/Homework-Central",
@@ -263,10 +254,10 @@ const GENERATED_PROJECT_METADATA = {
       "defaultBranch": "main",
       "description": "A community platform for people to collaborate when it comes to each other\u2019s education.",
       "createdAt": "2026-06-07T21:07:48Z",
-      "pushedAt": "2026-10-09T08:28:18Z",
-      "commitCount": 21,
-      "mergedPullRequestCount": 59,
-      "pullRequestCount": 74,
+      "pushedAt": "2026-11-27T08:24:42Z",
+      "commitCount": 27,
+      "mergedPullRequestCount": 65,
+      "pullRequestCount": 80,
       "languages": [
         {
           "name": "C#",
@@ -425,7 +416,7 @@ const GENERATED_PROJECT_METADATA = {
         }
       ],
       "source": "github",
-      "fetchedAt": "2026-10-12T22:33:34.917Z"
+      "fetchedAt": "2026-12-03T05:03:56.458Z"
     },
     "keyquorum": {
       "repository": "BPForbes/KeyQuorum",
@@ -435,30 +426,35 @@ const GENERATED_PROJECT_METADATA = {
       "defaultBranch": "main",
       "description": "KeyQuorum is a secure file-sharing system centered on hardware key sharing. Files are encrypted and bound to registered physical tokens, such as USB devices. Access requires the necessary hardware keys to be presented before a protected file can be unlocked, providing layered, hardware-backed access control.",
       "createdAt": "2026-08-24T17:17:46Z",
-      "pushedAt": "2026-10-09T20:28:32Z",
-      "commitCount": 82,
-      "mergedPullRequestCount": 83,
-      "pullRequestCount": 104,
+      "pushedAt": "2026-11-27T00:56:00Z",
+      "commitCount": 165,
+      "mergedPullRequestCount": 112,
+      "pullRequestCount": 166,
       "languages": [
         {
           "name": "Rust",
-          "bytes": 3746649,
-          "pct": 81.5
+          "bytes": 4115134,
+          "pct": 82.2
         },
         {
           "name": "JavaScript",
           "bytes": 516491,
-          "pct": 11.2
+          "pct": 10.3
         },
         {
           "name": "TypeScript",
           "bytes": 281023,
-          "pct": 6.1
+          "pct": 5.6
+        },
+        {
+          "name": "C",
+          "bytes": 37545,
+          "pct": 0.8
         },
         {
           "name": "CSS",
           "bytes": 30821,
-          "pct": 0.7
+          "pct": 0.6
         },
         {
           "name": "HCL",
@@ -477,6 +473,24 @@ const GENERATED_PROJECT_METADATA = {
         }
       ],
       "generatedTimelineEvents": [
+        {
+          "date": "2026-10-29",
+          "kind": "feature",
+          "project": "keyquorum",
+          "title": "Export history event and outcome names (files ABI 2)",
+          "detail": 'Adds `kq_file_event_name(code)` and `kq_file_outcome_name(code)` to the files C ABI. Each returns the static NUL-terminated name of a history event type or outcome ("EditCheckedIn", "Success", ...), or `NULL` for a code this build does not know (a history written by a newer build). The caller never frees the string.',
+          "href": "https://github.com/BPForbes/KeyQuorum/pull/148",
+          "identity": "pr:BPForbes/KeyQuorum#148"
+        },
+        {
+          "date": "2026-10-19",
+          "kind": "feature",
+          "project": "keyquorum",
+          "title": "Add ffi/identity: C-callable account heritage for Flinstone",
+          "detail": "A standalone crate, `ffi/identity`, built as `libkeyquorum_identity.a` with `include/keyquorum_identity.h`, so the Flinstone shell can use KeyQuorum's rules for account heritage instead of re-implementing them in C.",
+          "href": "https://github.com/BPForbes/KeyQuorum/pull/129",
+          "identity": "pr:BPForbes/KeyQuorum#129"
+        },
         {
           "date": "2026-10-09",
           "kind": "feature",
@@ -566,28 +580,10 @@ const GENERATED_PROJECT_METADATA = {
           "detail": "Wraps the existing vault, locked_files, and sharing library APIs behind a clap-based command line: vault add/get, lock/unlock, and share create/redeem/revoke. Passwords are always prompted for interactively rather than accepted as arguments, keeping secrets out of shell history and process listings.",
           "href": "https://github.com/BPForbes/KeyQuorum/pull/5",
           "identity": "pr:BPForbes/KeyQuorum#5"
-        },
-        {
-          "date": "2026-08-25",
-          "kind": "feature",
-          "project": "keyquorum",
-          "title": "Add PIN unlock window and `pin relock` CLI; tighten CLI validation and secure export writes",
-          "detail": "- Provide a cached one-time PIN verification window to avoid repeated prompts for short-lived operations. - Allow callers to explicitly end the cached PIN window via a CLI command. - Improve CLI argument validation for mode-specific options and numeric limits to prevent misuse.",
-          "href": "https://github.com/BPForbes/KeyQuorum/pull/7",
-          "identity": "pr:BPForbes/KeyQuorum#7"
-        },
-        {
-          "date": "2026-08-24",
-          "kind": "feature",
-          "project": "keyquorum",
-          "title": "Add local SQLite schema for hardware-key-quorum storage",
-          "detail": "* **New Features** * Added secure password-based encryption for files and stored credentials. * Added local storage for protected files, credentials, hardware keys, sharing links, and audit events. * Added password-protected file locking and unlocking with tamper detection.",
-          "href": "https://github.com/BPForbes/KeyQuorum/pull/2",
-          "identity": "pr:BPForbes/KeyQuorum#2"
         }
       ],
       "source": "github",
-      "fetchedAt": "2026-10-12T22:33:35.853Z"
+      "fetchedAt": "2026-12-03T05:03:57.527Z"
     },
     "qpu": {
       "repository": "BPForbes/BPForbes.QPU.github.io",
@@ -624,7 +620,7 @@ const GENERATED_PROJECT_METADATA = {
       ],
       "generatedTimelineEvents": [],
       "source": "contract",
-      "fetchedAt": "2026-10-12T22:33:34.202Z"
+      "fetchedAt": "2026-12-03T05:03:55.352Z"
     }
   }
 };
