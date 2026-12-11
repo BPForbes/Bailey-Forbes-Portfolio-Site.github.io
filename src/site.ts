@@ -14,7 +14,8 @@ import { mountDecks } from "./deck.js";
 import { mountDisplayControl } from "./display.js";
 import { createSheet } from "./sheet.js";
 import { mountStory } from "./story.js";
-import { mountTopicFilters } from "./topics.js";
+import { mountCarriedFilter, mountTopicFilters } from "./topics.js";
+import { mountTopicCarry } from "./topics-carry.js";
 import { mountBuildSwitches } from "./buildSwitch.js";
 import { mountGuestWindows } from "./guestWindow.js";
 import { renderLanguageChart } from "./languageChart.js";
@@ -91,6 +92,9 @@ if (footer) {
       </div>
     `;
 }
+
+// Before the nav sheet clones the links, so the copies carry the query too.
+mountTopicCarry();
 
 const toggle = document.querySelector<HTMLButtonElement>(".nav-toggle");
 const links = document.querySelector<HTMLElement>(".nav-links");
@@ -375,3 +379,4 @@ mountStory();
 // After the story module has marked the reveal targets, so an item the filter
 // hides on load is simply not revealed until it is shown again.
 mountTopicFilters();
+mountCarriedFilter();

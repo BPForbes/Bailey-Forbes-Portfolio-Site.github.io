@@ -54,18 +54,30 @@ function plural(count, noun) {
 function topicsOf(item) {
   return Array.from(item.querySelectorAll(".chip[data-topic]")).map((chip) => chip.dataset.topic ?? "").filter((id) => BY_ID.has(id));
 }
-function mountTopicFilters() {
-  const mounts = Array.from(document.querySelectorAll("[data-topic-filter]"));
-  const items = Array.from(document.querySelectorAll("[data-filter-item]"));
-  if (mounts.length === 0 || items.length === 0) return;
-  const itemTopics = new Map(items.map((item) => [item, topicsOf(item)]));
+function presentTopics(root) {
   const counts = /* @__PURE__ */ new Map();
-  for (const topics of itemTopics.values()) {
-    for (const id of new Set(topics)) counts.set(id, (counts.get(id) ?? 0) + 1);
+  for (const item of Array.from(root.querySelectorAll("[data-filter-item]"))) {
+    for (const id of new Set(topicsOf(item))) counts.set(id, (counts.get(id) ?? 0) + 1);
   }
-  const present = TOPICS.filter((topic) => counts.has(topic.id));
-  if (present.length === 0) return;
-  const groups = Array.from(document.querySelectorAll("[data-filter-group]")).map((group) => {
+  return counts;
+}
+function applySelection(groups, selected) {
+  let shown = 0;
+  for (const { members, empty } of groups) {
+    for (const item of members) {
+      item.hidden = !matchesSelection(topicsOf(item), selected);
+      if (!item.hidden) shown += 1;
+      item.querySelectorAll(".chip[data-topic]").forEach((chip) => {
+        chip.toggleAttribute("data-match", selected.has(chip.dataset.topic ?? ""));
+      });
+    }
+    empty.hidden = selected.size === 0 || members.some((item) => !item.hidden);
+  }
+  return shown;
+}
+function collectGroups(root = document) {
+  const items = Array.from(root.querySelectorAll("[data-filter-item]"));
+  return Array.from(root.querySelectorAll("[data-filter-group]")).map((group) => {
     const empty = document.createElement("p");
     empty.className = "filter-empty";
     empty.hidden = true;
@@ -78,21 +90,45 @@ function mountTopicFilters() {
       members: items.filter((item) => group.contains(item))
     };
   });
+}
+function labelsOf(selected) {
+  return TOPICS.filter((topic) => selected.has(topic.id)).map((topic) => topic.label);
+}
+function describeSelection(groups, selected) {
+  if (selected.size === 0) return "Showing everything.";
+  const parts = groups.filter(({ members }) => members.length > 0).map(({ members, noun }) => `${members.filter((item) => !item.hidden).length} of ${plural(members.length, noun)}`);
+  return `Showing ${parts.join(" and ")} tagged ${labelsOf(selected).join(" or ")}.`;
+}
+function mountCarriedFilter() {
+  if (document.querySelector("[data-topic-filter]")) return;
+  const banner = document.querySelector("[data-topic-banner]");
+  const groups = collectGroups();
+  if (!banner || groups.length === 0) return;
+  const text = banner.querySelector("[data-topic-banner-text]") ?? banner;
+  const render = () => {
+    const available = presentTopics(document);
+    const selected = new Set(parseTopicsParam(window.location.search).filter((id) => available.has(id)));
+    applySelection(groups, selected);
+    text.textContent = describeSelection(groups, selected);
+    banner.hidden = selected.size === 0;
+  };
+  render();
+  window.addEventListener("popstate", render);
+}
+function mountTopicFilters() {
+  const mounts = Array.from(document.querySelectorAll("[data-topic-filter]"));
+  if (mounts.length === 0) return;
+  const counts = presentTopics(document);
+  const present = TOPICS.filter((topic) => counts.has(topic.id));
+  if (present.length === 0) return;
+  const groups = collectGroups();
   const selected = new Set(parseTopicsParam(window.location.search).filter((id) => counts.has(id)));
   const buttons = [];
   const statuses = [];
   const clears = [];
   const summaries = [];
   const apply = (announce) => {
-    for (const [item, topics] of itemTopics) {
-      item.hidden = !matchesSelection(topics, selected);
-      item.querySelectorAll(".chip[data-topic]").forEach((chip) => {
-        chip.toggleAttribute("data-match", selected.has(chip.dataset.topic ?? ""));
-      });
-    }
-    for (const { members, empty } of groups) {
-      empty.hidden = selected.size === 0 || members.some((item) => !item.hidden);
-    }
+    applySelection(groups, selected);
     for (const button of buttons) {
       button.setAttribute("aria-pressed", String(selected.has(button.dataset.topicToggle ?? "")));
     }
@@ -101,9 +137,7 @@ function mountTopicFilters() {
       summary.textContent = selected.size === 0 ? "" : `${selected.size} selected`;
     }
     if (announce) {
-      const labels = TOPICS.filter((topic) => selected.has(topic.id)).map((topic) => topic.label);
-      const parts = groups.filter(({ members }) => members.length > 0).map(({ members, noun }) => `${members.filter((item) => !item.hidden).length} of ${plural(members.length, noun)}`);
-      const text = selected.size === 0 ? "Showing everything." : `Showing ${parts.join(" and ")} tagged ${labels.join(" or ")}.`;
+      const text = describeSelection(groups, selected);
       for (const status of statuses) status.textContent = text;
     }
     document.dispatchEvent(new CustomEvent(TOPIC_FILTER_CHANGE, { detail: { selected: [...selected] } }));
@@ -186,9 +220,14 @@ export {
   TOPICS,
   TOPIC_FILTER_CHANGE,
   TOPIC_KIND_LABELS,
+  applySelection,
+  collectGroups,
+  describeSelection,
   matchesSelection,
+  mountCarriedFilter,
   mountTopicFilters,
   parseTopicsParam,
+  presentTopics,
   serializeTopics,
   topicById,
   topicsOf
