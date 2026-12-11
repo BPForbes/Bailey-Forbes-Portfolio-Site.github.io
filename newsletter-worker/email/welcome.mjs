@@ -21,6 +21,10 @@ export const welcomeTemplate = {
     { key: 'PREFERENCES_URL', type: 'string' },
     { key: 'PROJECTS', type: 'string', fallback_value: 'every one of Bailey Forbes\'s projects' },
     { key: 'UPDATES', type: 'string', fallback_value: ALL_PROJECTS_UPDATES },
+    // The "Your choice" block (email/choice.mjs), built and escaped by the Worker. Empty for
+    // callers that do not pass it, so templates published before it still read the same.
+    { key: 'CHOICE_HTML', type: 'string', fallback_value: '' },
+    { key: 'CHOICE_TEXT', type: 'string', fallback_value: '' },
   ],
   html: page({
     title: SUBJECT,
@@ -28,6 +32,7 @@ export const welcomeTemplate = {
     body: [
       opening('You are subscribed'),
       paragraph(expect(inlineLink('bailey-forbes.com', 'https://bailey-forbes.com/home/'))),
+      '{{{CHOICE_HTML}}}',
       button('Change what you get', '{{{PREFERENCES_URL}}}'),
       mutedLine(FILTER),
       closing(REASON),
@@ -40,7 +45,7 @@ export const welcomeTemplate = {
     '',
     expect('bailey-forbes.com'),
     '',
-    'Change what you get: {{{PREFERENCES_URL}}}',
+    '{{{CHOICE_TEXT}}}Change what you get: {{{PREFERENCES_URL}}}',
     '',
     FILTER,
     '',

@@ -31,5 +31,5 @@ test('welcome takes UPDATES, and PROJECTS stays declared but unused', () => {
   assert.ok(plain(html).includes('about releases of QPU. Emails go out'));
   assert.ok(text.includes('about releases of QPU. Emails go out'));
   assert.ok(!html.includes('ignored'));
-  assert.deepEqual(TEMPLATES.welcome.variables.map((item) => item.key), ['PREFERENCES_URL', 'PROJECTS', 'UPDATES']);
+  assert.deepEqual(TEMPLATES.welcome.variables.map((item) => item.key), ['PREFERENCES_URL', 'PROJECTS', 'UPDATES', 'CHOICE_HTML', 'CHOICE_TEXT']);
 });

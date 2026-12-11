@@ -20,6 +20,7 @@ import { updateTemplate } from './email/update.mjs';
 import { escapeHtml } from './email/escape.mjs';
 
 export { ALL_PROJECTS_UPDATES } from './email/tokens.mjs';
+export { CHOICE_RAW_HTML, choiceHtml, choiceLists, choiceRows, choiceText, choiceVariables } from './email/choice.mjs';
 export { KIND_LABELS, PROJECTS, UPDATE_RAW_HTML, projectInfo, projectList, projectSection, updateVariables } from './email/update.mjs';
 
 /** @typedef {{ key: string, type: 'string', fallback_value?: string }} Variable */

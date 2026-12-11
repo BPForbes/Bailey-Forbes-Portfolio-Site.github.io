@@ -118,10 +118,20 @@ variable syntax (`{{{NAME}}}`):
 
 | Name | Alias in Resend | Variables | Used for |
 |---|---|---|---|
-| `confirm` | `newsletter-confirm` | `CONFIRM_URL`; optional `PROJECTS`, `UPDATES` | the confirmation link |
-| `welcome` | `newsletter-welcome` | `PREFERENCES_URL`; optional `PROJECTS`, `UPDATES` | after a confirmation |
+| `confirm` | `newsletter-confirm` | `CONFIRM_URL`; optional `PROJECTS`, `UPDATES`, `CHOICE_HTML`, `CHOICE_TEXT` | the confirmation link |
+| `welcome` | `newsletter-welcome` | `PREFERENCES_URL`; optional `PROJECTS`, `UPDATES`, `CHOICE_HTML`, `CHOICE_TEXT` | after a confirmation |
 | `message` | `newsletter-message` | `MESSAGE`, `HEADING` (optional) | a plain message to one address |
 | `update` | not published | `SUBJECT`, `ITEMS_HTML`, `ITEMS_TEXT`; optional `PREHEADER`, `ISSUE_DATE`, `WORD_COUNT`, `NOTE_HTML`, `INDEX_HTML`, `ADDRESS_HTML`, `ADDRESS_TEXT` | project-update broadcasts |
+
+`CHOICE_HTML` and `CHOICE_TEXT` are the "Your choice" block (`email/choice.mjs`): three
+rows, Topics (the topic labels, or None), Experience (the role names, All, or None when
+experience is off) and Projects (the project names, All, or None when projects are off).
+The Worker builds them from allowlisted ids and the label maps only; `CHOICE_HTML` is
+markup it has escaped, so it is passed unescaped, and the direct route refuses both keys
+from a caller. Both fall back to empty, so templates published before them still read the
+same; publish the new copies to show the block when sending by alias. The preferences
+route's `read` and `save` answers carry the same choice as data, `choice: { topics,
+experience, projects, rows }` (`experience` is left out of a save that did not change it).
 
 An update has one story per project, built by `updateVariables` in `email/update.mjs`
 (`projectSection` and `PROJECTS` are in the same file). The first project is the lead

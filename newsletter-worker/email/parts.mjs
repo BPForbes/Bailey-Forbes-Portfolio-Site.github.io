@@ -126,6 +126,21 @@ export function hairline() {
   return `<table ${TABLE} width="100%"><tr><td class="bd-hair" height="1" style="height:1px;font-size:1px;line-height:1px;border-top:1px solid ${LIGHT.hairline}">&nbsp;</td></tr></table>`;
 }
 
+/**
+ * Label and value pairs in a hairline box: the label small, mono and uppercase in the
+ * label colour, the value in body text. Both cells carry `stack`, so on a narrow screen
+ * the label sits above its value. Labels and values are plain text and escaped here.
+ */
+export function labelledRows(rows) {
+  const row = ([label, value], index) => {
+    const gap = index === 0 ? '0' : '10px';
+    return `<tr><td class="stack tx-label" valign="top" width="112" style="width:112px;padding:${gap} 12px 0 0;font-family:${FONTS.mono};font-size:11px;line-height:22px;letter-spacing:.06em;text-transform:uppercase;color:${LIGHT.label}">${escapeHtml(label)}</td>`
+      + `<td class="stack tx" valign="top" style="padding:${gap} 0 0;font-family:${FONTS.body};font-size:15px;line-height:22px;color:${LIGHT.text}">${escapeHtml(value)}</td></tr>`;
+  };
+  return `<table ${TABLE} width="100%" class="bd-hair" style="border:1px solid ${LIGHT.hairline};border-radius:${RADIUS}"><tr><td style="padding:12px 16px">`
+    + `<table ${TABLE} width="100%">${rows.map(row).join('')}</table></td></tr></table>`;
+}
+
 const footerLine = (html) => `<p class="tx-muted" style="margin:0 0 8px;font-family:${FONTS.body};font-size:${SIZES.small};line-height:${SIZES.smallLine};color:${LIGHT.muted}">${html}</p>`;
 
 const siteLinks = () => footerLine(SITE_LINKS.map((link) => anchor(link.label, link.href, SIZES.small)).join(' &middot; '));
