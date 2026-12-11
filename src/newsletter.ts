@@ -85,8 +85,9 @@ if (form && status && NEWSLETTER_API) {
   let topicCount: HTMLElement | undefined;
   let mirrorNote: HTMLElement | undefined;
   let matchButton: HTMLButtonElement | undefined;
+  let disclosure: HTMLDetailsElement | undefined;
   if (picker && present.length) {
-    const disclosure = document.createElement('details');
+    disclosure = document.createElement('details');
     disclosure.className = 'newsletter-topics-disclosure';
     disclosure.open = filter.length > 0;
     const summary = document.createElement('summary');
@@ -225,6 +226,8 @@ if (form && status && NEWSLETTER_API) {
     mirror = mirrorReset(filter);
     renderTopics();
     describe();
+    // A box inside a closed disclosure cannot take focus, so open it first.
+    if (disclosure) disclosure.open = true;
     topicBoxes[0]?.focus();
   });
   renderTopics();
@@ -278,6 +281,8 @@ if (form && status && NEWSLETTER_API) {
       const stored = canonicalTopics(result.topics ?? []).filter(id => counts.has(id));
       mirror = stored.length ? { selected: stored, edited: !mirrorMatches({ selected: stored, edited: false }, filter) } : mirrorReset(filter);
       renderTopics();
+      // Restored topics arrive after the open state was set from the filter, so show them.
+      if (stored.length && disclosure) disclosure.open = true;
       loaded = true;
       button.textContent = 'Save my choice';
       address = result.email ?? '';
