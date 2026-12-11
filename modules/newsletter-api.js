@@ -25,6 +25,10 @@ async function subscribe(email, token, choice = { kinds: ["projects"] }) {
     return { ok: false, message: "Could not reach the sign-up service. Please try again later." };
   }
 }
+function freshManageToken(result) {
+  const token = result.manage;
+  return typeof token === "string" && token.length <= 2048 && /^[\w-]+\.[\w-]+$/.test(token) ? token : void 0;
+}
 function choiceRowsOf(result) {
   const rows = result.choice?.rows;
   if (!Array.isArray(rows)) return [];
@@ -50,6 +54,7 @@ export {
   choiceBody,
   choiceRowsOf,
   chosenKinds,
+  freshManageToken,
   preferences,
   subscribe
 };

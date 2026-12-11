@@ -181,6 +181,15 @@ test('the preferences read and save answers include the choice, and keep their f
   const saved = await (await worker.fetch(post('/api/newsletter/preferences', { t: token, action: 'save', kinds: ['experience'], topics: ['quantum'] }), env)).json();
   assert.deepEqual(saved.choice, { topics: ['Quantum computing'], experience: 'All', projects: 'None', rows: [['Topics', 'Quantum computing'], ['Experience', 'All'], ['Projects', 'None']] });
   assert.equal(saved.experience, true);
+  // A save answers with a fresh manage token that carries the saved topics, so a later
+  // read with it restores them instead of the ones the old link was signed with.
+  assert.equal(typeof saved.manage, 'string');
+  assert.notEqual(saved.manage, token);
+  const reread = await (await worker.fetch(post('/api/newsletter/preferences', { t: saved.manage, action: 'read' }), env)).json();
+  assert.deepEqual(reread.topics, ['quantum']);
+  const payload = JSON.parse(Buffer.from(saved.manage.split('.')[0], 'base64url').toString());
+  assert.equal(payload.p, 'm');
+  assert.equal(payload.e, 'reader@example.com');
 
   const kept = await (await worker.fetch(post('/api/newsletter/preferences', { t: token, action: 'save', projects: ['qpu'] }), env)).json();
   assert.deepEqual(kept.choice, { topics: [], projects: ['QPU'], rows: [['Topics', 'None'], ['Projects', 'QPU']] }, 'experience left alone is not reported');

@@ -574,10 +574,14 @@ async function segmentMember(env, path) {
 }
 
 /** A link to the site's form in preferences mode for this address. The token sits in the fragment, so no server or referrer sees it. */
-async function preferencesUrl(env, email, topics = []) {
+async function manageToken(env, email, topics = []) {
   const day = Math.floor(Date.now() / 1000 / DAY_SECONDS) * DAY_SECONDS;
-  const token = await signToken(env, { p: 'm', e: email, x: day + DAY_SECONDS + MANAGE_TTL_SECONDS, ...(topics.length ? { g: topics } : {}) });
-  return `${SITE_FORM.split('#')[0]}#newsletter-manage=${token}`;
+  return signToken(env, { p: 'm', e: email, x: day + DAY_SECONDS + MANAGE_TTL_SECONDS, ...(topics.length ? { g: topics } : {}) });
+}
+
+/** The site link the welcome email carries: the form in preferences mode with a fresh manage token. */
+async function preferencesUrl(env, email, topics = []) {
+  return `${SITE_FORM.split('#')[0]}#newsletter-manage=${await manageToken(env, email, topics)}`;
 }
 
 /**
@@ -688,7 +692,10 @@ async function preferences(request, env) {
       if (!saved.ok) return reply(502, 'Could not save your choice just now. Please try again later.');
       const chosen = projects ?? [...map.keys()];
       const savedRoles = experience ? (choice.roles ?? [...roleMap.keys()]).filter((role) => roleMap.has(role)) : [];
-      return reply(200, `Saved. You will get emails about ${updatesPhrase(projects, experience)}.`, { projects: chosen, all: !projects, topics: choice.topics, ...(experience === undefined ? {} : { experience, roles: savedRoles }), choice: choiceData(choice) });
+      // The manage token is the only place the topics live, so a save answers with a fresh
+      // one carrying the saved topics; the page uses it from then on and offers it as a link.
+      const manage = await manageToken(env, payload.e, choice.topics ?? []);
+      return reply(200, `Saved. You will get emails about ${updatesPhrase(projects, experience)}.`, { projects: chosen, all: !projects, topics: choice.topics, ...(experience === undefined ? {} : { experience, roles: savedRoles }), choice: choiceData(choice), manage });
     }
     if (data.action === 'delete') {
       const deleted = await resend(env, 'DELETE', path);

@@ -55,7 +55,9 @@ no route on the domain.
   setting: the Worker only echoes them in emails and the manage link. The confirmation
   token signs the choice as `t` (projects), `r` (roles), `g` (topics) and `k` (kinds),
   each left out at its default (absent `r` is every role, absent `g` is no topic) so older
-  links still mean what they meant; the manage token carries `g` only.
+  links still mean what they meant; the manage token carries `g` only. A preferences
+  save answers with a fresh manage token (`manage`) holding the saved topics, signed like
+  the welcome email's; it is the only record of them.
 - The "Your choice" block (`email/choice.mjs`, template variables `CHOICE_HTML` and
   `CHOICE_TEXT`) is built from allowlisted ids and the label maps only, never from request
   text. `CHOICE_HTML` is escaped here and passed unescaped, so the direct route refuses
