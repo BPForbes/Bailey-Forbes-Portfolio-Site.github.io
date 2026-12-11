@@ -19,6 +19,10 @@ export const confirmTemplate = {
     { key: 'CONFIRM_URL', type: 'string' },
     { key: 'PROJECTS', type: 'string', fallback_value: 'every one of Bailey Forbes\'s projects' },
     { key: 'UPDATES', type: 'string', fallback_value: ALL_PROJECTS_UPDATES },
+    // The "Your choice" block (email/choice.mjs), built and escaped by the Worker. Empty for
+    // callers that do not pass it, so templates published before it still read the same.
+    { key: 'CHOICE_HTML', type: 'string', fallback_value: '' },
+    { key: 'CHOICE_TEXT', type: 'string', fallback_value: '' },
   ],
   html: page({
     title: SUBJECT,
@@ -26,6 +30,7 @@ export const confirmTemplate = {
     body: [
       opening('Confirm your subscription'),
       paragraph(ASK),
+      '{{{CHOICE_HTML}}}',
       button('Confirm subscription', '{{{CONFIRM_URL}}}'),
       mutedLine(EXPIRY),
       urlLine('{{{CONFIRM_URL}}}'),
@@ -39,7 +44,7 @@ export const confirmTemplate = {
     '',
     ASK,
     '',
-    'Confirm subscription: {{{CONFIRM_URL}}}',
+    '{{{CHOICE_TEXT}}}Confirm subscription: {{{CONFIRM_URL}}}',
     '',
     EXPIRY,
     '',

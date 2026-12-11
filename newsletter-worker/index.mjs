@@ -44,7 +44,7 @@
 
 import { experienceBody } from './email/experience.mjs';
 import { ROLE_LABELS, TOPIC_LABELS, chosenIds } from './topics.mjs';
-import { ALL_PROJECTS_UPDATES, PROJECTS, TEMPLATES, UPDATE_RAW_HTML, projectInfo, projectList, render, requiredKeys, updateVariables } from './templates.mjs';
+import { ALL_PROJECTS_UPDATES, CHOICE_RAW_HTML, PROJECTS, TEMPLATES, choiceLists, choiceRows, choiceVariables, UPDATE_RAW_HTML, projectInfo, projectList, render, requiredKeys, updateVariables } from './templates.mjs';
 
 const origins = new Set(['https://bailey-forbes.com', 'https://www.bailey-forbes.com']);
 const hostnames = new Set(['bailey-forbes.com', 'www.bailey-forbes.com']);
@@ -220,10 +220,31 @@ function updatesPhrase(projects, experience) {
   return experience ? `${releases}, and ${EXPERIENCE_WITH_RELEASES}` : releases;
 }
 
-const chosenVariables = (projects, experience = false) => {
+/**
+ * The confirm and welcome variables for a choice: PROJECTS and UPDATES as before, and the
+ * "Your choice" block (CHOICE_HTML, CHOICE_TEXT) built from the allowlisted ids alone.
+ */
+const chosenVariables = ({ projects, experience = false, roles, topics }) => {
   const names = chosenNames(projects);
-  return { ...(names?.length ? { PROJECTS: names } : {}), UPDATES: updatesPhrase(projects, experience) };
+  return {
+    ...(names?.length ? { PROJECTS: names } : {}),
+    UPDATES: updatesPhrase(projects, experience),
+    ...choiceVariables({ kinds: { projects: projects?.length !== 0, experience: Boolean(experience) }, projects, roles, topics }),
+  };
 };
+
+/**
+ * The "Your choice" rows as data for the preferences answer: the lists (`choiceLists`) and
+ * the rows the emails show. `experience` undefined (a save that left it alone) leaves the
+ * experience entry out, since the Worker did not read it.
+ */
+function choiceData({ projects, experience, roles, topics }) {
+  const choice = { kinds: { projects: projects?.length !== 0, experience: Boolean(experience) }, projects, roles, topics };
+  const { experience: experienceList, ...lists } = choiceLists(choice);
+  const rows = choiceRows(choice);
+  if (experience === undefined) return { ...lists, rows: rows.filter(([label]) => label !== 'Experience') };
+  return { ...lists, experience: experienceList, rows };
+}
 
 const NO_ROLES = 'None of the roles match that choice. Clear the roles to get every role.';
 const NO_TOPICS = 'Some of those topics are not known.';
@@ -384,6 +405,8 @@ async function hex(text, bytes) {
 
 /** Templates the bearer-token route may send. Confirmation needs a signed link and goes only through sign-up. */
 const DIRECT_TEMPLATES = new Set(['message', 'welcome']);
+/** Variables only the Worker fills: the direct route refuses them. */
+const BUILT_KEYS = new Set(['CHOICE_HTML', 'CHOICE_TEXT']);
 
 /**
  * Send one template to one address. Uses the template published to Resend when
@@ -404,7 +427,7 @@ async function sendTemplate(env, name, to, variables, { idempotencyKey, subject 
     if (viaResend.ok || viaResend.status === 409 || viaResend.status === 429 || viaResend.status >= 500) return viaResend;
     if (idempotencyKey) headers['Idempotency-Key'] = `${idempotencyKey}/local`;
   }
-  const rendered = render(template, variables);
+  const rendered = render(template, variables, { rawHtml: CHOICE_RAW_HTML });
   return resend(env, 'POST', '/emails', {
     from: env.NEWSLETTER_FROM,
     to: [to],
@@ -481,7 +504,7 @@ async function subscribe(request, env, base) {
     const slot = Math.floor(Date.now() / 1000 / RESEND_COOLDOWN_SECONDS) * RESEND_COOLDOWN_SECONDS;
     const confirmToken = await signToken(env, { p: 'c', e: email, x: slot + RESEND_COOLDOWN_SECONDS + CONFIRM_TTL_SECONDS, ...choiceClaims(choice) });
     // The choice is part of the key, so a sign-up with a different choice gets its own email.
-    const response = await sendTemplate(env, 'confirm', email, { CONFIRM_URL: `${base}/newsletter/confirm?t=${confirmToken}`, ...chosenVariables(projects, experience) }, {
+    const response = await sendTemplate(env, 'confirm', email, { CONFIRM_URL: `${base}/newsletter/confirm?t=${confirmToken}`, ...chosenVariables(choice) }, {
       idempotencyKey: `newsletter-confirm/${await hex(email, 16)}/${await choiceKey(choice)}/${slot}`,
     });
     // A 409 confirms nothing. concurrent_idempotent_requests: an identical request is
@@ -564,7 +587,7 @@ async function preferencesUrl(env, email, topics = []) {
 async function sendWelcome(env, email, choice) {
   if (!env.NEWSLETTER_FROM) return;
   try {
-    const variables = { PREFERENCES_URL: await preferencesUrl(env, email, choice.topics), ...chosenVariables(choice.projects, choice.experience) };
+    const variables = { PREFERENCES_URL: await preferencesUrl(env, email, choice.topics), ...chosenVariables(choice) };
     await sendTemplate(env, 'welcome', email, variables, { idempotencyKey: `newsletter-welcome/${await hex(email, 16)}/${await choiceKey(choice)}` });
   } catch {
     // The subscription is saved; the welcome is optional.
@@ -650,7 +673,11 @@ async function preferences(request, env) {
       // Role topics are like experience: one nobody set is off.
       const roles = [...roleMap].filter(([, id]) => subscription.get(id) === 'opt_in').map(([role]) => role);
       const claimed = claimedLists(payload);
-      return reply(200, 'Loaded.', { email: payload.e, projects, all: projects.length === map.size, experience, roles, topics: claimed?.topics ?? [] });
+      const all = projects.length === map.size;
+      // Every role on (or no role topics configured) reads as "All", like a choice without a roles list.
+      const someRoles = roleMap.size > 0 && roles.length < roleMap.size ? roles : undefined;
+      const choice = choiceData({ projects: all ? undefined : projects, experience, roles: someRoles, topics: claimed?.topics ?? [] });
+      return reply(200, 'Loaded.', { email: payload.e, projects, all, experience, roles, topics: claimed?.topics ?? [], choice });
     }
     if (data.action === 'save') {
       const choice = requestedChoice(data, env, true);
@@ -661,7 +688,7 @@ async function preferences(request, env) {
       if (!saved.ok) return reply(502, 'Could not save your choice just now. Please try again later.');
       const chosen = projects ?? [...map.keys()];
       const savedRoles = experience ? (choice.roles ?? [...roleMap.keys()]).filter((role) => roleMap.has(role)) : [];
-      return reply(200, `Saved. You will get emails about ${updatesPhrase(projects, experience)}.`, { projects: chosen, all: !projects, topics: choice.topics, ...(experience === undefined ? {} : { experience, roles: savedRoles }) });
+      return reply(200, `Saved. You will get emails about ${updatesPhrase(projects, experience)}.`, { projects: chosen, all: !projects, topics: choice.topics, ...(experience === undefined ? {} : { experience, roles: savedRoles }), choice: choiceData(choice) });
     }
     if (data.action === 'delete') {
       const deleted = await resend(env, 'DELETE', path);
@@ -845,7 +872,8 @@ async function direct(request, env) {
   const declared = new Set(template.variables.map((item) => item.key));
   const variables = {};
   for (const [key, value] of Object.entries(given)) {
-    if (!declared.has(key) || typeof value !== 'string' || value.length > 2000) return reply(400, { message: `Invalid variable ${plain(key, 50)}.` });
+    // The choice block is markup the Worker builds from allowlisted ids; a caller never supplies it.
+    if (!declared.has(key) || BUILT_KEYS.has(key) || typeof value !== 'string' || value.length > 2000) return reply(400, { message: `Invalid variable ${plain(key, 50)}.` });
     variables[key] = value.replace(/\r\n?/g, '\n');
   }
   // Hand-sent confirm/welcome emails that name only PROJECTS get the matching UPDATES wording.

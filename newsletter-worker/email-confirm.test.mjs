@@ -33,5 +33,5 @@ test('confirm takes UPDATES, and PROJECTS stays declared but unused', () => {
   const { html } = render(TEMPLATES.confirm, { ...required, UPDATES: 'releases of QPU', PROJECTS: 'ignored' });
   assert.ok(plain(html).includes('about releases of QPU.'));
   assert.ok(!html.includes('ignored'));
-  assert.deepEqual(TEMPLATES.confirm.variables.map((item) => item.key), ['CONFIRM_URL', 'PROJECTS', 'UPDATES']);
+  assert.deepEqual(TEMPLATES.confirm.variables.map((item) => item.key), ['CONFIRM_URL', 'PROJECTS', 'UPDATES', 'CHOICE_HTML', 'CHOICE_TEXT']);
 });
