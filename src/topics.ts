@@ -60,6 +60,12 @@ export const TOPIC_KIND_LABELS: Readonly<Record<TopicKind, string>> = {
   practice: "Practice",
 };
 
+/** Fired on `document` whenever the filter's selection is applied, with the selected topic ids. */
+export const TOPIC_FILTER_CHANGE = "topicfilterchange";
+export interface TopicFilterChange {
+  readonly selected: readonly string[];
+}
+
 const BY_ID: ReadonlyMap<string, Topic> = new Map(TOPICS.map((topic) => [topic.id, topic]));
 
 export function topicById(id: string): Topic | undefined {
@@ -94,7 +100,8 @@ function plural(count: number, noun: string): string {
   return `${count} ${noun}${count === 1 ? "" : "s"}`;
 }
 
-function topicsOf(item: Element): string[] {
+/** The known topic ids of an element's chips: what the filter matches it on. */
+export function topicsOf(item: Element): string[] {
   return Array.from(item.querySelectorAll<HTMLElement>(".chip[data-topic]"))
     .map((chip) => chip.dataset.topic ?? "")
     .filter((id) => BY_ID.has(id));
@@ -169,6 +176,9 @@ export function mountTopicFilters(): void {
           : `Showing ${parts.join(" and ")} tagged ${labels.join(" or ")}.`;
       for (const status of statuses) status.textContent = text;
     }
+
+    // Other parts of the page (the newsletter form) follow the selection.
+    document.dispatchEvent(new CustomEvent<TopicFilterChange>(TOPIC_FILTER_CHANGE, { detail: { selected: [...selected] } }));
 
     // Shareable state, without adding a history entry per click.
     const url = new URL(window.location.href);

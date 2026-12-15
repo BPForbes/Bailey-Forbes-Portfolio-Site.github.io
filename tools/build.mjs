@@ -78,6 +78,7 @@ const options = {
   entryPoints: [
     resolve(root, "src", "site.ts"),
     resolve(root, "src", "contact.ts"),
+    resolve(root, "src", "newsletter.ts"),
   ],
   outdir,
   bundle: true,
