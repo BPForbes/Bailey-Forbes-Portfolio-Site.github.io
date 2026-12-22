@@ -42,6 +42,7 @@
  * bearer token, so the Worker cannot be used to mail strangers.
  */
 
+import { escapeHtml } from './email/escape.mjs';
 import { experienceBody } from './email/experience.mjs';
 import { ROLE_LABELS, TOPIC_LABELS, chosenIds } from './topics.mjs';
 import { ALL_PROJECTS_UPDATES, CHOICE_RAW_HTML, PROJECTS, TEMPLATES, choiceLists, choiceRows, choiceVariables, UPDATE_RAW_HTML, projectInfo, projectList, render, requiredKeys, updateVariables } from './templates.mjs';
@@ -368,7 +369,6 @@ async function readBounded(request, maxBytes) {
 }
 
 const plain = (value, max) => String(value ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
-const escapeHtml = (text) => text.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 
 function page(status, title, body, form) {
   const action = form

@@ -51,7 +51,12 @@ const KIND_LABELS = Object.freeze({
  * @typedef {{ releases: Release[] }} ReleaseRecord
  */
 
-/** @param {unknown} value */
+/**
+ * Its own copy on purpose: the Worker's (newsletter-worker/email/escape.mjs) ships in
+ * another bundle, and this one also turns a missing value into empty text.
+ *
+ * @param {unknown} value
+ */
 export function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] ?? char);
 }
