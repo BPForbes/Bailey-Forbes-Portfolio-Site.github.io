@@ -25,7 +25,7 @@
  *
  * Nothing is sent when
  *   - `before` is all zeros, empty, unreachable, or has no home/index.html
- *     (no baseline to compare with);
+ *     or its roles have no ids yet (no baseline to compare with);
  *   - the push has no experience event (a bailey-forbes-resume.pdf change on its
  *     own is not news; with an event it adds the "Résumé (PDF)" link);
  *   - a commit message in the push has the line `Newsletter: skip`, or the pull
@@ -207,6 +207,11 @@ export async function run(deps) {
   const beforeHtml = deps.git.pageAt(args.before);
   if (beforeHtml === null) {
     log(`No baseline (${args.before} is unreachable or has no ${EXPERIENCE_PAGE}); nothing sent.`);
+    return none;
+  }
+  // The page from before the roles had ids (the change that adds this workflow) cannot be compared.
+  if (/<article\b/.test(beforeHtml) && !/<article\b[^>]*\bid="role-/.test(beforeHtml)) {
+    log(`No baseline (${args.before} has no role ids in ${EXPERIENCE_PAGE}); nothing sent.`);
     return none;
   }
   const afterHtml = deps.git.pageAt(args.after);

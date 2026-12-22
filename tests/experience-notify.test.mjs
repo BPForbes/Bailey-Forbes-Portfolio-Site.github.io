@@ -130,6 +130,14 @@ test("no baseline sends nothing", async () => {
   }
 });
 
+test("a page from before the roles had ids is no baseline", async () => {
+  const pages = { [BEFORE]: '<article class="entry"></article>', [AFTER]: JSON.stringify({ roles: { a: "one" } }) };
+  const { deps, posts, logs } = setup({ pages });
+  assert.equal((await run(deps)).sent, false);
+  assert.equal(posts.length, 0);
+  assert.ok(logs.some((line) => line.startsWith("No baseline") && line.includes("role ids")));
+});
+
 test("a PDF-only change sends nothing; with an event it adds the resume flag", async () => {
   const same = JSON.stringify({ roles: { a: "one" } });
   const pdfOnly = setup({ pdf: true, pages: { [BEFORE]: same, [AFTER]: same } });
