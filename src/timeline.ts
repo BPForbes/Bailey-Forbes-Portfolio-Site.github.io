@@ -37,6 +37,11 @@ export interface TimelineCard {
   /** One-line summary for the collapsed row. May contain inline Markdown. */
   detail: string;
   /**
+   * Plain text for the collapsed row when `detail` is longer than a line, for
+   * example a list. Falls back to `detail` with its Markdown stripped.
+   */
+  summary?: string;
+  /**
    * Key into data/commit-bodies.json, which the expanded card fetches on
    * demand. Absent for curated entries and bodyless sources, where `detail`
    * stands in.
@@ -150,7 +155,8 @@ export function mountTimelineWindow(
 
   // Ids are per-mount: a page can hold more than one timeline, and duplicate
   // ids would point every control at the first card on the page.
-  const mountId = `tl-${(mount.getAttribute("data-project") ?? "all").replace(/[^a-z0-9-]/gi, "")}`;
+  const mountKey = mount.getAttribute("data-timeline-id") ?? mount.getAttribute("data-project") ?? "all";
+  const mountId = `tl-${mountKey.replace(/[^a-z0-9-]/gi, "")}`;
 
   const rows: Row[] = [];
   for (let offset = 0; offset < size; offset += 1) {
@@ -286,7 +292,7 @@ export function mountTimelineWindow(
       // directly above a fuller copy of itself.
       row.detail.hidden = !isSelected || isExpanded;
       if (isSelected && !isExpanded) {
-        row.summary.textContent = plainSummary(card.detail);
+        row.summary.textContent = card.summary ?? plainSummary(card.detail);
       }
 
       row.card.hidden = !isExpanded;
@@ -449,7 +455,7 @@ async function fillCard(row: Row, card: TimelineCard, hideProjectChip: boolean):
   // Shown immediately, replaced once the renderer resolves.
   const placeholder = document.createElement("p");
   placeholder.className = "tl-card-loading";
-  placeholder.textContent = plainSummary(card.detail);
+  placeholder.textContent = card.summary ?? plainSummary(card.detail);
   body.appendChild(placeholder);
 
   const scroller = document.createElement("div");
@@ -475,7 +481,7 @@ async function fillCard(row: Row, card: TimelineCard, hideProjectChip: boolean):
 
   const chips = document.createElement("div");
   chips.className = "tl-card-chips";
-  chips.appendChild(chip(card.kind, card.kind === "release" ? "tag" : "code-branch"));
+  chips.appendChild(chip(card.kind === "prerelease" ? "in development" : card.kind, card.kind === "release" ? "tag" : "code-branch"));
   fragment.appendChild(chips);
 
   row.card.replaceChildren(fragment);

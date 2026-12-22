@@ -1106,6 +1106,26 @@ code {
   margin-top: var(--space-5);
 }
 
+/* Released / in-development switch (src/buildSwitch.ts). One button whose
+   label names the other view, so it stays in the same place as it alternates. */
+.build-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.build-switch[hidden] {
+  display: none;
+}
+
+.build-switch-status {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
 /* One portrait on the page, sized so it supports the name rather than
    replacing the evidence of work (R05, R14). */
 .portrait-frame {
@@ -2292,6 +2312,19 @@ code {
   border-color: var(--action);
 }
 
+/* A development layer is half filled: on the trunk, not yet released. */
+.tl-item[data-kind="prerelease"] .tl-mark::before {
+  background: linear-gradient(90deg, var(--action) 50%, var(--surface-page) 50%);
+  border-color: var(--action);
+}
+
+/* The note above the in-development timeline. */
+.tl-branch-note {
+  margin: 0 0 var(--space-3);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
 /* Date and counter share the first line, the title takes the second. Letting
    these wrap freely put the counter in a different place on every row. */
 .tl-head {
@@ -3355,6 +3388,11 @@ body.guest-overlay-open {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+
+  /* A looping GIF cannot be paused by CSS; its still twin stays in the article. */
+  :root:not([data-motion="full"]) .shot-motion {
+    display: none;
+  }
 }
 
 :root[data-motion="reduced"] {
@@ -3367,6 +3405,10 @@ body.guest-overlay-open {
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
+}
+
+:root[data-motion="reduced"] .shot-motion {
+  display: none;
 }
 
 /*
@@ -3562,6 +3604,23 @@ body.guest-overlay-open {
 .contact-form textarea { resize: vertical; min-height: 10rem; }
 .contact-form button { justify-self: start; }
 .contact-form button:disabled { opacity: .6; cursor: not-allowed; }
+/* An agreement checkbox: box beside its sentence, at least 24 x 24 px (R25). */
+.contact-form .consent { grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--space-3); }
+.contact-form .consent input { width: 1.5rem; height: 1.5rem; margin: 0; padding: 0; accent-color: var(--accent); }
+/* A native fieldset of consent boxes: no browser border, labels stack, focus ring from the shared rule. */
+.contact-form fieldset.kinds { display: grid; gap: var(--space-3); min-width: 0; margin: 0; padding: 0; border: 0; }
+.contact-form fieldset.kinds legend { padding: 0; margin-bottom: var(--space-2); font-weight: 600; color: var(--text); }
+/* "Newsletter topics" (src/newsletter.ts): a native disclosure of fieldsets of .consent boxes.
+   Rows and the summary are 44 px tall; the focus ring is the shared rule. Existing tokens only. */
+.newsletter-topics-summary { display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap-comfortable); cursor: pointer; list-style: none; font-weight: 600; color: var(--text); }
+.newsletter-topics-summary::-webkit-details-marker { display: none; }
+.newsletter-topics-disclosure[open] > .newsletter-topics-summary .disclosure-toggle { transform: rotate(225deg); }
+.newsletter-topics-count { color: var(--text-muted); font-weight: 400; }
+.newsletter-topics-body { display: grid; gap: var(--space-4); padding-top: var(--space-2); }
+.newsletter-topics { display: grid; gap: var(--space-3); }
+.newsletter-topics > .source-note { margin: 0; }
+.contact-form fieldset.newsletter-topic-group { gap: 0; }
+.contact-form .newsletter-topic-group .consent { min-height: var(--tap-comfortable); align-items: center; }
 
 /*
  * Peak-End Rule: this line is the last thing a visitor sees for the one task
@@ -4389,6 +4448,20 @@ html.js .story-beat.is-seen:has(+ .story-beat.is-seen)::before {
 
 .entry-chips {
   margin-top: var(--space-3);
+}
+
+.topic-banner {
+  margin: 0 0 var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border: var(--rule) solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+}
+
+.topic-banner a {
+  display: inline-block;
+  min-height: 24px;
+  margin-inline-start: var(--space-2);
 }
 
 .filter-empty {

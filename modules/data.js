@@ -552,6 +552,117 @@ const PORTFOLIO = {
       title: "Shorter command verbs (#71)",
       detail: "One-shot CLI workflows: setup, use, doctor, send and inbox replace multi-step flag chains. Defaults resolve from the flag, a recent parameter, then the stored identity, and the older deliver, file receive and relay pull spellings still work and print a note naming their replacement.\n\nThe work also covers the follow-ups merged with it: relay selection and per-relay inbox storage (#72), then migration of old inbox files, an opt-in legacy-tests feature and a narrower CI feature set (#73). The Lab GUI and its tutorials now use the new verbs, and the documentation covers both the new and the legacy spellings.",
       href: "https://github.com/BPForbes/KeyQuorum/commit/72c9bd7"
+    },
+    {
+      date: "2026-10-12",
+      kind: "release",
+      project: "flinstone",
+      title: "5.2.0 netlab security lab",
+      detail: "`netlab`, a self-contained network-security teaching lab, arrives as a shell command for the hosted shell and the browser kernel: simulated pods of hosts, a topology view, a simulated traceroute and frame monitor, an ARP-spoof walkthrough, a pcap writer, and a defensive pcap analyzer that flags duplicate IP-to-MAC bindings. It opens no sockets and reads no real interface, and it sits behind a `SECFEAT` build flag that is off by default, so a plain build and the main lab ship without it.",
+      href: "https://github.com/BPForbes/Bailey-Forbes-Flinstone/pull/371",
+      identity: "pr:BPForbes/Bailey-Forbes-Flinstone#371"
+    },
+    {
+      date: "2026-10-20",
+      kind: "release",
+      project: "flinstone",
+      title: "5.2.1 the lab reports its own version",
+      detail: "The browser lab's `version` command prints the build's own `VERSION_LINE` instead of a hard-coded \"4.5.2 lab\", so a main build shows its release and a develop build shows its prerelease line.",
+      href: "https://github.com/BPForbes/Bailey-Forbes-Flinstone/pull/377"
+    },
+    {
+      date: "2026-10-20",
+      kind: "release",
+      project: "flinstone",
+      title: "5.2.2 main and develop labs side by side",
+      detail: "Main publishes its lab to the root of a `publisher` deployment branch that holds built labs only and keeps the develop slot as it was, so a main deploy no longer removes the In development lab.",
+      href: "https://github.com/BPForbes/Bailey-Forbes-Flinstone/pull/380"
+    },
+    {
+      date: "2026-10-03",
+      kind: "feature",
+      project: "keyquorum",
+      title: "Add security scanning CI, an SBOM job, a security policy and strict SOC 2 review rules",
+      detail: "Adds the quick SOC 2-readiness items: automated dependency, secret and static scanning, an SBOM, a security policy, and strict review rules for CodeRabbit, Codex and Claude. No Rust or Lab behavior changes.",
+      href: "https://github.com/BPForbes/KeyQuorum/pull/74",
+      identity: "pr:BPForbes/KeyQuorum#74"
+    },
+    {
+      date: "2026-10-04",
+      kind: "feature",
+      project: "keyquorum",
+      title: "SOC 2 audit: relay hardening, signed audit trail, zeroized secrets, outbox and inbox ring buffers",
+      detail: "A repository audit against the SOC 2 Trust Services Criteria, built on the review rules and security tooling from #74. Every control, its evidence and the audit log are in the new `docs/soc2-controls.md`. `main` (through `d0b10af`, all Dependabot upgrades) is merged in, and the conflicts are resolved.",
+      href: "https://github.com/BPForbes/KeyQuorum/pull/84",
+      identity: "pr:BPForbes/KeyQuorum#84"
+    },
+    {
+      date: "2026-10-08",
+      kind: "feature",
+      project: "keyquorum",
+      title: "Add sealed backups, blob storage, packages, and enrollment support",
+      detail: "This PR implements four major features for KeyQuorum: sealed database backups to R2, large letter storage in R2 buckets, provider packages (`.kqpkg`) for client setup, and enrollment requests (`.kqreq`) for key distribution.",
+      href: "https://github.com/BPForbes/KeyQuorum/pull/105",
+      identity: "pr:BPForbes/KeyQuorum#105"
+    },
+    {
+      date: "2026-10-09",
+      kind: "feature",
+      project: "keyquorum",
+      title: "Add an isolated Access-protected console preview candidate",
+      detail: "The public relay bot preview does not serve the admin console. This adds a separate Access-protected console preview that composes the existing relay and admin handlers around one preview-local Durable Object. Its root opens `/relay/admin/`;",
+      href: "https://github.com/BPForbes/KeyQuorum/pull/117",
+      identity: "pr:BPForbes/KeyQuorum#117"
+    },
+    {
+      date: "2026-10-19",
+      kind: "feature",
+      project: "keyquorum",
+      title: "Add ffi/identity: C-callable account heritage for Flinstone",
+      detail: "A standalone crate, `ffi/identity`, built as `libkeyquorum_identity.a` with `include/keyquorum_identity.h`, so the Flinstone shell can use KeyQuorum's rules for account heritage instead of re-implementing them in C.",
+      href: "https://github.com/BPForbes/KeyQuorum/pull/129",
+      identity: "pr:BPForbes/KeyQuorum#129"
+    },
+    {
+      date: "2026-10-29",
+      kind: "feature",
+      project: "keyquorum",
+      title: "Export history event and outcome names (files ABI 2)",
+      detail: 'Adds `kq_file_event_name(code)` and `kq_file_outcome_name(code)` to the files C ABI. Each returns the static NUL-terminated name of a history event type or outcome ("EditCheckedIn", "Success", ...), or `NULL` for a code this build does not know (a history written by a newer build). The caller never frees the string.',
+      href: "https://github.com/BPForbes/KeyQuorum/pull/148",
+      identity: "pr:BPForbes/KeyQuorum#148"
+    },
+    {
+      date: "2026-11-07",
+      kind: "feature",
+      project: "keyquorum",
+      title: "A `no_std` core for the Flinstone image",
+      detail: "A `host` feature splits the crate: without it the crypto, key, file-history, slot-token, bridge-proof and access-policy code builds as `no_std` with no SQLite, `std` or OS, and `ffi/identity` exposes it to C for Flinstone's freestanding image. Default builds are unchanged. Adds signed error reports (KQER) and an `x86_64-unknown-none` build.",
+      href: "https://github.com/BPForbes/KeyQuorum/pull/180"
+    },
+    {
+      date: "2026-11-10",
+      kind: "feature",
+      project: "keyquorum",
+      title: "`kq_file_head_author` (files ABI 5)",
+      detail: "Names the author of a file's single head for Flinstone, with distinct results for a fork, an empty file, a malformed container and a short buffer, and adds a `wasm32` no-default-features CI build. A re-proposal of #186, which was merged and then reverted.",
+      href: "https://github.com/BPForbes/KeyQuorum/pull/187"
+    },
+    {
+      date: "2026-11-11",
+      kind: "feature",
+      project: "keyquorum",
+      title: "Parent-key assembly from children (ABI 6)",
+      detail: "A parent account's signing seed is split among its children and assembled again from the unlocked ones, with no database, so Flinstone can do it from C (`kq_assembly_*`). The recovered seed is accepted only if it derives the parent's expected public key.",
+      href: "https://github.com/BPForbes/KeyQuorum/pull/188"
+    },
+    {
+      date: "2026-11-16",
+      kind: "feature",
+      project: "keyquorum",
+      title: "Co-signed sudo and in-library slot provisioning (ABI 7)",
+      detail: "`kq_slot_seal` lets an embedder make a slot token from an account's own keys without the `keyquorum-device` CLI, and `kq_sudo_sign` / `kq_sudo_verify` give an elevation two signatures, the invoking account's and Root's, passing only when both verify.",
+      href: "https://github.com/BPForbes/KeyQuorum/pull/194"
     }
   ],
   namedReleases: {
@@ -662,6 +773,24 @@ const PORTFOLIO = {
         endDate: null,
         summary: "Portfolio notification \xB7 curated releases",
         description: "Notifies bailey-forbes.com only after the validated lab is actually published, and adds a hand-curated releases list to project-metadata.json.",
+        url: "https://github.com/BPForbes/Bailey-Forbes-Flinstone/tree/main/version/locked"
+      },
+      {
+        id: "5-2-0",
+        version: "5.2.0",
+        startDate: "2026-10-12",
+        endDate: null,
+        summary: "netlab teaching lab \xB7 SECFEAT flag",
+        description: "A simulated network-security teaching lab (pods, traceroute, ARP-spoof walkthrough, pcap writer and analyzer) that opens no sockets, behind a SECFEAT build flag that is off by default.",
+        url: "https://github.com/BPForbes/Bailey-Forbes-Flinstone/tree/main/version/locked"
+      },
+      {
+        id: "5-2-1-5-2-2",
+        version: "5.2.1 / 5.2.2",
+        startDate: "2026-10-20",
+        endDate: null,
+        summary: "Lab version line \xB7 publisher branch",
+        description: "The browser lab prints the build's own version line; then main publishes its lab from a publisher branch so a main deploy keeps the In development lab.",
         url: "https://github.com/BPForbes/Bailey-Forbes-Flinstone/tree/main/version/locked"
       }
     ]

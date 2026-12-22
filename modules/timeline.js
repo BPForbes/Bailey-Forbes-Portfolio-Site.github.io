@@ -37,7 +37,8 @@ function mountTimelineWindow(mount, cards, options = {}) {
   const list = document.createElement("ol");
   list.className = "tl-list";
   graph.appendChild(list);
-  const mountId = `tl-${(mount.getAttribute("data-project") ?? "all").replace(/[^a-z0-9-]/gi, "")}`;
+  const mountKey = mount.getAttribute("data-timeline-id") ?? mount.getAttribute("data-project") ?? "all";
+  const mountId = `tl-${mountKey.replace(/[^a-z0-9-]/gi, "")}`;
   const rows = [];
   for (let offset = 0; offset < size; offset += 1) {
     const item = document.createElement("li");
@@ -142,7 +143,7 @@ function mountTimelineWindow(mount, cards, options = {}) {
       const isExpanded = index === expandedIndex;
       row.detail.hidden = !isSelected || isExpanded;
       if (isSelected && !isExpanded) {
-        row.summary.textContent = plainSummary(card.detail);
+        row.summary.textContent = card.summary ?? plainSummary(card.detail);
       }
       row.card.hidden = !isExpanded;
       row.expand.hidden = !isSelected;
@@ -273,7 +274,7 @@ async function fillCard(row, card, hideProjectChip) {
   body.setAttribute("aria-label", `${card.title}, full details`);
   const placeholder = document.createElement("p");
   placeholder.className = "tl-card-loading";
-  placeholder.textContent = plainSummary(card.detail);
+  placeholder.textContent = card.summary ?? plainSummary(card.detail);
   body.appendChild(placeholder);
   const scroller = document.createElement("div");
   scroller.className = "tl-card-scroll";
@@ -295,7 +296,7 @@ async function fillCard(row, card, hideProjectChip) {
   }
   const chips = document.createElement("div");
   chips.className = "tl-card-chips";
-  chips.appendChild(chip(card.kind, card.kind === "release" ? "tag" : "code-branch"));
+  chips.appendChild(chip(card.kind === "prerelease" ? "in development" : card.kind, card.kind === "release" ? "tag" : "code-branch"));
   fragment.appendChild(chips);
   row.card.replaceChildren(fragment);
   try {

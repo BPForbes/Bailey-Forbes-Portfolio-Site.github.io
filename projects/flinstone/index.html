@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Flinstone Kernel — Bailey Forbes</title>
-  <meta name="description" content="Flinstone: portable C/Assembly kernel with versioned contracts and a documented 2.2–4.5 release train from git history." />
+  <meta name="description" content="Flinstone: portable C/Assembly kernel with versioned contracts and a documented 2.2–5.2 release train from git history." />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -50,23 +50,32 @@
           <a class="btn btn-primary" href="#live-lab"><svg class="icon" viewBox="0 0 384 512" aria-hidden="true" focusable="false"><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80L0 432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg>Run the kernel lab</a>
           <a class="btn btn-ghost" href="https://github.com/BPForbes/Bailey-Forbes-Flinstone"><svg class="icon" viewBox="0 0 496 512" aria-hidden="true" focusable="false"><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg>Source on GitHub</a>
         </div>
+        <div class="build-switch" data-build-switch hidden
+             data-lab="live-lab-window"
+             data-guest-released="flinstone"
+             data-guest-develop="flinstone-develop"
+             data-status-released="Showing the released build, 5.2.2: its timeline and its lab."
+             data-status-develop="Showing the in-development build, PRE 5.3.0 build 13: its timeline, its lab and what changes.">
+          <button type="button" class="btn btn-ghost build-switch-btn" data-build-switch-button>Switch to in development</button>
+          <p class="build-switch-status" data-build-switch-status aria-live="polite">Showing the released build, 5.2.2: its timeline and its lab.</p>
+        </div>
       </header>
 
       <dl class="stat-list">
         <div>
-          <dt data-project-commits="flinstone" data-project-label="false">400</dt>
+          <dt data-project-commits="flinstone" data-project-label="false">525</dt>
           <dd>Commits on the public kernel repo</dd>
         </div>
         <div>
-          <dt>~70</dt>
+          <dt>100</dt>
           <dd>Versioned subsystem contracts kept backward compatible</dd>
         </div>
         <div>
-          <dt data-project-version="flinstone">5.2.0</dt>
+          <dt data-project-version="flinstone">5.2.2</dt>
           <dd>Current release, on the 5.x contract train</dd>
         </div>
         <div>
-          <dt>13</dt>
+          <dt>17</dt>
           <dd>Core releases since 4.0.0, each with migration notes</dd>
         </div>
       </dl>
@@ -74,8 +83,8 @@
       <div class="strength">
         <p class="strength-label">Systems programming from the metal up</p>
         <p class="strength-evidence">
-          A C/Assembly kernel with roughly 70 versioned subsystem contracts, a first-principles
-          TCP/IP and Wi-Fi stack, and 13 backward-compatible releases since 4.0.0.
+          A C/Assembly kernel with 100 versioned subsystem contracts, a first-principles
+          TCP/IP and Wi-Fi stack, and 17 backward-compatible releases since 4.0.0.
         </p>
       </div>
 
@@ -185,7 +194,7 @@ contracts: bundle rev 9, P0 foundations rev 5
           <code>version/entries</code>, locked files, and GM=1 promotes onto main.
         </p>
         <p>
-          About 70 versioned contracts cover networking, storage, drivers, diagnostics, and
+          100 versioned contracts cover networking, storage, drivers, diagnostics, and
           identity. Backward compatibility is explicit — metadata and migration notes, not
           “we’ll fix the callers.” The 4.x train on that policy runs 4.0.0, 4.0.1, 4.1.x, 4.2.0, 4.3.0, 4.4.0 and
           4.5.0 through 4.5.4, after a 2.x/3.x train that installed the versioning itself.
@@ -220,23 +229,67 @@ contracts: bundle rev 9, P0 foundations rev 5
           Dragonfly SAE for WPA3.
         </p>
         <p>
-          <strong>Where that leaves it.</strong> Thirteen core releases since 4.0.0, each shipping
+          <strong>Where that leaves it.</strong> Seventeen core releases since 4.0.0, each shipping
           with migration notes rather than a break, and a kernel that now speaks TCP/IP and Wi-Fi
           it implemented itself, down to the driver.
         </p>
         <p>
-          <strong>Turning outward.</strong> The two most recent releases point away from the
+          <strong>Turning outward.</strong> The 5.0 releases point away from the
           hardware rather than deeper into it. 5.0.0 adds a project-metadata contract, so this
           page reads Flinstone's own version and release history directly from the repository
           instead of a person copying numbers over by hand. 5.1.0 adds a notify-on-publish
           workflow, so a shipped change reaches this page the same day rather than waiting on
-          the next scheduled check.
+          the next scheduled check. 5.2.0 adds netlab, a simulated network-security teaching lab
+          that opens no sockets and sits behind a build flag that is off by default, and 5.2.1
+          and 5.2.2 keep the main and In development labs published side by side.
         </p>
       </section>
 
           </div>
         </div>
       </details>
+
+      <section class="prose" id="in-development" aria-labelledby="fl-dev-title" data-build-panel="develop">
+        <h2 id="fl-dev-title">In development: PRE 5.3.0</h2>
+        <p>
+          Main is at 5.2.2. The <code>develop</code> branch is thirteen builds past 5.2.0 on the
+          way to 5.3.0, and its shell reports <code>PRE 5.3.0, BUILD 13</code>; the In development
+          switch on the lab above runs that build. Each build is stamped as one change lands, and
+          none is a release: they reach main together, as 5.3.0, when that version is promoted.
+          The timeline beside this page shows them the same way, as one layer.
+        </p>
+        <p>
+          <strong>KeyQuorum moves into the kernel.</strong> Accounts take KeyQuorum-shaped key ids
+          (Root, Root.Flinstone, Root.Flinstone.Bob) in build 1, and in build 2 each account gets
+          its own Ed25519 signing key, sealed under its password, with signed bridges between
+          accounts. Build 12 pins the KeyQuorum library at its ABI 7, which adds co-signed sudo.
+        </p>
+        <p>
+          <strong>Files both sides sign.</strong> In build 5 a tracked file sent with
+          <code>server file send -t</code> reaches its recipient only after the sender signs it
+          and the recipient co-signs it; the host holds a sealed letter it cannot open and
+          releases it once. Build 6 brings the same delivery to users connected in the browser
+          lab, and build 7 gives every share an append-only history.
+        </p>
+        <p>
+          <strong>Fewer copies, fewer findings.</strong> Builds 8 and 9 replace duplicated helpers
+          (a hex codec, SQLite execution, a wire codec, file staging) with one shared version
+          each, and build 10 fixes what the first full CodeQL scan of <code>develop</code> found.
+          Build 11 gives the kernel workqueue delayed, periodic and durable work.
+        </p>
+        <p>
+          <strong>The bare-metal build.</strong> Build 13 makes the freestanding VGA console wrap long
+          lines instead of overwriting them, and <code>make baremetal</code> now builds a bootable
+          image rather than the hosted program.
+        </p>
+        <p>
+          Builds 3 and 4, the lab's own version line and the side-by-side main and develop labs,
+          have already reached main as 5.2.1 and 5.2.2. As of build 13, stamped
+          <time datetime="2026-11-18">18 Nov 2026</time>. The full notes are the
+          <a href="https://github.com/BPForbes/Bailey-Forbes-Flinstone/tree/develop/version/entries/preproduction%205.3.0">preproduction 5.3.0 entries</a>
+          on <code>develop</code>.
+        </p>
+      </section>
 
       <section>
         <div class="section-head">
@@ -256,7 +309,13 @@ contracts: bundle rev 9, P0 foundations rev 5
             <h2 id="tl-flinstone-title"><svg class="icon icon-head" viewBox="0 0 448 512" aria-hidden="true" focusable="false"><path d="M80 104a24 24 0 1 0 0-48 24 24 0 1 0 0 48zm80-24c0 32.8-19.7 61-48 73.3l0 87.8c18.8-10.9 40.7-17.1 64-17.1l96 0c35.3 0 64-28.7 64-64l0-6.7C307.7 141 288 112.8 288 80c0-44.2 35.8-80 80-80s80 35.8 80 80c0 32.8-19.7 61-48 73.3l0 6.7c0 70.7-57.3 128-128 128l-96 0c-35.3 0-64 28.7-64 64l0 6.7c28.3 12.3 48 40.5 48 73.3c0 44.2-35.8 80-80 80s-80-35.8-80-80c0-32.8 19.7-61 48-73.3l0-6.7 0-198.7C19.7 141 0 112.8 0 80C0 35.8 35.8 0 80 0s80 35.8 80 80zm232 0a24 24 0 1 0 -48 0 24 24 0 1 0 48 0zM80 456a24 24 0 1 0 0-48 24 24 0 1 0 0 48z"/></svg>Kernel timeline</h2>
             <p>Compiled from public git history. An entry opens as you reach it; follow it to the commit.</p>
           </div>
-          <div data-timeline data-project="flinstone" data-hide-project-chip></div>
+          <div data-build-panel="released">
+            <div data-timeline data-project="flinstone" data-timeline-id="flinstone-main" data-hide-project-chip></div>
+          </div>
+          <div data-build-panel="develop" hidden>
+            <p class="tl-branch-note">The released timeline, plus the builds on <code>develop</code> since 5.2.0, folded into one <a href="#in-development">PRE 5.3.0</a> layer.</p>
+            <div data-timeline data-project="flinstone" data-timeline-id="flinstone-develop" data-timeline-branch="develop" data-hide-project-chip></div>
+          </div>
         </aside>
       </div>
     </div>

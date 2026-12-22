@@ -76,7 +76,24 @@ function softKey(event) {
   return `${event.project}|${event.date}|${title}`;
 }
 function namedReleasesFor(project) {
-  const releases = repositoryMetadata(project)?.namedReleases ?? PORTFOLIO.namedReleases[project] ?? [];
+  const curated = PORTFOLIO.namedReleases[project] ?? [];
+  const generated = repositoryMetadata(project)?.namedReleases;
+  let releases = curated;
+  if (generated !== void 0 && generated.length === 0) {
+    releases = [];
+  } else if (generated !== void 0) {
+    const newestGenerated = generated.reduce(
+      (newest, release) => release.startDate > newest ? release.startDate : newest,
+      ""
+    );
+    const generatedVersions = new Set(generated.map((release) => release.version));
+    releases = [
+      ...generated,
+      ...curated.filter(
+        (release) => release.startDate > newestGenerated && !generatedVersions.has(release.version)
+      )
+    ];
+  }
   return [...releases].sort(
     (left, right) => right.startDate.localeCompare(left.startDate) || right.version.localeCompare(left.version)
   );
