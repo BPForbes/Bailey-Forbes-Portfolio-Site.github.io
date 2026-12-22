@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { diffExperience, parseExperience } from "../scripts/lib/experience.mjs";
+import { diffExperience, parseExperience } from "../scripts/lib/experience-diff.mjs";
 
 const EVENT_ID = /^[A-Za-z0-9:._#/-]{1,200}$/;
 const SVG = '<svg class="icon" viewBox="0 0 8 8" aria-hidden="true"><path d="M0 0h8"/></svg>';

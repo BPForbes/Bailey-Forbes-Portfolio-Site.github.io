@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { diffExperience, parseExperience, toWorkerEvents } from "../scripts/lib/experience.mjs";
+import { diffExperience, parseExperience, toWorkerEvents } from "../scripts/lib/experience-diff.mjs";
 import worker from "../newsletter-worker/index.mjs";
 
 const page = readFileSync(new URL("../home/index.html", import.meta.url), "utf8");

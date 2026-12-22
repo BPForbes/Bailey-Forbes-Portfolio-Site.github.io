@@ -29,6 +29,7 @@ import { glob } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
+import { copyLegacyRedirects } from "./legacy-redirects.mjs";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const outdir = resolve(root, "js");
@@ -103,6 +104,7 @@ const options = {
 
 mkdirSync(outdir, { recursive: true });
 vendorKatex();
+copyLegacyRedirects(root);
 
 /**
  * Transpile each source file on its own, preserving the tree.

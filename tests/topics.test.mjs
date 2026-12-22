@@ -8,8 +8,11 @@
  */
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 
 import {
   TOPICS,
@@ -23,6 +26,7 @@ import {
   topicById,
 } from "../modules/topics.js";
 import { withTopics, carryLinks } from "../modules/topics-carry.js";
+import { copyLegacyRedirects } from "../tools/legacy-redirects.mjs";
 
 const PAGES = ["home/index.html", "projects/index.html"];
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -152,9 +156,17 @@ test("legacy redirect stubs forward the query and fragment", () => {
       id,
     );
   }
-  const timeline = read("timeline.html");
-  assert.ok(timeline.includes('location.replace("/projects/" + location.search + location.hash)'));
-  assert.equal(read("timeline/index.html"), timeline);
+  assert.ok(read("timeline/index.html").includes('location.replace("/projects/" + location.search + location.hash)'));
+});
+
+test("the build copies the timeline redirect to its old root address", () => {
+  const out = mkdtempSync(join(tmpdir(), "legacy-"));
+  try {
+    copyLegacyRedirects(fileURLToPath(new URL("..", import.meta.url)), out);
+    assert.equal(readFileSync(join(out, "timeline.html"), "utf8"), read("timeline/index.html"));
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
 });
 
 test("every topic is used somewhere on the site", () => {

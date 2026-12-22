@@ -117,7 +117,9 @@ cannot be changed later, and an Opt-in topic would subscribe every existing cont
 
 A request may also carry `topics` (site topic ids, the reader's newsletter topics) and
 `roles` (experience role ids, the home page's `article` ids). Each is checked against an
-allowlist in `topics.mjs` (`TOPIC_LABELS`, `ROLE_LABELS`); an unknown id is a 400. Absent
+allowlist in `topics.mjs` (`TOPIC_LABELS`, `ROLE_LABELS`); an unknown id is a 400. The
+Worker has no build step, so `TOPIC_LABELS` is a copy of `src/topics.ts`;
+`tests/topics-parity.test.mjs` fails when the two differ, so change both together. Absent
 `roles` means every role; roles only matter while experience is on. `topics` set nothing
 at Resend: the Worker echoes them in the "Your choice" block and the manage link. The
 confirmation token signs the choice as `t` (projects), `r` (roles), `g` (topics) and `k`
@@ -344,7 +346,7 @@ ones must be present. The confirmation template cannot be sent this way.
    ```
 6. Validate and deploy:
    ```bash
-   node --test newsletter-worker/index.test.mjs
+   node --test "newsletter-worker/tests/*.test.mjs"
    node node_modules/wrangler/bin/wrangler.js deploy --dry-run --config newsletter-worker/wrangler.jsonc
    node node_modules/wrangler/bin/wrangler.js deploy --config newsletter-worker/wrangler.jsonc
    ```

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import worker, { EXPERIENCE_PREFIX, broadcastName, experienceTopic } from './index.mjs';
+import worker, { EXPERIENCE_PREFIX, broadcastName, experienceTopic } from '../index.mjs';
 
 const base = 'https://newsletter.example';
 const environment = (overrides = {}) => ({

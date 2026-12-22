@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TEMPLATES, render } from './templates.mjs';
+import { TEMPLATES, render } from '../templates.mjs';
 import { plain, transactionalChecks } from './email-test-helpers.mjs';
 
 // The sentence as the email read before the restyle (commit 442b2fb), word for word.

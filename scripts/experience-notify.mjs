@@ -5,7 +5,7 @@
  *   node scripts/experience-notify.mjs --before <sha> --after <sha> [--dry-run]
  *
  * Reads home/index.html at both commits (`git show <sha>:home/index.html`),
- * parses and diffs the two with scripts/lib/experience.mjs, and sends every
+ * parses and diffs the two with scripts/lib/experience-diff.mjs, and sends every
  * event of the push as ONE request to the newsletter Worker:
  *
  *   POST <experience endpoint>   Authorization: Bearer <NEWSLETTER_SEND_TOKEN>
@@ -279,7 +279,7 @@ export async function run(deps) {
 }
 
 async function main() {
-  const experience = await import("./lib/experience.mjs");
+  const experience = await import("./lib/experience-diff.mjs");
   await run({
     args: parseArgs(process.argv.slice(2)),
     env: process.env,

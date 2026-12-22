@@ -4,6 +4,9 @@ js/
 # Vendored from node_modules by tools/build.mjs and shipped in the Pages
 # artifact, like js/. Not committed.
 css/vendor/
+
+# Copied from timeline/index.html by the build (tools/legacy-redirects.mjs).
+/timeline.html
 .wrangler/
 .dev.vars
 .env

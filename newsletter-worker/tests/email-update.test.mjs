@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { updateBody } from './index.mjs';
-import { MARK_URL, MARK_URL_LIGHT } from './email/tokens.mjs';
-import { TEMPLATES, projectSection, render, requiredKeys } from './templates.mjs';
+import { updateBody } from '../index.mjs';
+import { MARK_URL, MARK_URL_LIGHT } from '../email/tokens.mjs';
+import { TEMPLATES, projectSection, render, requiredKeys } from '../templates.mjs';
 
 const article = 'https://bailey-forbes.com/projects/flinstone/releases/5.3.0/';
 const picture = { src: `${article}after.gif`, still: `${article}after.png`, alt: 'The Flinstone Kernel lab terminal.', width: 1200, height: 800 };

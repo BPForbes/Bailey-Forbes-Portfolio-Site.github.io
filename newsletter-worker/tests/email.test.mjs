@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { escapeHtml } from './email/escape.mjs';
-import { DARK, FONTS, LIGHT, MARK_URL, MARK_URL_LIGHT, SITE_LINKS } from './email/tokens.mjs';
-import { button, documentHead, footer, hairline, masthead, page, preheader, tag, textLink, utilityRow, version } from './email/parts.mjs';
+import { escapeHtml } from '../email/escape.mjs';
+import { DARK, FONTS, LIGHT, MARK_URL, MARK_URL_LIGHT, SITE_LINKS } from '../email/tokens.mjs';
+import { button, documentHead, footer, hairline, masthead, page, preheader, tag, textLink, utilityRow, version } from '../email/parts.mjs';
 
 test('escapeHtml escapes the five characters and leaves placeholders alone', () => {
   assert.equal(escapeHtml(`<a href="x">'&'</a>`), '&lt;a href=&quot;x&quot;&gt;&#39;&amp;&#39;&lt;/a&gt;');

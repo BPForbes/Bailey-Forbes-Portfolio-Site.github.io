@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TEMPLATES, render } from './templates.mjs';
+import { TEMPLATES, render } from '../templates.mjs';
 import { transactionalChecks } from './email-test-helpers.mjs';
 
 transactionalChecks('message', { MESSAGE: 'Hello' }, 0);

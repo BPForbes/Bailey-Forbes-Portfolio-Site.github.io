@@ -8,7 +8,8 @@ no route on the domain.
 
 ## Rules for this folder
 
-- Run `node --test newsletter-worker/index.test.mjs` after any change. The file is outside
+- Tests live in `newsletter-worker/tests/`. Run
+  `node --test "newsletter-worker/tests/*.test.mjs"` after any change. They are outside
   `npm test`'s glob.
 - Validate the Wrangler config with a dry run before a deploy:
   `node node_modules/wrangler/bin/wrangler.js deploy --dry-run --config newsletter-worker/wrangler.jsonc`.

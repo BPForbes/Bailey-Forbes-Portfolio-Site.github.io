@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { experienceBody } from './email/experience.mjs';
+import { experienceBody } from '../email/experience.mjs';
 
 const href = 'https://bailey-forbes.com/home/#role-baker-hill-intern';
 const added = { id: 'experience:aaaaaaaaaaaa:role-baker-hill-intern:role-added', kind: 'role-added', roleId: 'role-baker-hill-intern', title: 'Software intern', org: 'Baker Hill', when: 'Summer 2024', bullets: ['Built a thing.', 'Shipped it.'], href };

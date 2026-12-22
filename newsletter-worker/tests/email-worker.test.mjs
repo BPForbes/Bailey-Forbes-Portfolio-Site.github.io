@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import worker from './index.mjs';
+import worker from '../index.mjs';
 import { plain } from './email-test-helpers.mjs';
 
 const environment = () => ({

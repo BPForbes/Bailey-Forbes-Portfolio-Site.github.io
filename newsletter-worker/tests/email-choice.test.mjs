@@ -1,9 +1,9 @@
 /** The "Your choice" block: its rows, its HTML and text, and where the Worker shows it. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import worker, { signToken } from './index.mjs';
-import { CHOICE_RAW_HTML, TEMPLATES, choiceHtml, choiceLists, choiceRows, choiceText, choiceVariables, render } from './templates.mjs';
-import { ROLE_LABELS, TOPIC_LABELS } from './topics.mjs';
+import worker, { signToken } from '../index.mjs';
+import { CHOICE_RAW_HTML, TEMPLATES, choiceHtml, choiceLists, choiceRows, choiceText, choiceVariables, render } from '../templates.mjs';
+import { ROLE_LABELS, TOPIC_LABELS } from '../topics.mjs';
 import { plain } from './email-test-helpers.mjs';
 
 const both = { projects: true, experience: true };

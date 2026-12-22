@@ -79,7 +79,7 @@ npm ci                                  # install (cached in the cloud hook)
 npm run build                           # tsc --noEmit, then tools/build.mjs
 npm test                                # node:test suite; runs the build first
 node --test contact-worker/index.test.mjs
-node --test newsletter-worker/index.test.mjs
+node --test "newsletter-worker/tests/*.test.mjs"
 python3 -m http.server 4173             # local preview at http://localhost:4173/home/
 python3 tools/contrast.py               # token contrast, all four renderings
 NODE_PATH=$(npm root -g) node tools/audit-a11y.mjs   # rendered audit; needs the server running
@@ -154,8 +154,9 @@ The skill set is installed into `.claude/skills/` and is gitignored. Never commi
 
 - Pages publishes the entire repository root, so this file, `docs/`, and `CLAUDE.md` are
   public URLs. Keep them free of anything you would not publish.
-- `timeline.html` at the root and `timeline/index.html` are both redirects to `/projects/`.
-  Keep both: the root file serves old `/timeline.html` links. Keep the two byte-identical.
+- `timeline/index.html` is a redirect to `/projects/`. The build copies it to `/timeline.html`
+  (`tools/legacy-redirects.mjs`, gitignored), so old links to both addresses work. Edit only
+  `timeline/index.html`.
 - `.assetsignore` only affects the Cloudflare Worker, not GitHub Pages.
 - `CNAME` is the custom domain for GitHub Pages. Do not change it.
 - The lab iframes need cross-origin isolation headers set in the Cloudflare dashboard,

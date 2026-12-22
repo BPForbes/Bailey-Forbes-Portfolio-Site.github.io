@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TEMPLATES, render } from './templates.mjs';
+import { TEMPLATES, render } from '../templates.mjs';
 import { plain, transactionalChecks } from './email-test-helpers.mjs';
 
 // The sentences as the email reads now; the tail was reworded so it fits every kind of update.

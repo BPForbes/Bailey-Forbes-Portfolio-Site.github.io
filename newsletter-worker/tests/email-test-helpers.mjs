@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TEMPLATES, render } from './templates.mjs';
-import { MARK_URL, MARK_URL_LIGHT } from './email/tokens.mjs';
+import { TEMPLATES, render } from '../templates.mjs';
+import { MARK_URL, MARK_URL_LIGHT } from '../email/tokens.mjs';
 
 /** HTML to its visible text, enough to compare sentences. */
 export const plain = (html) => html.replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, '').replace(/&#39;/g, '\'').replace(/&amp;/g, '&');

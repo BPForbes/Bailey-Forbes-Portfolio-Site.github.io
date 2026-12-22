@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PROJECTS, ROLE_LABELS, TOPIC_LABELS, chosenIds } from './topics.mjs';
-import { PROJECTS as UPDATE_PROJECTS } from './email/update.mjs';
-import { roleTopicMap, topicMap, topicsFor, experienceTopic } from './index.mjs';
+import { PROJECTS, ROLE_LABELS, TOPIC_LABELS, chosenIds } from '../topics.mjs';
+import { PROJECTS as UPDATE_PROJECTS } from '../email/update.mjs';
+import { roleTopicMap, topicMap, topicsFor, experienceTopic } from '../index.mjs';
 
 test('chosenIds keeps known ids once, in the map order', () => {
   assert.deepEqual(chosenIds(['react', 'c', 'react'], TOPIC_LABELS), ['c', 'react']);
@@ -43,7 +43,7 @@ test('every topic and every role is a valid choice', () => {
 });
 
 test('ROLE_LABELS are the home page\'s role ids and h3 headings, word for word', () => {
-  const page = readFileSync(new URL('../home/index.html', import.meta.url), 'utf8');
+  const page = readFileSync(new URL('../../home/index.html', import.meta.url), 'utf8');
   const found = [...page.matchAll(/<article id="(role-[^"]+)"[\s\S]*?<h3>(?:<svg[\s\S]*?<\/svg>)?([^<]+)<\/h3>/g)].map((m) => [m[1], m[2].trim()]);
   assert.deepEqual(Object.fromEntries(found), ROLE_LABELS);
 });

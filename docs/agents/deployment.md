@@ -108,7 +108,7 @@ repository. Do not change `CNAME` on your own.
 - Secrets `TURNSTILE_SECRET`, `RESEND_API_KEY` (full access, because a sending-only key
   cannot manage contacts or broadcasts), `NEWSLETTER_CONFIRM_KEY`, `NEWSLETTER_SEND_TOKEN` and `RESEND_WEBHOOK_SECRET` (the Resend webhook's signing secret) are Worker secrets set with `wrangler secret put`. The send
   token is also a GitHub Actions secret; the URL is a repository variable.
-- Validate before deploy: `node --test newsletter-worker/index.test.mjs`, then
+- Validate before deploy: `node --test "newsletter-worker/tests/*.test.mjs"`, then
   `node node_modules/wrangler/bin/wrangler.js deploy --dry-run --config newsletter-worker/wrangler.jsonc`.
 - Email copy is in `newsletter-worker/email/` (gathered by `newsletter-worker/templates.mjs`). `scripts/newsletter-templates.mjs --apply`
   (owner, with a full-access key in the environment) publishes it to Resend, and
@@ -150,7 +150,7 @@ npm ci
 npm run build                       # typecheck and bundle
 npm test                            # node:test suite, runs the build first
 node --test contact-worker/index.test.mjs
-node --test newsletter-worker/index.test.mjs
+node --test "newsletter-worker/tests/*.test.mjs"
 python3 -m http.server 4173         # then open http://localhost:4173/home/
 ```
 

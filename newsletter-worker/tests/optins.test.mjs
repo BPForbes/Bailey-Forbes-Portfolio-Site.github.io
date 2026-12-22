@@ -2,8 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import worker, { experienceTopic, kindsOf, signToken, topicMap, verifyToken } from './index.mjs';
-import { ROLE_LABELS, TOPIC_LABELS } from './topics.mjs';
+import worker, { experienceTopic, kindsOf, signToken, topicMap, verifyToken } from '../index.mjs';
+import { ROLE_LABELS, TOPIC_LABELS } from '../topics.mjs';
 
 const projectTopics = { flinstone: 'topic-flinstone', keyquorum: 'topic-keyquorum', qpu: 'topic-qpu', 'homework-central': 'topic-hc' };
 const environmentWith = (topics) => ({
@@ -83,7 +83,7 @@ test('a sign-up without kinds, or with projects, is projects only and its token 
     const calls = mockProviders(t);
     assert.equal((await worker.fetch(subscribe(extra), environmentWithExperience())).status, 200);
     const link = resendCalls(calls)[0].body.text.match(/confirm\?t=(\S+)/)[1];
-    const payload = await (await import('./index.mjs')).verifyToken(environmentWithExperience(), link, 'c');
+    const payload = await (await import('../index.mjs')).verifyToken(environmentWithExperience(), link, 'c');
     assert.equal('k' in payload, false);
     assert.match(resendCalls(calls)[0].body.text, /releases of every one of Bailey Forbes's projects\./);
     t.mock.restoreAll();
@@ -96,7 +96,7 @@ test('an experience sign-up says so in its email and signs k', async (t) => {
   await worker.fetch(subscribe({ kinds: ['experience'], projects: ['qpu'] }), env);
   const email = resendCalls(calls)[0];
   assert.match(email.body.text, /about changes to Bailey's experience\./);
-  const { verifyToken } = await import('./index.mjs');
+  const { verifyToken } = await import('../index.mjs');
   const payload = await verifyToken(env, email.body.text.match(/confirm\?t=(\S+)/)[1], 'c');
   assert.equal(payload.k, 'e');
   assert.equal('t' in payload, false, 'the projects list is ignored when projects was not chosen');
@@ -284,7 +284,7 @@ test('a sign-up names roles and topics; unknown ones are refused', async (t) => 
 
 test('the token signs r only for a subset and g only when topics were chosen', async (t) => {
   const env = environmentWithRoles();
-  const { verifyToken } = await import('./index.mjs');
+  const { verifyToken } = await import('../index.mjs');
   const claims = async (extra) => {
     const calls = mockProviders(t);
     assert.equal((await worker.fetch(subscribe(extra), env)).status, 200);
@@ -402,7 +402,7 @@ test('the welcome email carries the chosen topics in the manage link', async (t)
   await worker.fetch(confirmForm(await confirmToken(env, { g: ['c', 'react'] })), env);
   const welcome = resendCalls(calls).at(-1).body.text;
   const token = decodeURIComponent(welcome.match(/newsletter-manage=([\w.-]+)/)[1]);
-  const { verifyToken } = await import('./index.mjs');
+  const { verifyToken } = await import('../index.mjs');
   assert.deepEqual((await verifyToken(env, token, 'm')).g, ['c', 'react']);
 });
 
