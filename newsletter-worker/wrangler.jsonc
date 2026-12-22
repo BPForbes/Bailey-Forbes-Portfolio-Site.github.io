@@ -18,13 +18,16 @@
       "flinstone": "cfe32c4e-a017-4078-b6bd-10932f63b04b",
       "keyquorum": "1bb39e6f-f517-4b5c-9e53-1b302a34d290",
       "qpu": "7db86798-c74f-4a53-bd23-d950c77b0d31",
-      "homework-central": "8f4cc170-2dc4-4238-9fc1-503b9745350d"
+      "homework-central": "8f4cc170-2dc4-4238-9fc1-503b9745350d",
+      // Not a project: experience updates, off unless a reader ticks them (README, "Experience updates").
+      // Without it, a sign-up that ticks "Experience updates" is refused.
+      "experience": "30dcf034-4ab0-4b3e-81b2-02e86f86c7b0"
     },
     // "on": single emails use the templates published to Resend (scripts/newsletter-templates.mjs),
     // so they can be edited in Resend's dashboard. Empty: the copies in templates.mjs are used.
     "NEWSLETTER_RESEND_TEMPLATES": "",
-    // The Resend topic "Experience updates". Kept here so a deploy does not drop it.
-    // The Worker does not read it yet; nothing is sent to this topic. Not secret.
+    // The Resend topic "Experience updates", the same id as `experience` above, which is the one
+    // the Worker reads. Kept here so a deploy does not drop it. Not secret.
     "RESEND_EXPERIENCE_TOPIC_ID": "30dcf034-4ab0-4b3e-81b2-02e86f86c7b0",
     // The sender's postal address, printed in the footer of every project update (README, "Postal address").
     // Empty: the update email carries no address line. Set it before production sends.
