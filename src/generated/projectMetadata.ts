@@ -10,7 +10,7 @@ import type { GeneratedProjectMetadata } from "../types.js";
 
 export const GENERATED_PROJECT_METADATA: GeneratedProjectMetadata = {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-22T18:49:55.244Z",
+  "generatedAt": "2026-12-23T12:20:37.662Z",
   "projects": {
     "flinstone": {
       "repository": "BPForbes/Bailey-Forbes-Flinstone",
@@ -254,7 +254,7 @@ export const GENERATED_PROJECT_METADATA: GeneratedProjectMetadata = {
         }
       ],
       "source": "contract",
-      "fetchedAt": "2026-12-22T18:49:52.495Z"
+      "fetchedAt": "2026-12-23T12:20:34.993Z"
     },
     "homework-central": {
       "repository": "BPForbes/Homework-Central",
@@ -426,7 +426,7 @@ export const GENERATED_PROJECT_METADATA: GeneratedProjectMetadata = {
         }
       ],
       "source": "github",
-      "fetchedAt": "2026-12-22T18:49:54.205Z"
+      "fetchedAt": "2026-12-23T12:20:36.591Z"
     },
     "keyquorum": {
       "repository": "BPForbes/KeyQuorum",
@@ -436,14 +436,14 @@ export const GENERATED_PROJECT_METADATA: GeneratedProjectMetadata = {
       "defaultBranch": "main",
       "description": "KeyQuorum is a secure file-sharing system centered on hardware key sharing. Files are encrypted and bound to registered physical tokens, such as USB devices. Access requires the necessary hardware keys to be presented before a protected file can be unlocked, providing layered, hardware-backed access control.",
       "createdAt": "2026-08-24T17:17:46Z",
-      "pushedAt": "2026-12-22T18:44:19Z",
-      "commitCount": 167,
-      "mergedPullRequestCount": 114,
+      "pushedAt": "2026-12-22T18:59:27Z",
+      "commitCount": 170,
+      "mergedPullRequestCount": 117,
       "pullRequestCount": 179,
       "languages": [
         {
           "name": "Rust",
-          "bytes": 4115134,
+          "bytes": 4126730,
           "pct": 82.2
         },
         {
@@ -593,7 +593,7 @@ export const GENERATED_PROJECT_METADATA: GeneratedProjectMetadata = {
         }
       ],
       "source": "github",
-      "fetchedAt": "2026-12-22T18:49:55.244Z"
+      "fetchedAt": "2026-12-23T12:20:37.662Z"
     },
     "qpu": {
       "repository": "BPForbes/BPForbes.QPU.github.io",
@@ -630,7 +630,7 @@ export const GENERATED_PROJECT_METADATA: GeneratedProjectMetadata = {
       ],
       "generatedTimelineEvents": [],
       "source": "contract",
-      "fetchedAt": "2026-12-22T18:49:53.324Z"
+      "fetchedAt": "2026-12-23T12:20:35.751Z"
     }
   }
 };
