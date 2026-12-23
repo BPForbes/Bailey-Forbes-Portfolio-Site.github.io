@@ -78,6 +78,11 @@ const SIGNIFICANT = [
   /\b(rewrite|redesign|re-architect|architecture|overhaul|migrate|migration)\b/i,
   /\b(security|hardening|harden|vulnerability)\b/i,
   /\b(promote|promotion)\b.*\b(ga|main|production)\b/i,
+  // A title that names the version or ABI it ships, in parentheses, is a
+  // release even when its verb is ordinary: Flinstone's "Lab version command
+  // reports the build's version (5.2.1)" and KeyQuorum's "... (ABI 7)". The
+  // noise list still runs first, so "chore(deps): bump x (1.2.3)" stays out.
+  /\((?:v?\d+\.\d+\.\d+|ABI \d+)\)/i,
 ];
 
 /**

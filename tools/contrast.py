@@ -94,5 +94,38 @@ for name,g in GLASS.items():
             r=cr(t[role], hexs(bg)); flag="" if r>=4.5 else "  <-- FAIL"
             if r<4.5: fails+=1
             print(f"  {name:>5} {surf:<6} {role:>13} on {hexs(bg)}  {r:5.2f} (need 4.5){flag}")
+# ---------------------------------------------------------------------------
+# Email: the newsletter's own palette (newsletter-worker/email/tokens.mjs), both
+# themes. Text and small labels need 4.5:1 on the ground and on the card, and the
+# button text on the button. Hairlines are decoration and are not checked.
+# The palettes are read from tokens.mjs itself, so this check cannot drift from it.
+import os, re
+TOKENS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "newsletter-worker", "email", "tokens.mjs")
+EMAIL_ROLES = ("ground","card","text","muted","action","label","button_text")
+def email_palette(source, name):
+    block = re.search(r"export const " + name + r" = \{(.*?)\};", source, re.S)
+    if not block:
+        sys.exit(f"tools/contrast.py: {name} not found in {TOKENS}")
+    values = {re.sub(r"(?<!^)(?=[A-Z])", "_", key).lower(): value
+              for key, value in re.findall(r"(\w+):\s*'(#[0-9a-fA-F]{6})'", block.group(1))}
+    missing = [role for role in EMAIL_ROLES if role not in values]
+    if missing:
+        sys.exit(f"tools/contrast.py: {name} in {TOKENS} has no {', '.join(missing)}")
+    return values
+with open(TOKENS, encoding="utf-8") as handle:
+    _tokens = handle.read()
+EMAIL = {"email-light": email_palette(_tokens, "LIGHT"), "email-dark": email_palette(_tokens, "DARK")}
+print("== email")
+for name,t in EMAIL.items():
+    pairs=[(role,surface) for role in ("text","muted","action","label") for surface in ("card","ground")]
+    pairs.append(("button_text","action"))
+    if name == "email-light":
+        # bf-mark-light.png: ink letters and action-colour line on the ground-coloured tile.
+        t = dict(t, mark_letters=t["text"], mark_line=t["action"])
+        pairs += [("mark_letters","ground"),("mark_line","ground")]
+    for fg,bg in pairs:
+        r=cr(t[fg],t[bg]); flag="" if r>=4.5 else "  <-- FAIL"
+        if r<4.5: fails+=1
+        print(f"  {name:>11} {fg:>11} on {bg:<6} {r:5.2f} (need 4.5){flag}")
 print("FAILS:",fails)
 sys.exit(1 if fails else 0)

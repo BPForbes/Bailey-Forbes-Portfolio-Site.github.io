@@ -60,6 +60,20 @@ test("documentation-only work is excluded however it is phrased", () => {
   assert.equal(isSignificantTitle("Add documentation search with a Lunr index"), true);
 });
 
+test("a title that names the version or ABI it ships is significant", () => {
+  // Real titles: Flinstone #377 and #380 shipped 5.2.1 and 5.2.2, and
+  // KeyQuorum #194 and #188 shipped ABI 7 and ABI 6, yet none matched a verb.
+  assert.equal(isSignificantTitle("Lab version command reports the build's version (5.2.1)"), true);
+  assert.equal(isSignificantTitle("Lab: publish main to the root of the publisher deployment branch (5.2.2)"), true);
+  assert.equal(isSignificantTitle("Co-signed sudo and in-library slot provisioning (ABI 7)"), true);
+  assert.equal(isSignificantTitle("KQ-16: store-free parent-key assembly and kq_assembly_* C ABI (ABI 6)"), true);
+  // The noise list still wins.
+  assert.equal(isSignificantTitle("chore(deps): bump serde (1.0.2)"), false);
+  assert.equal(isSignificantTitle("Bump serde from 1.0.1 to 1.0.2 (1.0.2)"), false);
+  // A bare number in parentheses is not a version.
+  assert.equal(isSignificantTitle("Tidy the lab panel (2)"), false);
+});
+
 test("a repair is not a milestone even when it name-drops architecture", () => {
   // Real Homework-Central PR title. "migration" used to make this qualify.
   assert.equal(

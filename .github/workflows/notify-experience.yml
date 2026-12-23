@@ -1,0 +1,69 @@
+name: Notify experience updates
+
+# Emails newsletter subscribers when the Experience section of home/index.html
+# changes on main (scripts/experience-notify.mjs). It sends nothing unless the
+# repository variable NEWSLETTER_EXPERIENCE is exactly "on". A commit line
+# "Newsletter: skip" or the pull request label "no-newsletter" opts a change out.
+#
+# The metadata sync commits only data files, never home/index.html or the
+# résumé, so it cannot trigger this workflow.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - home/index.html
+      - bailey-forbes-resume.pdf
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "List what would be sent; send nothing"
+        type: boolean
+        default: true
+      before:
+        description: "Commit to compare from (a dry run of an older change)"
+        type: string
+        default: ""
+      after:
+        description: "Commit to compare to (default: the commit the run is on)"
+        type: string
+        default: ""
+
+# pull-requests: read is only for the no-newsletter label lookup.
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: notify-experience
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    # A manual run on another branch may only be a dry run: the secrets stay with main.
+    if: github.repository == 'BPForbes/Bailey-Forbes-Portfolio-Site.github.io' && (github.event_name == 'push' || github.ref == 'refs/heads/main' || inputs.dry_run)
+    runs-on: ubuntu-latest
+    steps:
+      # The whole history: `git show <before>:path` and `git log before..after`
+      # need every commit of a multi-commit change.
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # No install step: the script uses only node: built-ins and scripts/lib.
+      - name: Notify
+        env:
+          BEFORE: ${{ inputs.before || github.event.before }}
+          AFTER: ${{ inputs.after || github.sha }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          EXPERIENCE_SWITCH: ${{ vars.NEWSLETTER_EXPERIENCE }}
+          NEWSLETTER_SEND_URL: ${{ vars.NEWSLETTER_SEND_URL }}
+          NEWSLETTER_SEND_TOKEN: ${{ secrets.NEWSLETTER_SEND_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSITORY: ${{ github.repository }}
+        run: node scripts/experience-notify.mjs --before "$BEFORE" --after "$AFTER"

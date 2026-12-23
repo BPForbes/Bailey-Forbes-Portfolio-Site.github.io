@@ -598,7 +598,7 @@ anchor the label instead of vanishing into it.
 | **Menus open as sheets** (`src/sheet.ts`, `.sheet`) | Asked for: a bottom sheet on a phone and a side sheet on a desktop. The Display control and the compact navigation menu are both sheets. Each is one native modal `<dialog>`, so the browser supplies focus trapping, an inert page behind it and Escape; the stylesheet picks the shape, a bottom sheet with a grab handle below 56rem and a 26rem side sheet from the right above it, so a resized window reshapes an open sheet. The scrim click, focus return to the opener, the page scroll lock on a phone, and a drag-down-to-dismiss on the handle are added in script. Open and close are transitions on transform and opacity, with `display` and `overlay` transitioned as discrete properties so the closing motion is seen. The wide layout keeps its inline links; only the compact menu is a sheet. | The sheet must open on Enter from its button and land focus on its first useful control (the current theme choice, or the current page); Escape and the close button close it and return focus to the button; clicking the scrim closes it; `aria-expanded` is true only while open. Dragging is a shortcut only, never the sole route (WCAG 2.5.7). `tools/audit-a11y.mjs` opens both sheets by keyboard, audits their text and targets while open, and checks the close. |
 | **Glass surfaces** (`--glass-*` tokens, applied once in the "glass" block of `css/styles.css`) | Asked for, in the manner of Apple's Liquid Glass: translucent tinted surfaces with a backdrop blur and colour boost, a lit top edge, and a soft ambient glow behind so there is something to refract. It covers the header bar, tiles, role entries, sheets, the live lab's chrome, and the fill of controls. It is the one effect on the site that can hurt legibility, so it is bounded: tints are dense enough for the worst backdrop (see B1), controls keep their own interactive border rather than the glass rim, and the filled action keeps its colour with a sheen that fades before the label. Glass resolves to the opaque surface, with the glow removed, in both high-contrast cuts, under the OS reduced-transparency preference, and in a browser that cannot blur. | `tests/glass.test.mjs` checks that all three collapse conditions set the opaque tokens, that the default is opaque until blur is proven, and that every `backdrop-filter` is driven by the blur token. `tools/contrast.py` checks the worst-case backdrops. If a new glass surface carries text, add its case there. |
 | **Animations replay in both scroll directions** (`src/story.ts`) | Asked for: reveals, the story line and the résumé counters run every time they come into view, scrolling down or back up, not once per visit. Two observers per element: one fires as it crosses the viewport; the other watches a band 35% of a screen taller on both sides and resets it only after it is well out of that band, so the reset is never visible. The counter restarts from zero, cancels a count in progress when it leaves, and restores its authored text. The tiles and the page heroes join the same system, so the first load is the same entrance, with a first-paint hold keyed to `html.js` that only applies where the reveal will run and fades itself in after 2.5 seconds if the script never arrives. | Under reduced motion `.reveal` must not exist and nothing is hidden; with scripting off nothing is hidden; with the site script blocked the tiles must be visible within 3 seconds. Scroll to Experience, away, and back: the figure counts again each time. `.reveal-ready` is set only once the observers are attached. |
-| **Filter by topic** (`[data-topic-filter]`, `src/topics.ts`) on the home page and the projects index | Asked for directly: pick topics such as Rust or Cloudflare and hide the projects and roles that used none of them. Toggle buttons with `aria-pressed`, grouped as Languages, Platforms and Practice, each with its item count. Selection is OR, so adding a topic never hides more. The state is in the URL (`?topics=rust,cloudflare`) through `replaceState`, so a filtered view can be shared without adding history entries. A polite status line says what is shown ("2 of 5 projects and 2 of 4 roles tagged Rust or C#"), a group whose items are all hidden shows a line saying so, and matched chips are drawn heavier with a rule beneath. The groups sit in a native disclosure that is open on the wide layer and closed on the compact one, because 22 toggles fill a phone's screen. The control is revealed by script, so with scripting off nothing is hidden. Education entries, the skills tile and the story are not filtered: they are not tied to one technology. | `tests/topics.test.mjs` checks the topic list, the OR match, the URL round trip, that every `data-topic` on a page is known and its chip says its label, that every filter item carries a topic, and that every topic is used. In a browser: Space on a topic toggles it; Clear returns focus to the first topic; a `?topics=` link pre-selects; with JavaScript off no item is hidden and the control is absent. |
+| **Filter by topic** (`[data-topic-filter]`, `src/topics.ts`) on the home page; the projects index follows it | Asked for directly: pick topics such as Rust or Cloudflare and hide the projects and roles that used none of them. Toggle buttons with `aria-pressed`, grouped as Languages, Platforms and Practice, each with its item count. Selection is OR, so adding a topic never hides more. The state is in the URL (`?topics=rust,cloudflare`) through `replaceState`, so a filtered view can be shared without adding history entries. A polite status line says what is shown ("2 of 5 projects and 2 of 4 roles tagged Rust or C#"), a group whose items are all hidden shows a line saying so, and matched chips are drawn heavier with a rule beneath. The groups sit in a native disclosure that is open on the wide layer and closed on the compact one, because 22 toggles fill a phone's screen. The control is revealed by script, so with scripting off nothing is hidden. Education entries, the skills tile and the story are not filtered: they are not tied to one technology. There is one control, on home. The selection travels as `?topics=` on every same-origin page link (`src/topics-carry.ts`; not PDFs, downloads, new-tab or fragment-only links), and the old `*.html` redirect stubs forward the query and fragment. The projects index has no control of its own: `mountCarriedFilter` applies the carried selection and shows a `role=status` banner (`[data-topic-banner]`) with the same sentence and a "Change topics" link back to home; with no selection the banner stays hidden. Nothing is stored on the device. | `tests/topics.test.mjs` checks the topic list, the OR match, the URL round trip, that every `data-topic` on a page is known and its chip says its label, that every filter item carries a topic, that every topic is used, `withTopics`, `carryLinks` and `mountCarriedFilter`, and that the redirect stubs forward search and hash. In a browser: Space on a topic toggles it; Clear returns focus to the first topic; a `?topics=` link pre-selects; links on home and in the menu sheet carry the selection to the projects index, which shows the banner; with JavaScript off no item is hidden and neither the control nor the banner shows. |
 | **Topic assignments** | Each tag is evidenced. Languages come from the repositories' Linguist splits (`data/project-metadata.json`): Flinstone C and Assembly; KeyQuorum Rust and TypeScript (its lab); Homework Central C#, TypeScript and Rust (its `rust/` kernels); QPU TypeScript; the EMR's Kotlin and Java are the curated estimate. Platforms and practice come from each repository's code and docs: Flinstone's Cloudflare Worker and Durable Object, Emscripten shell (WebAssembly), TCP/IP and Wi-Fi stack (networking) and kernel (systems programming); KeyQuorum's SQLite store, Cloudflare Workers, R2 and Access, WebAssembly lab, security model, and relay operations with Terraform, backups and secrets (system administration); Homework Central's React frontend, PostgreSQL, Docker Compose and Kubernetes layout (Docker, system administration) and neural moderation model (machine learning); QPU's React workbench, compiler and quantum simulator; the EMR's Firebase and HIPAA-focused testing (security); the MiTM lab's ARP spoofing and reverse-shell attack-and-defense work (security, networking) and its router port-forwarding setup (system administration). Roles carry the stack the résumé names: Baker Hill C#, TypeScript and CI/CD; the EMR team Kotlin, Java, Firebase and security; tutoring security, because it included cybersecurity. HTML is not a topic: it is a fraction of a percent of every repository. | A new tag needs the same kind of evidence. Do not tag an item with a topic its repository or the résumé does not show. |
 | A faint **ruled grid** (`.site-ground`) sits behind the page | R14 asks every effect to earn its place. This is the one texture on the site and it is what makes a wide window read as a drafting sheet with the content set on it rather than a dark void with a column in the middle. It is masked out from behind the content column entirely, so no text is ever painted over it; it is zero-width on a phone, where there is no margin; and it is transparent in the high-contrast cut. | `tools/audit-a11y.mjs` measures every text node against its real painted background; the grid must never appear in that measurement. If a future layout puts text in the margins, the grid has to go. |
 | **Section heads and ledger rows are numbered** with generated content | The folio numerals are what make the page read as a numbered document, but they are decoration: the `<ol>` already gives assistive technology the count and position, and a heading does not need "zero one" read before it. They use the `content: … / ""` alternative-text syntax so the number is painted and not announced. | Only the home page's top-level sections are counted (`.wrap > section`); the project pages' nested sections must never acquire numbers, because they would count in an order that means nothing. Check with a screen reader or the accessibility tree that no numeral is announced. |
@@ -621,6 +621,7 @@ anchor the label instead of vanishing into it.
 | The language split renders as a donut alone, with no bar beside it | Asked for directly as the primary visualisation, overriding this site's own dataviz guidance (which defaults part-to-whole to a stacked bar and treats a donut as the form it deprioritizes). That guidance's own exception — a donut sanctioned "for a quick read at a handful of segments" — still bounds it: a repository reporting more than `MAX_NAMED + 2` languages (`src/languageChart.ts`) is not "a handful," so `foldLanguages()` folds the tail into one "Other" segment before the chart ever sees it, capping the chart at five named segments plus Other regardless of how many languages Linguist reports. The chart carries its own `role="img"`/`aria-label` now — there is no longer a bar beside it whose label the legend could defer to — and the legend is `aria-hidden` so the figures are not announced twice. | `donutSegments()` and `foldLanguages()` are both pure and covered by `tests/languagechart.test.mjs` without a browser: check the fold triggers only past seven languages, keeps the five largest by percentage (not by original order), and never colours "Other" the same as a real language. Colours for the named segments must still come from the existing `languageColor()` table, never a new palette. |
 | The project-page timeline rail is `position: sticky` | An earlier version of this file recorded the rail as deliberately non-sticky, because the timeline's open entry used to be derived from scroll position and a sticky rail would have fed that feedback loop. That coupling no longer exists (see "The rail does not respond to scrolling at all," above) — selection is explicit pager/click/arrow-key state, not scroll-derived — so the original reason to avoid `position: sticky` is gone. Turning it on fixes a real problem: a project page's main column (impact strip, strength, live lab, language chart, technical write-up) runs well past the five-entry timeline, which otherwise left a tall stretch of empty space beside the prose once the rail scrolled out of view. Only applied in the wide layer (`min-width: 56rem`) where the two-column layout exists at all. | Scroll a rebuilt project page (e.g. Flinstone) past the language chart at ≥896px: the rail must stay pinned under the header rather than scrolling away, and must never overlap the header or bleed past the bottom of `.project-main`. Below 56rem the rail must remain in normal flow (stacked under the main column), since the sticky rule does not apply there. |
 | The project pages' technical prose sits behind a "Read the technical write-up" `<details>` toggle | The impact strip and strength block from the prior redesign pass narrowed the *first* thing a visitor reads, but the dense multi-section prose ("What it is," "How it grew," etc.) still ran immediately after at full weight — visitors still described the page as "word soup." The fix layers rather than rewrites: a short, plain-language "Why it exists" paragraph is now the default-visible explanation (grounded only in facts the project owner gave for this purpose — DESIGN.md B5's no-fabrication standard still applies), and the existing technical prose — unedited — moves behind one native `<details>`/`<summary>` per page. A native element gives keyboard support and correct expanded/collapsed announcement for free, the same reason `releases.ts` reaches for it; the `.disclosure-body` grid-rows height animation is new because this toggle reveals several paragraphs at once (`releases.ts`'s one-line disclosure never needed to animate a height). 420ms, not `--motion-base`, because 200ms was tuned for a much smaller reveal. | Toggling `<details class="disclosure">` open must animate the height (not snap instantly) and must reach a fully open, fully scrollable end state; toggling closed must return to zero height. Under `prefers-reduced-motion: reduce` the transition collapses via the sitewide blanket rule — verified by reading `.disclosure-body`'s computed `transition-duration` in a `reducedMotion: 'reduce'` Playwright context. Keyboard: Enter/Space on the `<summary>` must toggle it with no separate script — this is native `<details>` behaviour, not something this codebase implements. |
+| **Flinstone has one released / in-development switch at the top of the page** (`[data-build-switch]`, `src/buildSwitch.ts`, `src/development.ts`) | Asked for: the switch at the top of the page rather than beside the lab, as one button in one place that reads "Switch to in development" or "Switch to released", and that reloads the lab with the matching build each time. A press swaps every `[data-build-panel]` (the timeline and the in-development article) and asks the lab mount for the other guest through `GUEST_SELECT_EVENT`; the lab's own titlebar no longer has a switch. The choice is kept in the address as `?build=develop` and pushed to history, so Back and Forward move between the two views and a link keeps its view. The in-development timeline prepends one half-filled "prerelease" node that lists the `PRE` builds inside its card; that line is curated in `src/development.ts`, each build restating one `PRERELEASE=1` row from the repository's `develop` branch, because the daily sync reads default branches only. Grouping is display only. | The label says what a press does, so the button carries no `aria-pressed`; the status line beside it is `aria-live="polite"` and names the build shown. Without scripting the switch stays hidden, the released panels show and the article stays readable. It must call `mountBuildSwitches` before `mountGuestWindows`, so a `?build=develop` link loads the development lab first. Each timeline mount has its own `data-timeline-id`. The status text, the development layer and the article must be updated by hand when `develop` gains a build or 5.3.0 is promoted; at that point the layer is removed and the release lands on main. |
 
 ## B5. Verified / not verified
 
@@ -826,6 +827,121 @@ its encrypted API key are ready. Automated backend tests and TypeScript compile
 pass; production email delivery and interactive browser verification remain
 pending those prerequisites.
 
+## Newsletter sign-up addition (2026-12-02)
+An "Email updates" form (first titled "Project updates") joins the contact section, below the contact pair. It reuses
+the contact form's classes, tokens and status tones, so no new token or contrast case is
+needed. The whole section has one Turnstile widget, in the contact form (action
+`contact`, from `src/turnstile.ts`), which covers both forms; each submit spends its own
+single-use token and the widget renews the next one by itself. The form ships with `hidden` and stays hidden, with or
+without scripting, until `NEWSLETTER_API` in `src/newsletter-api.ts` names the deployed
+newsletter Worker. Server messages are written as text, not markup. Interactive browser
+verification is pending that deployment.
+
+The form has a required consent checkbox (`.consent`, a 24 px box with `accent-color`
+from `--accent`). The contact form gains the same kind of box, "Also email me project
+updates", hidden on the same condition; ticking it spends a second token from the same
+widget and sends a confirmation email to the address typed above after the message is
+sent. Both the sign-up note and the sign-up answer ask people to check their spam folder
+if the confirmation does not arrive.
+
+A subscription covers every project by default. The form has no project checkboxes of
+its own: it follows the page's topic filter (B4, `src/topics.ts`, which announces each
+change as a `topicfilterchange` event), and a line above the address says which
+projects the current selection would email, using the same OR match the filter shows.
+Only the four tiles marked `data-newsletter-project` count, because only those projects
+ship releases. The contact form's box always signs up for every project. The welcome
+email's link opens the same form in preferences mode (`#newsletter-manage=<token>`,
+read and then removed from the address bar): the address fields hide, "Save my choice"
+saves the filter's selection, and a ghost button removes the address.
+
+## Email design (2026-12-07)
+The newsletter Worker's four emails (`newsletter-worker/email/*.mjs`) follow the commit-log
+direction in table markup with inline styles, a dark palette in one `prefers-color-scheme`
+block, and no script. Values live in `email/tokens.mjs`; `tools/contrast.py` checks every
+text pair in both renderings.
+
+Deviations from the site's tokens, each made for contrast on a paper card or in clients
+that dim colours:
+- Ground is the site's "sunken" surface; muted text is `--text-subtle`.
+- Dark action `#e0b27a` (site `#c98a4a`) and dark label `#9dc389` (site `#7ea36a`), lighter
+  so small text clears 4.5:1 on the dark card.
+- Button text: light `#fffaf0` (site `#ffffff`), dark `#10120f` (site `#0b0c0a`), so the
+  button label matches the card it sits on.
+
+Fonts are the site's three (Fraunces, Sora, IBM Plex Mono) through one Google Fonts
+`<link>`, with Georgia, system sans and monospace stacks behind them, so clients that
+ignore the link still read well. The BF mark is a 120 px PNG (email clients drop SVG), a
+dark tile and a light tile, swapped in the dark block. It is drawn in Fraunces, not traced
+from `favicon.svg`; the alt text uses the action colour so it stays legible with images
+blocked. Both PNGs load from `bailey-forbes.com/images/email/`, so they resolve only after
+the Pages deploy.
+
+The experience-update broadcast (`email/experience.mjs`) is the same newsletter with the
+eyebrow "Experience updates": a tag per change (New role, Updated, Figures), the first
+story in the lead size and the next five compact, and one line each for any more. Copy is
+third person and restates only what the page says (title, organization, dates, bullets,
+figure values); a note from Bailey, when there is one, sits above the stories. It adds no
+colours or fonts to `email/tokens.mjs`.
+
+## Experience updates addition (2026-12-07)
+The sign-up form (now titled "Email updates") offers two separate opt-ins in a native
+`<fieldset data-newsletter-kinds>` with the legend "Send me:" (R22, R25). "Project
+releases" is ticked by default, so an existing sign-up behaves as before; "Experience
+updates" is never pre-ticked (`autocomplete="off"`). Both are native checkboxes in the
+`.consent` label pattern: a 1.5 rem box beside its text, stacking at 320 px, with the
+shared focus ring. A small reset (`.contact-form fieldset.kinds`) removes the browser
+border and uses existing tokens only, so no new contrast case is needed.
+
+At least one box must be ticked. When neither is, submit is blocked, the form keeps its
+values, the error goes into the `role=status` line, the fieldset is linked to it with
+`aria-describedby`, and focus moves to the first box. The "no project matches" error
+applies only when project releases are ticked; with it off the topic line says the
+topics do not matter. The fieldset is not part of `data-newsletter-signup`, so it stays
+visible in preferences mode, where it is filled from the stored choice and "Save my
+choice" can switch between projects only, experience only, and both. The request sends
+`kinds` (`"projects"`, `"experience"`); a reply without `experience` means off, and a
+server message such as "not available yet" is shown as text. The contact form's "Also
+email me project updates" box stays projects-only.
+
+## Carried filter and newsletter topics addition (2026-12-11)
+The form now has topic choices of its own, replacing "it follows the page's topic filter"
+above. Under "Send me:" a native `<details>` ("Newsletter topics") holds one `<fieldset>`
+per topic group (legends Languages, Platforms, Practices) of native checkboxes in the
+`.consent` pattern, listing only the topics present on the page (`presentTopics()`). Rows
+and the summary are 44 px tall, with the shared focus ring and existing tokens only, so
+no new contrast case. The picker is built by script; without it the form stays hidden
+anyway.
+
+The boxes copy the filter until the reader changes one (`src/newsletter-mirror.ts`); a
+line under them says whether they still follow it, and "Match my filter" (a ghost button,
+disabled while the boxes already match) copies it again. The form only listens to
+`topicfilterchange`; it never dispatches it or writes `?topics=`. A chosen topic means
+"anything tagged with any of them": the release tiles give `projects`, the experience
+entries (`article[id^="role-"]`) give `roles`, and no topic means every project and role.
+The one `[data-newsletter-scope]` line says what the choice matches; when a ticked kind
+matches nothing it says so and submit is refused for that kind (R20, R22). Requests send
+`{ kinds, topics, projects, roles }`; preferences mode starts the boxes from the topics
+the manage token carries, else from the filter.
+
+The filter has one control, on home. Its selection travels in the address as
+`?topics=` on every same-origin link (`src/topics-carry.ts`), so the projects index
+follows it with a `role=status` banner and a "Change topics" link instead of a control of
+its own (B4). The query reaches the site's host with each request; it holds topic ids
+only, and nothing is written to the device. `carryLinks` runs before the menu sheet
+copies the nav links, so the copies carry the query too. The home privacy note under the
+sign-up says this, and that the chosen topics go with the subscription.
+
+The confirm and welcome emails show a "Your choice" block (`newsletter-worker/email/choice.mjs`)
+above the button: a small mono title and three rows in the existing `labelledRows`
+pattern. Topics lists the topic labels, or None. Experience lists the role headings, All
+when experience is on with no narrower choice, or None when it is off. Projects works the
+same way for the release projects. Every word comes from the Worker's label maps
+(`newsletter-worker/topics.mjs`, `PROJECTS`), never from the request. The block uses
+existing email tokens, so no new contrast case. The preferences answer carries the same
+rows as data. In templates the block is the optional `CHOICE_HTML` and `CHOICE_TEXT`,
+empty when absent, so copies already published to Resend read as before until they are
+republished.
+
 ## Related instruction files
 
 These files refer to each other. A change to one that affects another should update both.
@@ -834,3 +950,4 @@ These files refer to each other. A change to one that affects another should upd
 - [`docs/agents/multi-repo.md`](docs/agents/multi-repo.md): evidence rules R15 and R16 apply to project figures
 - [`projects/AGENTS.md`](projects/AGENTS.md): design rules and evidence rules for project pages
 - [`src/AGENTS.md`](src/AGENTS.md): design rules the components must follow
+- [`newsletter-worker/AGENTS.md`](newsletter-worker/AGENTS.md): the email templates follow Part B's email notes

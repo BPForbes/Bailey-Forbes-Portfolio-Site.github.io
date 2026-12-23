@@ -16,6 +16,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { PORTFOLIO } from "../modules/data.js";
+import { developmentFor } from "../modules/development.js";
 import { GENERATED_PROJECT_METADATA } from "../modules/generated/projectMetadata.js";
 import { hasCuratedColor, languageColor } from "../modules/languageColors.js";
 import {
@@ -216,9 +217,53 @@ test("named releases render newest first regardless of how data.ts lists them", 
   const startDates = releases.map((release) => release.startDate);
   const sorted = [...startDates].sort().reverse();
   assert.deepEqual(startDates, sorted);
-  assert.equal(releases[0].version, "5.0.0");
+  assert.equal(releases[0].version, "5.2.1 / 5.2.2");
+});
+
+test("curated named releases newer than the generated list extend it without doubling", () => {
+  const releases = namedReleasesFor("flinstone");
+  const versions = releases.map((release) => release.version);
+  // Generated rows stay; curated rows past the newest generated one are added.
+  assert.ok(versions.includes("5.0.0"));
+  assert.ok(versions.includes("5.1.0"));
+  assert.ok(versions.includes("5.2.0"));
+  assert.equal(new Set(versions).size, versions.length);
+  // A curated row the generated list already reaches is not added twice.
+  assert.equal(versions.filter((version) => version === "4.5.4").length, 1);
 });
 
 test("a project with no named releases at all renders none", () => {
   assert.deepEqual(namedReleasesFor("keyquorum"), []);
+});
+
+test("a development line numbers its builds in order and names the newest", () => {
+  const line = developmentFor("flinstone");
+  assert.ok(line !== undefined);
+  const builds = line.builds.map((build) => build.build);
+  assert.deepEqual(builds, builds.map((_, index) => index + 1));
+  const dates = line.builds.map((build) => build.date);
+  assert.deepEqual(dates, [...dates].sort());
+  // The version line is what the project's own shell prints for the newest build.
+  assert.equal(line.versionLine, `PRE ${line.version}, BUILD ${builds.length}`);
+  assert.match(line.url, /^https:\/\/github\.com\/BPForbes\//);
+});
+
+test("a project with no development line has none", () => {
+  assert.equal(developmentFor("qpu"), undefined);
+  assert.equal(developmentFor("__proto__"), undefined);
+});
+
+test("the build switch keeps its view in the address and names the other view", async () => {
+  const { buildFromSearch, searchForBuild, switchLabel } = await import("../modules/buildSwitch.js");
+  assert.equal(buildFromSearch(""), "released");
+  assert.equal(buildFromSearch("?build=develop"), "develop");
+  assert.equal(buildFromSearch("?build=nonsense"), "released");
+  assert.equal(searchForBuild("", "develop"), "?build=develop");
+  assert.equal(searchForBuild("?build=develop", "released"), "");
+  // Other parameters survive a switch either way.
+  assert.equal(searchForBuild("?topic=kernel", "develop"), "?topic=kernel&build=develop");
+  assert.equal(searchForBuild("?topic=kernel&build=develop", "released"), "?topic=kernel");
+  // The label says what a press does, so it always names the other view.
+  assert.equal(switchLabel("released"), "Switch to in development");
+  assert.equal(switchLabel("develop"), "Switch to released");
 });
