@@ -765,8 +765,8 @@ export const PORTFOLIO: PortfolioData = {
       date: "2026-12-08",
       kind: "feature",
       project: "devops-team",
-      title: "0.3.0 on main: approvals that cannot be skipped",
-      detail: "A publication gate and a chain of recorded signatures from teammate to client. This brings the 0.3.0 version number to main, though it has no tag yet.",
+      title: "Approvals that cannot be skipped",
+      detail: "A publication gate and a chain of recorded signatures from teammate to client. This brings the 0.3.0 version number to main.",
       href: "https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/pull/33",
     },
     {
@@ -824,6 +824,14 @@ export const PORTFOLIO: PortfolioData = {
       title: "A shared sprint clock",
       detail: "Agents share one virtual day and tick. The clock stops at each meeting until the team lead holds it or the client waives it.",
       href: "https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/pull/43",
+    },
+    {
+      date: "2026-12-24",
+      kind: "release",
+      project: "devops-team",
+      title: "Version 0.3.0",
+      detail: "Tags main as it stood after the 10 December work: recorded approvals, work items and permissions, project memory, and the shared sprint clock.",
+      href: "https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/releases/tag/0.3.0",
     },
   ],
   namedReleases: {
