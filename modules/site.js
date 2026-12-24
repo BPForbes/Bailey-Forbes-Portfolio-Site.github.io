@@ -13,6 +13,7 @@ import { icon } from "./icons.js";
 import { mountDecks } from "./deck.js";
 import { mountDisplayControl } from "./display.js";
 import { createSheet } from "./sheet.js";
+import { mountSprints } from "./sprint.js";
 import { mountStory } from "./story.js";
 import { mountCarriedFilter, mountTopicFilters } from "./topics.js";
 import { mountTopicCarry } from "./topics-carry.js";
@@ -234,6 +235,7 @@ mountNamedReleases((mount) => {
 mountBuildSwitches();
 mountGuestWindows();
 mountDecks();
+mountSprints();
 mountProjectMotifs();
 function mountRepositoryFacts() {
   const render = (attribute, value, label) => {

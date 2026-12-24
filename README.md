@@ -170,6 +170,7 @@ export const PROJECT_SOURCES = {
   qpu: { repo: "BPForbes/BPForbes.QPU.github.io", … },
   "homework-central": { repo: "BPForbes/Homework-Central" },
   keyquorum: { repo: "BPForbes/KeyQuorum" },
+  "devops-team": { repo: "BPForbes/Devops-Multi-Agent-Team-Skill" },
 };
 ```
 
@@ -337,6 +338,7 @@ GitHub Pages serves each folder’s `index.html` without showing the filename. O
 | `/projects/flinstone/` | Flinstone Kernel (live lab) |
 | `/projects/keyquorum/` | KeyQuorum (live WebAssembly security lab) |
 | `/projects/homework-central/` | Homework Central |
+| `/projects/devops-team/` | DevOps Multi-Agent Team (animated sprint) |
 | `/projects/emr/` | Electronic medical record |
 | `/projects/mitm-lab/` | Extending MiTM via reverse shells |
 | `/timeline/` | Redirects to `/projects/` |

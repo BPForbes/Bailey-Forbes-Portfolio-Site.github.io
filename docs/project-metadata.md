@@ -102,6 +102,7 @@ Notify after the workflow that makes the new state *real*, not on push:
 | `Bailey-Forbes-Flinstone` | **Browser kernel artifact**, plus a gate job | See below. |
 | `Homework-Central` | **CI** (push only) | No site of its own, but a commit that does not build should not move the numbers. |
 | `KeyQuorum` | **Test** (push only) | `cargo test --all-targets --all-features` compiles everything Compile does, so it is the stronger gate. |
+| `Devops-Multi-Agent-Team-Skill` | **CI** (push only) | No site of its own. Until its caller workflow is merged and has the dispatch token, the daily sync picks its changes up. |
 
 ### Flintstone needs more than a green run
 

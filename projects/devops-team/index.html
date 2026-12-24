@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DevOps Multi-Agent Team — Bailey Forbes</title>
+  <meta name="description" content="A skill, MCP server and Claude Code mod that make a coding assistant work like a DevOps team: twelve roles, checked hand-offs, sprints, and a client who approves every push." />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,0..100,0..1&family=IBM+Plex+Mono:wght@400&family=Sora:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/styles.css" />
+  <script>
+    /* Display preferences (src/display.ts) applied before first paint, so a
+       saved theme never flashes. An absent attribute means "follow the OS". */
+    (function () {
+      try {
+        var r = document.documentElement; r.classList.add("js");
+        var p = JSON.parse(localStorage.getItem("bf-display") || "{}");
+        if (p.theme === "dark" || p.theme === "light") r.setAttribute("data-theme", p.theme);
+        if (p.contrast === "standard" || p.contrast === "high") r.setAttribute("data-contrast", p.contrast);
+        if (p.motion === "full" || p.motion === "reduced") r.setAttribute("data-motion", p.motion);
+        if (p.text === "large") r.setAttribute("data-text", "large");
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body data-page="projects">
+  <div class="site-ground" aria-hidden="true"></div>
+  <header class="site-header" data-site-header></header>
+  <main id="main">
+    <div class="wrap">
+      <header class="page-hero">
+        <div data-project-motif="loop"></div>
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <ol>
+            <li><a href="/home/">Home</a></li>
+            <li><a href="/projects/">Projects</a></li>
+            <li><span aria-current="page">DevOps Multi-Agent Team</span></li>
+          </ol>
+        </nav>
+        <h1>DevOps Multi-Agent Team</h1>
+        <p class="page-meta">JavaScript, TypeScript · Nov 2026 – present</p>
+        <p class="lede">
+          A skill, an MCP server and a Claude Code mod that make a coding assistant work like a
+          DevOps team. Agents research, build, review, test and scan in sprints, and the person
+          they work for is the client.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#sprint"><svg class="icon" viewBox="0 0 384 512" aria-hidden="true" focusable="false"><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80L0 432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg>Watch a sprint</a>
+          <a class="btn btn-ghost" href="https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill"><svg class="icon" viewBox="0 0 496 512" aria-hidden="true" focusable="false"><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg>View source</a>
+          <a class="btn btn-ghost" href="#timeline"><svg class="icon" viewBox="0 0 448 512" aria-hidden="true" focusable="false"><path d="M438.6 278.6c12.5-12.5 12.5-32.8 0-45.3l-160-160c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L338.8 224 32 224c-17.7 0-32 14.3-32 32s14.3 32 32 32l306.7 0L233.4 393.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0l160-160z"/></svg>Jump to the timeline</a>
+        </div>
+      </header>
+
+      <dl class="stat-list">
+        <div>
+          <dt data-project-version="devops-team">0.2.0</dt>
+          <dd>Latest tagged version. The main branch carries 0.3.0</dd>
+        </div>
+        <div>
+          <dt data-project-commits="devops-team" data-project-label="false">646</dt>
+          <dd>Commits since 5 Nov 2026</dd>
+        </div>
+        <div>
+          <dt>12</dt>
+          <dd>Agent roles, from Researcher to Business Analyst</dd>
+        </div>
+        <div>
+          <dt>40</dt>
+          <dd>Languages it has setup data for</dd>
+        </div>
+      </dl>
+
+      <div class="strength">
+        <p class="strength-label">DevOps process and agent orchestration</p>
+        <p class="strength-evidence">
+          Every hand-off between agents is a checked JSON message, no team judges its own work,
+          and nothing is pushed until the person approves it.
+        </p>
+      </div>
+
+      <div class="project-layout">
+        <div class="project-main">
+      <section class="prose" aria-labelledby="dt-what-title">
+        <h2 id="dt-what-title">What it does</h2>
+        <p>
+          A coding assistant on its own writes code and then says the code is fine. This tool
+          splits that job up. One agent researches, another writes the code, and agents from a
+          different team review it, test it and scan it. An Orchestrator plans the work and routes
+          every hand-off, and never writes code itself.
+        </p>
+        <p>
+          It installs into Claude Code, Cursor or Codex. The person’s word outranks every agent:
+          their approval to push is final even when a check has not passed, and the gap is recorded.
+        </p>
+      </section>
+
+      <section id="sprint" aria-labelledby="dt-sprint-title">
+        <div class="section-head">
+          <h2 id="dt-sprint-title"><svg class="icon icon-head" viewBox="0 0 640 512" aria-hidden="true" focusable="false"><path d="M0 241.1C0 161 65 96 145.1 96c38.5 0 75.4 15.3 102.6 42.5L320 210.7l72.2-72.2C419.5 111.3 456.4 96 494.9 96C575 96 640 161 640 241.1l0 29.7C640 351 575 416 494.9 416c-38.5 0-75.4-15.3-102.6-42.5L320 301.3l-72.2 72.2C220.5 400.7 183.6 416 145.1 416C65 416 0 351 0 270.9l0-29.7zM274.7 256l-72.2-72.2c-15.2-15.2-35.9-23.8-57.4-23.8C100.3 160 64 196.3 64 241.1l0 29.7c0 44.8 36.3 81.1 81.1 81.1c21.5 0 42.2-8.5 57.4-23.8L274.7 256zm90.5 0l72.2 72.2c15.2 15.2 35.9 23.8 57.4 23.8c44.8 0 81.1-36.3 81.1-81.1l0-29.7c0-44.8-36.3-81.1-81.1-81.1c-21.5 0-42.2 8.5-57.4 23.8L365.3 256z"/></svg>One sprint, step by step</h2>
+          <p>
+            Follow a goal called Search round the loop. It fails a test on day 4, goes back, and
+            still has to pass every check before anyone asks the client.
+          </p>
+        </div>
+        <figure class="sprint" data-sprint aria-labelledby="dt-sprint-title">
+          <div class="sprint-stage">
+            <svg class="loop" viewBox="0 0 640 262" role="img" aria-label="A loop shaped like a figure of eight. The first half is plan, research, code, review. The second half is QA, security, approve, learn, then back to plan.">
+              <path class="loop-track" data-loop-path d="M320 130 C250 40 60 20 60 130 C60 240 250 220 320 130 C390 40 580 20 580 130 C580 240 390 220 320 130 Z"/>
+              <text class="loop-half" x="150" y="138" text-anchor="middle">Build</text>
+              <text class="loop-half" x="490" y="138" text-anchor="middle">Check</text>
+              <g class="loop-stop" data-loop-stop="plan"><circle cx="212" cy="63" r="11"/><text x="212" y="39" text-anchor="middle">Plan</text></g>
+              <g class="loop-stop" data-loop-stop="research"><circle cx="87" cy="74" r="11"/><text x="87" y="50" text-anchor="middle">Research</text></g>
+              <g class="loop-stop" data-loop-stop="code"><circle cx="87" cy="186" r="11"/><text x="87" y="226" text-anchor="middle">Code</text></g>
+              <g class="loop-stop" data-loop-stop="review"><circle cx="212" cy="197" r="11"/><text x="212" y="237" text-anchor="middle">Review</text></g>
+              <g class="loop-stop" data-loop-stop="qa"><circle cx="428" cy="63" r="11"/><text x="428" y="39" text-anchor="middle">QA</text></g>
+              <g class="loop-stop" data-loop-stop="security"><circle cx="553" cy="74" r="11"/><text x="553" y="50" text-anchor="middle">Security</text></g>
+              <g class="loop-stop" data-loop-stop="approve"><circle cx="553" cy="186" r="11"/><text x="553" y="226" text-anchor="middle">Approve</text></g>
+              <g class="loop-stop" data-loop-stop="learn"><circle cx="428" cy="197" r="11"/><text x="428" y="237" text-anchor="middle">Learn</text></g>
+              <g class="loop-token" data-loop-token transform="translate(212 63)"><circle r="15"/><circle class="loop-token-core" r="6"/></g>
+            </svg>
+            <div class="sprint-say">
+              <p class="sprint-count" data-sprint-count hidden></p>
+              <ol class="sprint-steps" data-sprint-steps>
+            <li data-stop="plan" data-day="1" data-goals="a:backlog b:backlog c:backlog">
+              <strong>The client sets the goals</strong>
+              <span>The person using the tool is the client. The Business Analyst writes what they asked for as goals, each with what counts as done.</span>
+            </li>
+            <li data-stop="plan" data-day="1" data-goals="a:ready b:ready c:backlog">
+              <strong>Sprint Planning</strong>
+              <span>Each team plans its sprint. Search and Dates are picked. Docs waits in the backlog.</span>
+            </li>
+            <li data-stop="research" data-day="1" data-goals="a:in_progress b:ready c:backlog">
+              <strong>Research first</strong>
+              <span>The Researcher reads the docs and the project map, then sends the Coder a brief for Search.</span>
+            </li>
+            <li data-stop="code" data-day="2" data-goals="a:in_progress b:in_progress c:backlog">
+              <strong>Code in a separate worktree</strong>
+              <span>The Coder builds Search in its own copy of the project and asks for a review. A Coder never pushes.</span>
+            </li>
+            <li data-stop="review" data-day="3" data-goals="a:review b:in_progress c:backlog">
+              <strong>Another team reviews</strong>
+              <span>A Reviewer reads the change like a pull request. No team judges its own work.</span>
+            </li>
+            <li data-stop="qa" data-day="4" data-goals="a:qa b:review c:backlog">
+              <strong>QA looks for faults</strong>
+              <span>QA tests Search and finds one: an empty search box breaks the page.</span>
+            </li>
+            <li data-stop="code" data-day="5" data-goals="a:in_progress b:review c:backlog" data-sent-back>
+              <strong>Sent back, with a reason</strong>
+              <span>The hand-off says what broke and returns Search to a Coder. It goes back on the board as well.</span>
+            </li>
+            <li data-stop="review" data-day="6" data-goals="a:review b:qa c:backlog">
+              <strong>Fixed and reviewed again</strong>
+              <span>The fix takes the same route as the first try. No step is skipped.</span>
+            </li>
+            <li data-stop="qa" data-day="7" data-goals="a:qa b:security c:backlog">
+              <strong>QA passes it</strong>
+              <span>Search passes this time, and QA hands it to Security.</span>
+            </li>
+            <li data-stop="security" data-day="8" data-goals="a:security b:done c:backlog">
+              <strong>Security signs it off</strong>
+              <span>The Security Engineer runs code analysis and scans for dependency problems and leaked secrets, then signs clear or blocked.</span>
+            </li>
+            <li data-stop="approve" data-day="9" data-goals="a:done b:done c:backlog">
+              <strong>The sign-off chain</strong>
+              <span>A teammate checks Search and the team lead signs it done. The Business Analyst then confirms it meets the goal.</span>
+            </li>
+            <li data-stop="approve" data-day="10" data-goals="a:done b:done c:backlog">
+              <strong>Sprint Review</strong>
+              <span>All the teams meet once and demo the finished features live.</span>
+            </li>
+            <li data-stop="approve" data-day="10" data-goals="a:done b:done c:backlog">
+              <strong>The client decides</strong>
+              <span>The Orchestrator presents a merge report. The client types <code>/devops push-ok</code>, or denies it with a reason that becomes new work.</span>
+            </li>
+            <li data-stop="learn" data-day="10" data-goals="a:done b:done c:backlog">
+              <strong>Retrospective</strong>
+              <span>Each team records what went well, what held it up, and at least one improvement.</span>
+            </li>
+            <li data-stop="plan" data-day="1" data-goals="a:done b:done c:ready">
+              <strong>The next sprint</strong>
+              <span>Docs moves up from the backlog and the loop starts again. It runs until the client types <code>/devops satisfied</code>.</span>
+            </li>
+              </ol>
+              <div class="sprint-controls" data-sprint-controls role="group" aria-label="Step through the sprint" hidden>
+                <button class="btn btn-ghost" type="button" data-sprint-back><svg class="icon" viewBox="0 0 448 512" aria-hidden="true" focusable="false"><path d="M9.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.2 288 416 288c17.7 0 32-14.3 32-32s-14.3-32-32-32l-306.7 0L214.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg>Back</button>
+                <button class="btn btn-primary" type="button" data-sprint-play data-state="paused"><span class="sprint-play-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 384 512" aria-hidden="true" focusable="false"><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80L0 432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg><svg class="icon" viewBox="0 0 320 512" aria-hidden="true" focusable="false"><path d="M48 64C21.5 64 0 85.5 0 112L0 400c0 26.5 21.5 48 48 48l32 0c26.5 0 48-21.5 48-48l0-288c0-26.5-21.5-48-48-48L48 64zm192 0c-26.5 0-48 21.5-48 48l0 288c0 26.5 21.5 48 48 48l32 0c26.5 0 48-21.5 48-48l0-288c0-26.5-21.5-48-48-48l-32 0z"/></svg></span><span data-sprint-play-label>Play</span></button>
+                <button class="btn btn-ghost" type="button" data-sprint-next>Next<svg class="icon" viewBox="0 0 448 512" aria-hidden="true" focusable="false"><path d="M438.6 278.6c12.5-12.5 12.5-32.8 0-45.3l-160-160c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L338.8 224 32 224c-17.7 0-32 14.3-32 32s14.3 32 32 32l306.7 0L233.4 393.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0l160-160z"/></svg></button>
+              </div>
+            </div>
+          </div>
+          <div class="board" role="group" aria-label="Goal board">
+            <div class="board-column" data-board-state="backlog">
+              <p class="board-name" id="board-backlog">Backlog</p>
+              <ul class="board-cards" data-board-cards aria-labelledby="board-backlog"></ul>
+            </div>
+            <div class="board-column" data-board-state="ready">
+              <p class="board-name" id="board-ready">Ready</p>
+              <ul class="board-cards" data-board-cards aria-labelledby="board-ready"><li class="board-card" data-goal="c">Docs</li></ul>
+            </div>
+            <div class="board-column" data-board-state="in_progress">
+              <p class="board-name" id="board-in_progress">In progress</p>
+              <ul class="board-cards" data-board-cards aria-labelledby="board-in_progress"></ul>
+            </div>
+            <div class="board-column" data-board-state="review">
+              <p class="board-name" id="board-review">Review</p>
+              <ul class="board-cards" data-board-cards aria-labelledby="board-review"></ul>
+            </div>
+            <div class="board-column" data-board-state="qa">
+              <p class="board-name" id="board-qa">QA</p>
+              <ul class="board-cards" data-board-cards aria-labelledby="board-qa"></ul>
+            </div>
+            <div class="board-column" data-board-state="security">
+              <p class="board-name" id="board-security">Security</p>
+              <ul class="board-cards" data-board-cards aria-labelledby="board-security"></ul>
+            </div>
+            <div class="board-column" data-board-state="done">
+              <p class="board-name" id="board-done">Done</p>
+              <ul class="board-cards" data-board-cards aria-labelledby="board-done"><li class="board-card" data-goal="a">Search</li><li class="board-card" data-goal="b">Dates</li></ul>
+            </div>
+          </div>
+          <ol class="sprint-days" aria-label="The ten days of a sprint">
+            <li data-sprint-day data-meeting><span class="sprint-day-number"><span class="visually-hidden">Day </span>1</span><span class="visually-hidden">, Planning</span></li>
+            <li data-sprint-day><span class="sprint-day-number"><span class="visually-hidden">Day </span>2</span></li>
+            <li data-sprint-day data-meeting><span class="sprint-day-number"><span class="visually-hidden">Day </span>3</span><span class="visually-hidden">, Refinement</span></li>
+            <li data-sprint-day><span class="sprint-day-number"><span class="visually-hidden">Day </span>4</span></li>
+            <li data-sprint-day><span class="sprint-day-number"><span class="visually-hidden">Day </span>5</span></li>
+            <li data-sprint-day><span class="sprint-day-number"><span class="visually-hidden">Day </span>6</span></li>
+            <li data-sprint-day><span class="sprint-day-number"><span class="visually-hidden">Day </span>7</span></li>
+            <li data-sprint-day data-meeting><span class="sprint-day-number"><span class="visually-hidden">Day </span>8</span><span class="visually-hidden">, Refinement</span></li>
+            <li data-sprint-day><span class="sprint-day-number"><span class="visually-hidden">Day </span>9</span></li>
+            <li data-sprint-day data-meeting><span class="sprint-day-number"><span class="visually-hidden">Day </span>10</span><span class="visually-hidden">, Review and Retrospective</span></li>
+          </ol>
+          <p class="sprint-days-key">Meeting days: planning on 1, refinement on 3 and 8, review and retrospective on 10.</p>
+          <p class="visually-hidden" role="status" data-sprint-status></p>
+          <figcaption class="evidence-note">
+            The three goals and the days they move on are made up for this example. The board’s
+            columns, the hand-offs and the meeting days follow the project’s own
+            <a href="https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/blob/99a46472327cdfd4c5e79f102a08f06713132b6a/skills/devops-multi-agent-team/references/board.md">board</a>,
+            <a href="https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/blob/99a46472327cdfd4c5e79f102a08f06713132b6a/skills/devops-multi-agent-team/references/handoff-payloads.md">hand-off</a> and
+            <a href="https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/blob/99a46472327cdfd4c5e79f102a08f06713132b6a/skills/devops-multi-agent-team/references/scrum-meetings.md">meeting</a> rules at commit
+            <code>99a4647</code>. Every team also holds a Daily Scrum each day.
+          </figcaption>
+        </figure>
+      </section>
+
+      <section aria-labelledby="dt-roles-title">
+        <div class="section-head">
+          <h2 id="dt-roles-title"><svg class="icon icon-head" viewBox="0 0 640 512" aria-hidden="true" focusable="false"><path d="M72 88a56 56 0 1 1 112 0A56 56 0 1 1 72 88zM64 245.7C54 256.9 48 271.8 48 288s6 31.1 16 42.3l0-84.7zm144.4-49.3C178.7 222.7 160 261.2 160 304c0 34.3 12 65.8 32 90.5l0 21.5c0 17.7-14.3 32-32 32l-64 0c-17.7 0-32-14.3-32-32l0-26.8C26.2 371.2 0 332.7 0 288c0-61.9 50.1-112 112-112l32 0c24 0 46.2 7.5 64.4 20.3zM448 416l0-21.5c20-24.7 32-56.2 32-90.5c0-42.8-18.7-81.3-48.4-107.7C449.8 183.5 472 176 496 176l32 0c61.9 0 112 50.1 112 112c0 44.7-26.2 83.2-64 101.2l0 26.8c0 17.7-14.3 32-32 32l-64 0c-17.7 0-32-14.3-32-32zm8-328a56 56 0 1 1 112 0A56 56 0 1 1 456 88zM576 245.7l0 84.7c10-11.3 16-26.1 16-42.3s-6-31.1-16-42.3zM320 32a64 64 0 1 1 0 128 64 64 0 1 1 0-128zM240 304c0 16.2 6 31 16 42.3l0-84.7c-10 11.3-16 26.1-16 42.3zm144-42.3l0 84.7c10-11.3 16-26.1 16-42.3s-6-31.1-16-42.3zM448 304c0 44.7-26.2 83.2-64 101.2l0 42.8c0 17.7-14.3 32-32 32l-64 0c-17.7 0-32-14.3-32-32l0-42.8c-37.8-18-64-56.5-64-101.2c0-61.9 50.1-112 112-112l32 0c61.9 0 112 50.1 112 112z"/></svg>Who is on the team</h2>
+          <p>
+            Work stops at a blocking role until that role signs. An advisory role feeds someone
+            else’s decision.
+          </p>
+        </div>
+        <dl class="spec-list role-list">
+          <dt>Researcher</dt>
+          <dd>Reads the docs, keeps the project map and writes the brief. <span class="role-gate">Advisory</span></dd>
+          <dt>Ticket Lead</dt>
+          <dd>Ties findings to issues and acceptance criteria. <span class="role-gate">Advisory</span></dd>
+          <dt>Coder</dt>
+          <dd>Builds in a separate git worktree and never pushes. <span class="role-gate">Advisory</span></dd>
+          <dt>Reviewer</dt>
+          <dd>Reviews the change like a pull request. <span class="role-gate">Blocking</span></dd>
+          <dt>QA</dt>
+          <dd>Tests, hunts for bugs, and records PASS or BLOCKED. <span class="role-gate">Blocking</span></dd>
+          <dt>Security Engineer</dt>
+          <dd>Runs code analysis and dependency and secret scans. <span class="role-gate">Blocking</span></dd>
+          <dt>CI Engineer</dt>
+          <dd>Finds out why a build failed and proposes a fix. <span class="role-gate">Advisory</span></dd>
+          <dt>Verifier</dt>
+          <dd>Checks key screens in a browser. <span class="role-gate">Advisory</span></dd>
+          <dt>Integrator</dt>
+          <dd>Connects outside apps and merges side branches. <span class="role-gate">Blocking</span></dd>
+          <dt>Communicator</dt>
+          <dd>Recaps the work for the client. <span class="role-gate">Advisory</span></dd>
+          <dt>Cleaner</dt>
+          <dd>Tidies code without changing what it does. <span class="role-gate">Blocking</span></dd>
+          <dt>Business Analyst</dt>
+          <dd>Keeps the client’s goals and signs twice before the client is asked. <span class="role-gate">Blocking</span></dd>
+        </dl>
+      </section>
+
+      <section class="prose" aria-labelledby="dt-run-title">
+        <h2 id="dt-run-title"><svg class="icon icon-head" viewBox="0 0 576 512" aria-hidden="true" focusable="false"><path d="M9.4 86.6C-3.1 74.1-3.1 53.9 9.4 41.4s32.8-12.5 45.3 0l192 192c12.5 12.5 12.5 32.8 0 45.3l-192 192c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L178.7 256 9.4 86.6zM256 416l288 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-288 0c-17.7 0-32-14.3-32-32s14.3-32 32-32z"/></svg>Running it</h2>
+        <p>
+          Setup starts by reading the project, so the agents know how it is built, tested and
+          scanned. Here it reads the KeyQuorum repository. The two commands after it check whether
+          an agent may judge a piece of work: first one from the author’s own team, then one from
+          another team.
+        </p>
+        <div class="transcript">
+          <p class="transcript-bar">devops-multi-agent-team 0.3.0 · Node.js</p>
+          <pre><code><b>$ node scripts/devops-setup.mjs detect --dest ../keyquorum</b>
+rust           systems,backend        Cargo.toml; 257 .rs files
+typescript     web,backend            lab/tsconfig.json; 30 .ts|.tsx|.mts|.cts files
+javascript     web,backend            81 .js|.jsx|.mjs|.cjs files
+terraform      infra                  8 .tf|.tfvars files
+css            web                    2 .css|.scss|.less files
+html           web                    2 .html|.htm files
+python         backend,scripting      2 .py|.pyw|.pyx|.pxd files
+sql            data                   2 .sql files
+shell          scripting              1 .sh|.bash file
+ci-workflows   infra                  .github/workflows
+github-advanced-security service                .github/dependabot.yml; .github/codeql/codeql-config.yml; .github/workflows
+cloudflare     service                workers/wrangler.toml; workers/preview/wrangler.json
+
+<b>$ node scripts/devops-ids.mjs independence --judge agent-0a0a0a \</b>
+<b>    --team team-1a2b3c --author agent-0f0f0f:team-1a2b3c</b>
+{"ok":false,"reason":"own pod: team-1a2b3c"}
+
+<b>$ node scripts/devops-ids.mjs independence --judge agent-0a0a0a \</b>
+<b>    --team team-4d5e6f --author agent-0f0f0f:team-1a2b3c</b>
+{"ok":true}
+</code></pre>
+        </div>
+        <p class="evidence-note">
+          Real output, captured 24 Dec 2026 at commit <code>99a4647</code>, reading KeyQuorum at
+          <code>d989f1a</code>. The agent and team ids are examples. “Pod” is the tool’s word for a
+          team.
+        </p>
+      </section>
+
+      <div data-lang-bar="devops-team"></div>
+
+      <details class="disclosure">
+        <summary><span class="disclosure-toggle" aria-hidden="true"></span>Read the technical write-up</summary>
+        <div class="disclosure-body">
+          <div class="disclosure-body-inner">
+
+      <section class="prose">
+        <h2><svg class="icon icon-head" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path d="M418.4 157.9c35.3-8.3 61.6-40 61.6-77.9c0-44.2-35.8-80-80-80c-43.4 0-78.7 34.5-80 77.5L136.2 151.1C121.7 136.8 101.9 128 80 128c-44.2 0-80 35.8-80 80s35.8 80 80 80c12.2 0 23.8-2.7 34.1-7.6L259.7 407.8c-2.4 7.6-3.7 15.8-3.7 24.2c0 44.2 35.8 80 80 80s80-35.8 80-80c0-27.7-14-52.1-35.4-66.4l37.8-207.7zM156.3 232.2c2.2-6.9 3.5-14.2 3.7-21.7l183.8-73.5c3.6 3.5 7.4 6.7 11.6 9.5L317.6 354.1c-5.5 1.3-10.8 3.1-15.8 5.5L156.3 232.2z"/></svg>How work moves</h2>
+        <p>
+          The goal board has seven states and a goal moves one step at a time. The server refuses a
+          jump that skips one. Agents do not message each other: each hand-off goes through the
+          orchestration server, which checks it, records it and routes it.
+        </p>
+        <p>
+          A send-back has to name the author of the work and give a reason, and the board keeps
+          every one. A judge from a team that wrote part of the goal is refused. The Orchestrator can
+          allow one same-team review when resources are low, and that is recorded too.
+        </p>
+      </section>
+
+      <section class="prose">
+        <h2><svg class="icon icon-head" viewBox="0 0 448 512" aria-hidden="true" focusable="false"><path d="M128 0c17.7 0 32 14.3 32 32l0 32 128 0 0-32c0-17.7 14.3-32 32-32s32 14.3 32 32l0 32 48 0c26.5 0 48 21.5 48 48l0 48L0 160l0-48C0 85.5 21.5 64 48 64l48 0 0-32c0-17.7 14.3-32 32-32zM0 192l448 0 0 272c0 26.5-21.5 48-48 48L48 512c-26.5 0-48-21.5-48-48L0 192zm64 80l0 32c0 8.8 7.2 16 16 16l32 0c8.8 0 16-7.2 16-16l0-32c0-8.8-7.2-16-16-16l-32 0c-8.8 0-16 7.2-16 16zm128 0l0 32c0 8.8 7.2 16 16 16l32 0c8.8 0 16-7.2 16-16l0-32c0-8.8-7.2-16-16-16l-32 0c-8.8 0-16 7.2-16 16zm144-16c-8.8 0-16 7.2-16 16l0 32c0 8.8 7.2 16 16 16l32 0c8.8 0 16-7.2 16-16l0-32c0-8.8-7.2-16-16-16l-32 0zM64 400l0 32c0 8.8 7.2 16 16 16l32 0c8.8 0 16-7.2 16-16l0-32c0-8.8-7.2-16-16-16l-32 0c-8.8 0-16 7.2-16 16zm144-16c-8.8 0-16 7.2-16 16l0 32c0 8.8 7.2 16 16 16l32 0c8.8 0 16-7.2 16-16l0-32c0-8.8-7.2-16-16-16l-32 0zm112 16l0 32c0 8.8 7.2 16 16 16l32 0c8.8 0 16-7.2 16-16l0-32c0-8.8-7.2-16-16-16l-32 0c-8.8 0-16 7.2-16 16z"/></svg>A clock for agents</h2>
+        <p>
+          Agents have no working day, so the tool gives them one. A tick is 15 virtual minutes, 32
+          ticks make a day from 9:00 to 17:00, and ten days make a sprint. One story point is eight
+          ticks.
+        </p>
+        <p>
+          The clock moves only when every agent with open work has reported the tick, and it stops
+          for each meeting until the team lead holds it or the client waives it. An agent that
+          falls three ticks behind a team that has moved on is marked delayed.
+        </p>
+      </section>
+
+      <section class="prose">
+        <h2><svg class="icon icon-head" viewBox="0 0 640 512" aria-hidden="true" focusable="false"><path d="M224 256A128 128 0 1 0 224 0a128 128 0 1 0 0 256zm-45.7 48C79.8 304 0 383.8 0 482.3C0 498.7 13.3 512 29.7 512l388.6 0c1.8 0 3.5-.2 5.3-.5c-76.3-55.1-99.8-141-103.1-200.2c-16.1-4.8-33.1-7.3-50.7-7.3l-91.4 0zm308.8-78.3l-120 48C358 277.4 352 286.2 352 296c0 63.3 25.9 168.8 134.8 214.2c5.9 2.5 12.6 2.5 18.5 0C614.1 464.8 640 359.3 640 296c0-9.8-6-18.6-15.1-22.3l-120-48c-5.7-2.3-12.1-2.3-17.8 0zM591.4 312c-3.9 50.7-27.2 116.7-95.4 149.7l0-187.8L591.4 312z"/></svg>The client has the last word</h2>
+        <p>
+          A finished goal is checked by a teammate, signed by the team lead, signed twice by the
+          Business Analyst, and presented in a merge report. Only words the person types can
+          approve it. <code>/devops push-ok</code> allows one push. <code>/devops merge-deny</code>
+          with a reason sends the work back as new goals.
+        </p>
+        <p>
+          The mod refuses <code>git push</code> and pull request commands until then. The project’s
+          own docs call this a guard and not a security boundary: anyone with the same user account
+          can edit the board’s files.
+        </p>
+      </section>
+
+      <section class="prose">
+        <h2><svg class="icon icon-head" viewBox="0 0 640 512" aria-hidden="true" focusable="false"><path d="M58.9 42.1c3-6.1 9.6-9.6 16.3-8.7L320 64 564.8 33.4c6.7-.8 13.3 2.7 16.3 8.7l41.7 83.4c9 17.9-.6 39.6-19.8 45.1L439.6 217.3c-13.9 4-28.8-1.9-36.2-14.3L320 64 236.6 203c-7.4 12.4-22.3 18.3-36.2 14.3L37.1 170.6c-19.3-5.5-28.8-27.2-19.8-45.1L58.9 42.1zM321.1 128l54.9 91.4c14.9 24.8 44.6 36.6 72.5 28.6L576 211.6l0 167c0 22-15 41.2-36.4 46.6l-204.1 51c-10.2 2.6-20.9 2.6-31 0l-204.1-51C79 419.7 64 400.5 64 378.5l0-167L191.6 248c27.8 8 57.6-3.8 72.5-28.6L318.9 128l2.2 0z"/></svg>What is released and what is not</h2>
+        <p>
+          Version 0.2.0 is the latest tagged version. Version 0.3.0 is on the main branch without a
+          tag. This write-up describes main as it stood on 10 Dec 2026. Later work on clock estimates,
+          whole-team seats and setup was still in open pull requests on 24 Dec, so it is not
+          described here.
+        </p>
+      </section>
+
+          </div>
+        </div>
+      </details>
+
+      <p class="source-note">
+        <a href="https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill"><svg class="icon" viewBox="0 0 496 512" aria-hidden="true" focusable="false"><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg>DevOps Multi-Agent Team on GitHub</a>: the full commit history and source.
+      </p>
+        </div>
+
+        <aside class="project-rail" id="timeline" aria-labelledby="tl-devops-team-title">
+          <div class="section-head">
+            <h2 id="tl-devops-team-title"><svg class="icon icon-head" viewBox="0 0 448 512" aria-hidden="true" focusable="false"><path d="M80 104a24 24 0 1 0 0-48 24 24 0 1 0 0 48zm80-24c0 32.8-19.7 61-48 73.3l0 87.8c18.8-10.9 40.7-17.1 64-17.1l96 0c35.3 0 64-28.7 64-64l0-6.7C307.7 141 288 112.8 288 80c0-44.2 35.8-80 80-80s80 35.8 80 80c0 32.8-19.7 61-48 73.3l0 6.7c0 70.7-57.3 128-128 128l-96 0c-35.3 0-64 28.7-64 64l0 6.7c28.3 12.3 48 40.5 48 73.3c0 44.2-35.8 80-80 80s-80-35.8-80-80c0-32.8 19.7-61 48-73.3l0-6.7 0-198.7C19.7 141 0 112.8 0 80C0 35.8 35.8 0 80 0s80 35.8 80 80zm232 0a24 24 0 1 0 -48 0 24 24 0 1 0 48 0zM80 456a24 24 0 1 0 0-48 24 24 0 1 0 0 48z"/></svg>Timeline</h2>
+            <p>Compiled from public git history. An entry opens as you reach it; follow it to the commit.</p>
+          </div>
+          <div data-timeline data-project="devops-team" data-hide-project-chip></div>
+        </aside>
+      </div>
+    </div>
+  </main>
+  <footer class="site-footer" data-site-footer></footer>
+  <script type="module" src="/js/site.js"></script>
+</body>
+</html>

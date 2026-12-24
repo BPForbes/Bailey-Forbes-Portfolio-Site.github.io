@@ -25,6 +25,7 @@ export const PROJECTS = {
   keyquorum: { name: 'KeyQuorum', page: 'https://bailey-forbes.com/projects/keyquorum/' },
   qpu: { name: 'QPU', page: 'https://bailey-forbes.com/projects/qpu/' },
   'homework-central': { name: 'Homework Central', page: 'https://bailey-forbes.com/projects/homework-central/' },
+  'devops-team': { name: 'DevOps Multi-Agent Team', page: 'https://bailey-forbes.com/projects/devops-team/' },
   emr: { name: 'Electronic medical record', page: 'https://bailey-forbes.com/projects/emr/' },
   'mitm-lab': { name: 'Extending MiTM via reverse shells', page: 'https://bailey-forbes.com/projects/mitm-lab/' },
 };

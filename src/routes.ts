@@ -13,4 +13,5 @@ export const PROJECT_PATHS = {
   flinstone: "/projects/flinstone/",
   keyquorum: "/projects/keyquorum/",
   qpu: "/projects/qpu/",
+  "devops-team": "/projects/devops-team/",
 } as const;

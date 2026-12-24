@@ -1,0 +1,297 @@
+/**
+ * "One sprint, step by step": the animated figure on the DevOps team page.
+ *
+ * The page authors everything a reader needs: the board's columns, the sprint's
+ * ten days, and an ordered list of steps in words. This module turns that list
+ * into a player. Each step names a stop on the loop, a day of the sprint, and
+ * the board state of each goal, all as data attributes on the step itself, so
+ * the text and the motion cannot drift apart:
+ *
+ *   <li data-stop="review" data-day="4" data-goals="a:review b:in_progress c:backlog">
+ *
+ * tests/sprint.test.mjs reads the same attributes and checks every move against
+ * the board's own rules (one state forward at a time, or a send-back to
+ * in_progress), so the figure cannot show a move the tool would refuse.
+ *
+ * Without scripting the figure is a finished picture: the loop, the board as
+ * the last step leaves it, and all the steps as a numbered list. With reduced
+ * motion the player still works, but nothing plays by itself and every change
+ * is immediate.
+ */
+import { prefersReducedMotion } from "./display.js";
+
+/** The board's states, in order (the DevOps tool's references/board.md). */
+export const BOARD_STATES = ["backlog", "ready", "in_progress", "review", "qa", "security", "done"] as const;
+export type BoardState = (typeof BOARD_STATES)[number];
+
+/**
+ * The loop's stops, in the order work meets them, and where each sits on the
+ * figure-of-eight as a fraction of its length. The left lobe is the sprint's
+ * building half, the right lobe its checking and releasing half.
+ */
+export const LOOP_STOPS = {
+  plan: 0.1,
+  research: 0.2,
+  code: 0.3,
+  review: 0.4,
+  qa: 0.6,
+  security: 0.7,
+  approve: 0.8,
+  learn: 0.9,
+} as const;
+export type LoopStop = keyof typeof LOOP_STOPS;
+
+export interface SprintStep {
+  readonly stop: LoopStop;
+  readonly day: number;
+  /** Goal id to board state. */
+  readonly goals: ReadonlyMap<string, BoardState>;
+}
+
+function isStop(value: string): value is LoopStop {
+  return Object.prototype.hasOwnProperty.call(LOOP_STOPS, value);
+}
+
+function isState(value: string): value is BoardState {
+  return (BOARD_STATES as readonly string[]).includes(value);
+}
+
+/** "a:review b:done" as a map; undefined when any part is not a goal and a known state. */
+export function parseGoals(value: string): Map<string, BoardState> | undefined {
+  const goals = new Map<string, BoardState>();
+  for (const part of value.trim().split(/\s+/)) {
+    const [goal, state, extra] = part.split(":");
+    if (!goal || state === undefined || extra !== undefined || !isState(state)) return undefined;
+    goals.set(goal, state);
+  }
+  return goals;
+}
+
+/** A step from its attributes; undefined when one is missing or unknown. */
+export function parseStep(stop: string, day: string, goals: string): SprintStep | undefined {
+  const parsed = parseGoals(goals);
+  const dayNumber = Number(day);
+  if (!isStop(stop) || parsed === undefined || !Number.isInteger(dayNumber) || dayNumber < 1) return undefined;
+  return { stop, day: dayNumber, goals: parsed };
+}
+
+/** Whether the board allows this move: stay, one state forward, or a send-back from a judging state. */
+export function isLegalMove(from: BoardState, to: BoardState): boolean {
+  const start = BOARD_STATES.indexOf(from);
+  const end = BOARD_STATES.indexOf(to);
+  if (end === start || end === start + 1) return true;
+  return to === "in_progress" && (from === "review" || from === "qa" || from === "security");
+}
+
+/**
+ * How far the token travels along the loop between two stops, as a signed
+ * fraction of its length. Work moves forward round the loop; a send-back runs
+ * backward along the way it came.
+ */
+export function travel(from: LoopStop, to: LoopStop, sentBack: boolean): number {
+  const delta = LOOP_STOPS[to] - LOOP_STOPS[from];
+  if (delta === 0) return 0;
+  if (sentBack) return delta > 0 ? delta - 1 : delta;
+  return delta > 0 ? delta : delta + 1;
+}
+
+/** How long a step stays up while playing: long enough to read its words. */
+export function readingTime(text: string): number {
+  const words = text.trim().split(/\s+/).filter(Boolean).length;
+  return Math.max(3800, 1600 + words * 260);
+}
+
+const TRAVEL_MS = 900;
+const easeInOut = (t: number): number => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+
+function mountSprint(figure: HTMLElement): void {
+  const items = Array.from(figure.querySelectorAll<HTMLElement>("[data-sprint-steps] > li"));
+  const steps: SprintStep[] = [];
+  for (const item of items) {
+    const step = parseStep(item.dataset.stop ?? "", item.dataset.day ?? "", item.dataset.goals ?? "");
+    if (step === undefined) return;
+    steps.push(step);
+  }
+
+  const path = figure.querySelector<SVGPathElement>("[data-loop-path]");
+  const token = figure.querySelector<SVGGElement>("[data-loop-token]");
+  const controls = figure.querySelector<HTMLElement>("[data-sprint-controls]");
+  const back = figure.querySelector<HTMLButtonElement>("[data-sprint-back]");
+  const next = figure.querySelector<HTMLButtonElement>("[data-sprint-next]");
+  const play = figure.querySelector<HTMLButtonElement>("[data-sprint-play]");
+  const playLabel = figure.querySelector<HTMLElement>("[data-sprint-play-label]");
+  const count = figure.querySelector<HTMLElement>("[data-sprint-count]");
+  const status = figure.querySelector<HTMLElement>("[data-sprint-status]");
+  if (steps.length === 0 || !path || !token || !controls || !back || !next || !play || !playLabel || !count || !status) return;
+
+  const stops = new Map(
+    Array.from(figure.querySelectorAll<SVGGElement>("[data-loop-stop]")).map((el) => [el.dataset.loopStop ?? "", el]),
+  );
+  const columns = new Map(
+    Array.from(figure.querySelectorAll<HTMLElement>("[data-board-state]")).map((el) => [el.dataset.boardState ?? "", el]),
+  );
+  const cards = Array.from(figure.querySelectorAll<HTMLElement>("[data-goal]"));
+  const days = Array.from(figure.querySelectorAll<HTMLElement>("[data-sprint-day]"));
+  const length = path.getTotalLength();
+
+  let index = 0;
+  let position: number = LOOP_STOPS[steps[0]?.stop ?? "plan"];
+  let frame = 0;
+  let timer = 0;
+  let playing = false;
+  // The reader has used a control, so the figure no longer starts by itself.
+  let taken = false;
+
+  const placeToken = (at: number): void => {
+    const point = path.getPointAtLength((((at % 1) + 1) % 1) * length);
+    token.setAttribute("transform", `translate(${point.x.toFixed(2)} ${point.y.toFixed(2)})`);
+  };
+
+  const moveToken = (from: number, delta: number): void => {
+    window.cancelAnimationFrame(frame);
+    const end = from + delta;
+    if (delta === 0 || prefersReducedMotion()) {
+      placeToken(end);
+      return;
+    }
+    const started = performance.now();
+    const draw = (now: number): void => {
+      const t = Math.min(1, (now - started) / TRAVEL_MS);
+      placeToken(from + delta * easeInOut(t));
+      if (t < 1) frame = window.requestAnimationFrame(draw);
+    };
+    frame = window.requestAnimationFrame(draw);
+  };
+
+  /** Put each card in its column, sliding from where it was (a FLIP move). */
+  const moveCards = (step: SprintStep): void => {
+    const animate = !prefersReducedMotion();
+    const before = new Map(cards.map((card) => [card, card.getBoundingClientRect()]));
+    for (const card of cards) {
+      const column = columns.get(step.goals.get(card.dataset.goal ?? "") ?? "");
+      const list = column?.querySelector("[data-board-cards]");
+      if (list && card.parentElement !== list) list.append(card);
+    }
+    if (!animate) return;
+    for (const card of cards) {
+      const was = before.get(card);
+      const is = card.getBoundingClientRect();
+      if (!was || (was.left === is.left && was.top === is.top)) continue;
+      card.animate(
+        [{ transform: `translate(${was.left - is.left}px, ${was.top - is.top}px)` }, { transform: "none" }],
+        { duration: 520, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" },
+      );
+    }
+  };
+
+  const setPlaying = (on: boolean): void => {
+    playing = on;
+    window.clearTimeout(timer);
+    play.dataset.state = on ? "playing" : "paused";
+    playLabel.textContent = on ? "Pause" : index === steps.length - 1 ? "Play again" : "Play";
+    if (on) schedule();
+  };
+
+  const show = (target: number, announce: boolean): void => {
+    const step = steps[target];
+    const previous = steps[index];
+    const item = items[target];
+    if (!step || !previous || !item) return;
+
+    const sentBack = target === index + 1 && item.hasAttribute("data-sent-back");
+    const jump = target !== index + 1;
+    const delta = jump ? LOOP_STOPS[step.stop] - LOOP_STOPS[previous.stop] : travel(previous.stop, step.stop, sentBack);
+    moveToken(position, delta);
+    position = LOOP_STOPS[step.stop];
+    index = target;
+
+    figure.toggleAttribute("data-is-sent-back", item.hasAttribute("data-sent-back"));
+    for (const [name, el] of stops) el.toggleAttribute("data-current", name === step.stop);
+    items.forEach((el, at) => el.toggleAttribute("data-current", at === target));
+    days.forEach((el, at) => {
+      el.toggleAttribute("data-current", at + 1 === step.day);
+      el.toggleAttribute("data-past", at + 1 < step.day);
+    });
+    moveCards(step);
+
+    count.textContent = `Step ${target + 1} of ${steps.length} · day ${step.day}`;
+    back.disabled = target === 0;
+    next.disabled = target === steps.length - 1;
+    // Spoken only when the reader moved it; a playing figure must not talk over them.
+    if (announce) status.textContent = `Step ${target + 1} of ${steps.length}. ${item.innerText.replace(/\s+/g, " ").trim()}`;
+  };
+
+  function schedule(): void {
+    timer = window.setTimeout(() => {
+      if (!playing) return;
+      if (index >= steps.length - 1) {
+        setPlaying(false);
+        return;
+      }
+      show(index + 1, false);
+      if (index === steps.length - 1) setPlaying(false);
+      else schedule();
+    }, readingTime(items[index]?.textContent ?? ""));
+  }
+
+  const step = (by: number): void => {
+    taken = true;
+    setPlaying(false);
+    show(Math.min(steps.length - 1, Math.max(0, index + by)), true);
+    setPlaying(false);
+  };
+  // A disabled button drops focus to the page, so hand it to its neighbour.
+  back.addEventListener("click", () => {
+    step(-1);
+    if (back.disabled) next.focus();
+  });
+  next.addEventListener("click", () => {
+    step(1);
+    if (next.disabled) back.focus();
+  });
+  play.addEventListener("click", () => {
+    taken = true;
+    if (playing) {
+      setPlaying(false);
+      return;
+    }
+    if (index === steps.length - 1) show(0, false);
+    setPlaying(true);
+  });
+
+  figure.dataset.ready = "true";
+  controls.hidden = false;
+  count.hidden = false;
+  placeToken(position);
+  show(0, false);
+  setPlaying(false);
+
+  // Plays once when it is first read, and holds still whenever it is off screen.
+  let resume = false;
+  new IntersectionObserver(
+    (entries) => {
+      const visible = entries.some((entry) => entry.isIntersecting);
+      if (!visible) {
+        resume = playing;
+        if (playing) setPlaying(false);
+        return;
+      }
+      if (prefersReducedMotion()) return;
+      if (resume || !taken) {
+        resume = false;
+        taken = true;
+        setPlaying(true);
+      }
+    },
+    { threshold: 0.35 },
+  ).observe(figure);
+
+  // Choosing reduced motion while it plays stops it at once.
+  document.addEventListener("display-change", () => {
+    if (prefersReducedMotion() && playing) setPlaying(false);
+  });
+}
+
+export function mountSprints(): void {
+  document.querySelectorAll<HTMLElement>("[data-sprint]").forEach(mountSprint);
+}

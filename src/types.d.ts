@@ -6,7 +6,8 @@ export type ProjectId =
   | "flinstone"
   | "keyquorum"
   | "qpu"
-  | "mitm-lab";
+  | "mitm-lab"
+  | "devops-team";
 
 export interface LanguageShare {
   name: string;

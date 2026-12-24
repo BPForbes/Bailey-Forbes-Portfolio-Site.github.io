@@ -66,6 +66,11 @@ export const PROJECT_SOURCES = Object.freeze({
   keyquorum: {
     repo: "BPForbes/KeyQuorum",
   },
+  // Versions come from its git tags. 0.3.0 is on main without a tag, so the
+  // sync reports 0.2.0 until one is made.
+  "devops-team": {
+    repo: "BPForbes/Devops-Multi-Agent-Team-Skill",
+  },
 });
 
 /**
@@ -81,4 +86,5 @@ export const PORTFOLIO_PROJECT_IDS = Object.freeze([
   "keyquorum",
   "qpu",
   "mitm-lab",
+  "devops-team",
 ]);

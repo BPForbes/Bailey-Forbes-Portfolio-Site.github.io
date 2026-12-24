@@ -1,0 +1,229 @@
+import { prefersReducedMotion } from "./display.js";
+const BOARD_STATES = ["backlog", "ready", "in_progress", "review", "qa", "security", "done"];
+const LOOP_STOPS = {
+  plan: 0.1,
+  research: 0.2,
+  code: 0.3,
+  review: 0.4,
+  qa: 0.6,
+  security: 0.7,
+  approve: 0.8,
+  learn: 0.9
+};
+function isStop(value) {
+  return Object.prototype.hasOwnProperty.call(LOOP_STOPS, value);
+}
+function isState(value) {
+  return BOARD_STATES.includes(value);
+}
+function parseGoals(value) {
+  const goals = /* @__PURE__ */ new Map();
+  for (const part of value.trim().split(/\s+/)) {
+    const [goal, state, extra] = part.split(":");
+    if (!goal || state === void 0 || extra !== void 0 || !isState(state)) return void 0;
+    goals.set(goal, state);
+  }
+  return goals;
+}
+function parseStep(stop, day, goals) {
+  const parsed = parseGoals(goals);
+  const dayNumber = Number(day);
+  if (!isStop(stop) || parsed === void 0 || !Number.isInteger(dayNumber) || dayNumber < 1) return void 0;
+  return { stop, day: dayNumber, goals: parsed };
+}
+function isLegalMove(from, to) {
+  const start = BOARD_STATES.indexOf(from);
+  const end = BOARD_STATES.indexOf(to);
+  if (end === start || end === start + 1) return true;
+  return to === "in_progress" && (from === "review" || from === "qa" || from === "security");
+}
+function travel(from, to, sentBack) {
+  const delta = LOOP_STOPS[to] - LOOP_STOPS[from];
+  if (delta === 0) return 0;
+  if (sentBack) return delta > 0 ? delta - 1 : delta;
+  return delta > 0 ? delta : delta + 1;
+}
+function readingTime(text) {
+  const words = text.trim().split(/\s+/).filter(Boolean).length;
+  return Math.max(3800, 1600 + words * 260);
+}
+const TRAVEL_MS = 900;
+const easeInOut = (t) => t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+function mountSprint(figure) {
+  const items = Array.from(figure.querySelectorAll("[data-sprint-steps] > li"));
+  const steps = [];
+  for (const item of items) {
+    const step2 = parseStep(item.dataset.stop ?? "", item.dataset.day ?? "", item.dataset.goals ?? "");
+    if (step2 === void 0) return;
+    steps.push(step2);
+  }
+  const path = figure.querySelector("[data-loop-path]");
+  const token = figure.querySelector("[data-loop-token]");
+  const controls = figure.querySelector("[data-sprint-controls]");
+  const back = figure.querySelector("[data-sprint-back]");
+  const next = figure.querySelector("[data-sprint-next]");
+  const play = figure.querySelector("[data-sprint-play]");
+  const playLabel = figure.querySelector("[data-sprint-play-label]");
+  const count = figure.querySelector("[data-sprint-count]");
+  const status = figure.querySelector("[data-sprint-status]");
+  if (steps.length === 0 || !path || !token || !controls || !back || !next || !play || !playLabel || !count || !status) return;
+  const stops = new Map(
+    Array.from(figure.querySelectorAll("[data-loop-stop]")).map((el) => [el.dataset.loopStop ?? "", el])
+  );
+  const columns = new Map(
+    Array.from(figure.querySelectorAll("[data-board-state]")).map((el) => [el.dataset.boardState ?? "", el])
+  );
+  const cards = Array.from(figure.querySelectorAll("[data-goal]"));
+  const days = Array.from(figure.querySelectorAll("[data-sprint-day]"));
+  const length = path.getTotalLength();
+  let index = 0;
+  let position = LOOP_STOPS[steps[0]?.stop ?? "plan"];
+  let frame = 0;
+  let timer = 0;
+  let playing = false;
+  let taken = false;
+  const placeToken = (at) => {
+    const point = path.getPointAtLength((at % 1 + 1) % 1 * length);
+    token.setAttribute("transform", `translate(${point.x.toFixed(2)} ${point.y.toFixed(2)})`);
+  };
+  const moveToken = (from, delta) => {
+    window.cancelAnimationFrame(frame);
+    const end = from + delta;
+    if (delta === 0 || prefersReducedMotion()) {
+      placeToken(end);
+      return;
+    }
+    const started = performance.now();
+    const draw = (now) => {
+      const t = Math.min(1, (now - started) / TRAVEL_MS);
+      placeToken(from + delta * easeInOut(t));
+      if (t < 1) frame = window.requestAnimationFrame(draw);
+    };
+    frame = window.requestAnimationFrame(draw);
+  };
+  const moveCards = (step2) => {
+    const animate = !prefersReducedMotion();
+    const before = new Map(cards.map((card) => [card, card.getBoundingClientRect()]));
+    for (const card of cards) {
+      const column = columns.get(step2.goals.get(card.dataset.goal ?? "") ?? "");
+      const list = column?.querySelector("[data-board-cards]");
+      if (list && card.parentElement !== list) list.append(card);
+    }
+    if (!animate) return;
+    for (const card of cards) {
+      const was = before.get(card);
+      const is = card.getBoundingClientRect();
+      if (!was || was.left === is.left && was.top === is.top) continue;
+      card.animate(
+        [{ transform: `translate(${was.left - is.left}px, ${was.top - is.top}px)` }, { transform: "none" }],
+        { duration: 520, easing: "cubic-bezier(0.2, 0.7, 0.2, 1)" }
+      );
+    }
+  };
+  const setPlaying = (on) => {
+    playing = on;
+    window.clearTimeout(timer);
+    play.dataset.state = on ? "playing" : "paused";
+    playLabel.textContent = on ? "Pause" : index === steps.length - 1 ? "Play again" : "Play";
+    if (on) schedule();
+  };
+  const show = (target, announce) => {
+    const step2 = steps[target];
+    const previous = steps[index];
+    const item = items[target];
+    if (!step2 || !previous || !item) return;
+    const sentBack = target === index + 1 && item.hasAttribute("data-sent-back");
+    const jump = target !== index + 1;
+    const delta = jump ? LOOP_STOPS[step2.stop] - LOOP_STOPS[previous.stop] : travel(previous.stop, step2.stop, sentBack);
+    moveToken(position, delta);
+    position = LOOP_STOPS[step2.stop];
+    index = target;
+    figure.toggleAttribute("data-is-sent-back", item.hasAttribute("data-sent-back"));
+    for (const [name, el] of stops) el.toggleAttribute("data-current", name === step2.stop);
+    items.forEach((el, at) => el.toggleAttribute("data-current", at === target));
+    days.forEach((el, at) => {
+      el.toggleAttribute("data-current", at + 1 === step2.day);
+      el.toggleAttribute("data-past", at + 1 < step2.day);
+    });
+    moveCards(step2);
+    count.textContent = `Step ${target + 1} of ${steps.length} \xB7 day ${step2.day}`;
+    back.disabled = target === 0;
+    next.disabled = target === steps.length - 1;
+    if (announce) status.textContent = `Step ${target + 1} of ${steps.length}. ${item.innerText.replace(/\s+/g, " ").trim()}`;
+  };
+  function schedule() {
+    timer = window.setTimeout(() => {
+      if (!playing) return;
+      if (index >= steps.length - 1) {
+        setPlaying(false);
+        return;
+      }
+      show(index + 1, false);
+      if (index === steps.length - 1) setPlaying(false);
+      else schedule();
+    }, readingTime(items[index]?.textContent ?? ""));
+  }
+  const step = (by) => {
+    taken = true;
+    setPlaying(false);
+    show(Math.min(steps.length - 1, Math.max(0, index + by)), true);
+    setPlaying(false);
+  };
+  back.addEventListener("click", () => {
+    step(-1);
+    if (back.disabled) next.focus();
+  });
+  next.addEventListener("click", () => {
+    step(1);
+    if (next.disabled) back.focus();
+  });
+  play.addEventListener("click", () => {
+    taken = true;
+    if (playing) {
+      setPlaying(false);
+      return;
+    }
+    if (index === steps.length - 1) show(0, false);
+    setPlaying(true);
+  });
+  figure.dataset.ready = "true";
+  controls.hidden = false;
+  count.hidden = false;
+  placeToken(position);
+  show(0, false);
+  setPlaying(false);
+  let resume = false;
+  new IntersectionObserver(
+    (entries) => {
+      const visible = entries.some((entry) => entry.isIntersecting);
+      if (!visible) {
+        resume = playing;
+        if (playing) setPlaying(false);
+        return;
+      }
+      if (prefersReducedMotion()) return;
+      if (resume || !taken) {
+        resume = false;
+        taken = true;
+        setPlaying(true);
+      }
+    },
+    { threshold: 0.35 }
+  ).observe(figure);
+  document.addEventListener("display-change", () => {
+    if (prefersReducedMotion() && playing) setPlaying(false);
+  });
+}
+function mountSprints() {
+  document.querySelectorAll("[data-sprint]").forEach(mountSprint);
+}
+export {
+  BOARD_STATES,
+  LOOP_STOPS,
+  isLegalMove,
+  mountSprints,
+  parseGoals,
+  parseStep,
+  readingTime,
+  travel
+};

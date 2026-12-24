@@ -1375,8 +1375,8 @@ code {
  * a rule beneath. The numeral is generated with empty alternative text; the
  * <ol> already gives the reader the count and the position.
  *
- * On a wide screen the rows form a two-column grid, so the six projects read
- * as three rows of two, in source order. See the wide layer below.
+ * On a wide screen the rows form a two-column grid, so the projects read
+ * as rows of two, in source order, and an odd last one takes the full row. See the wide layer below.
  */
 .ledger {
   list-style: none;
@@ -2844,6 +2844,333 @@ code {
   border-top: 1px solid var(--border-strong);
   color: var(--text-subtle);
   font-size: 0.85rem;
+}
+
+/*
+ * The sprint figure (src/sprint.ts): a loop, a goal board and a ten-day strip,
+ * moved together by one ordered list of steps. Unscripted it is a finished
+ * picture with the whole list beneath it; `data-ready` is set only once the
+ * player can drive it. It sizes itself by container, not by viewport, because
+ * its column is narrower than the page on the wide layer.
+ */
+.sprint {
+  container-type: inline-size;
+  margin: 0;
+  min-width: 0;
+}
+
+.sprint-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: center;
+}
+
+.loop {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.loop-track {
+  fill: none;
+  stroke: var(--border-interactive);
+  stroke-width: 4;
+}
+
+.loop-stop circle {
+  fill: var(--surface-page);
+  stroke: var(--border-interactive);
+  stroke-width: 4;
+  transition: fill var(--motion-base) ease-out, stroke var(--motion-base) ease-out;
+}
+
+.loop-stop text,
+.loop-half {
+  fill: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 28px;
+}
+
+.loop-half {
+  fill: var(--text-subtle);
+  font-family: var(--font-display);
+}
+
+.loop-stop[data-current] circle {
+  fill: var(--action);
+  stroke: var(--action);
+}
+
+.loop-stop[data-current] text {
+  fill: var(--text);
+  font-weight: 600;
+}
+
+.loop-token circle {
+  fill: none;
+  stroke: var(--action-hover);
+  stroke-width: 4;
+}
+
+.loop-token .loop-token-core {
+  fill: var(--action-hover);
+  stroke: none;
+}
+
+.sprint[data-is-sent-back] .loop-token circle {
+  stroke: var(--status-error);
+}
+
+.sprint[data-is-sent-back] .loop-token .loop-token-core {
+  fill: var(--status-error);
+}
+
+.sprint-say {
+  min-width: 0;
+}
+
+.sprint-count {
+  margin: 0 0 var(--space-2);
+  color: var(--text-subtle);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+}
+
+.sprint-steps {
+  margin: 0;
+  padding-left: 1.5rem;
+  color: var(--text-muted);
+}
+
+.sprint-steps > li + li {
+  margin-top: var(--space-3);
+}
+
+.sprint-steps strong {
+  display: block;
+  color: var(--text);
+}
+
+/* The player shows one step at a time. All of them share one grid cell, so
+   the cell is as tall as the longest and nothing below it moves. */
+.sprint[data-ready] .sprint-steps {
+  display: grid;
+  padding-left: 0;
+  list-style: none;
+}
+
+.sprint[data-ready] .sprint-steps > li {
+  grid-area: 1 / 1;
+  margin: 0;
+  visibility: hidden;
+  opacity: 0;
+}
+
+.sprint[data-ready] .sprint-steps > li[data-current] {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity var(--motion-base) ease-out;
+}
+
+.sprint[data-ready] .sprint-steps > li[data-sent-back] strong {
+  color: var(--status-error);
+}
+
+.sprint-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.sprint-controls[hidden],
+.sprint-count[hidden] {
+  display: none;
+}
+
+.sprint-controls .btn {
+  padding-inline: var(--space-3);
+}
+
+/* Wide enough for "Play again", so the row does not shuffle as it changes. */
+.sprint-controls [data-sprint-play] {
+  min-width: 9.5rem;
+}
+
+.sprint-controls .btn:disabled {
+  border-color: var(--border);
+  color: var(--text-subtle);
+  cursor: default;
+}
+
+.sprint-play-icon {
+  display: inline-flex;
+}
+
+[data-sprint-play][data-state="paused"] .sprint-play-icon > :last-child,
+[data-sprint-play][data-state="playing"] .sprint-play-icon > :first-child {
+  display: none;
+}
+
+/* The goal board: lanes on a narrow column, seven columns on a wide one. */
+.board {
+  display: grid;
+  margin-top: var(--space-5);
+  border: var(--rule) solid var(--border-strong);
+  border-radius: var(--radius-md);
+}
+
+.board-column {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.5rem;
+  padding: var(--space-1) var(--space-3);
+}
+
+.board-column + .board-column {
+  border-top: var(--rule) solid var(--border);
+}
+
+.board-name {
+  margin: 0;
+  color: var(--text-subtle);
+  font-size: 0.8rem;
+}
+
+.board-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.board-card {
+  padding: 0.15rem var(--space-2);
+  border: 1px solid var(--border-interactive);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  color: var(--text);
+  font-size: 0.8rem;
+}
+
+/* The goal the loop's marker follows. */
+.board-card[data-goal="a"] {
+  border-color: var(--action);
+  box-shadow: inset 3px 0 0 var(--action);
+}
+
+.sprint-days {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 2px;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sprint-days > li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  min-height: 2.4rem;
+  padding: var(--space-1) 0;
+  border-top: 3px solid var(--border-interactive);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+
+.sprint-days > li[data-meeting]::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.sprint-days > li[data-past] {
+  border-top-color: var(--action);
+}
+
+.sprint-days > li[data-current] {
+  border-top-color: var(--action);
+  background: var(--action);
+  color: var(--text-on-action);
+}
+
+.sprint-days > li[data-current]::after {
+  background: var(--text-on-action);
+}
+
+.sprint-days-key {
+  margin: var(--space-2) 0 0;
+  color: var(--text-subtle);
+  font-size: 0.8rem;
+}
+
+.sprint-days-key::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 0.45rem;
+  border-radius: 50%;
+  background: var(--accent);
+  vertical-align: 0.1rem;
+}
+
+@container (min-width: 38rem) {
+  .sprint-stage {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: var(--space-5);
+  }
+
+  /* Without the player the list is long, so the loop keeps to the top. */
+  .sprint:not([data-ready]) .sprint-stage {
+    align-items: start;
+  }
+
+  .loop-stop text,
+  .loop-half {
+    font-size: 23px;
+  }
+
+  .board {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+
+  .board-column {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    min-height: 8.25rem;
+    padding: var(--space-2);
+  }
+
+  .board-column + .board-column {
+    border-top: 0;
+    border-left: var(--rule) solid var(--border);
+  }
+
+  .board-cards {
+    flex-direction: column;
+  }
+}
+
+/* A role's say in the work, after its description. */
+.role-gate {
+  display: inline-block;
+  margin-left: 0.35rem;
+  color: var(--text-subtle);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
 }
 
 /*
@@ -4843,8 +5170,9 @@ body::before {
   .tile-spec { grid-column: span 3; }
   .tile-lab { grid-column: span 3; }
   .tile-hc { grid-column: span 3; }
+  .tile-devops { grid-column: span 3; }
   .tile-emr { grid-column: span 3; }
-  .tile-mitm { grid-column: span 6; }
+  .tile-mitm { grid-column: span 3; }
   .tile-skills { grid-column: span 3; }
   .tile-now { grid-column: span 3; }
   .tile-reach { grid-column: span 3; }
@@ -4972,7 +5300,7 @@ body::before {
   }
 
   /*
-   * Six projects read as a 2 × 3 grid, in source order. Each cell is about half
+   * The projects read as a two-column grid, in source order. Each cell is about half
    * the measure, too narrow for the side column, so inside the grid a row
    * stacks its record and its actions in one column.
    */
@@ -4980,6 +5308,11 @@ body::before {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     column-gap: var(--space-6);
+  }
+
+  /* An odd count would leave the last row beside a gap. */
+  .ledger .ledger-row:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 
   .ledger .ledger-row,
@@ -5108,8 +5441,8 @@ body::before {
  *
  * From 76rem the overview has its twelve columns: intro and spec sheet
  * stacked in the left seven beside the portrait, the story across, the three
- * labs abreast, then Homework Central / EMR / the MiTM lab / skills (four
- * even columns), then now / reach.
+ * labs abreast, then Homework Central / the DevOps team / EMR / the MiTM lab
+ * (four even columns), then skills / now / reach.
  */
 @media (min-width: 76rem) {
   .bento {
@@ -5124,16 +5457,12 @@ body::before {
   .tile-filter { grid-column: span 12; }
   .tile-lab { grid-column: span 4; }
   .tile-hc { grid-column: span 3; }
+  .tile-devops { grid-column: span 3; }
   .tile-emr { grid-column: span 3; }
   .tile-mitm { grid-column: span 3; }
-  .tile-skills { grid-column: span 3; }
-  .tile-now { grid-column: span 5; }
-  .tile-reach { grid-column: span 7; }
-
-  .tile-reach .reach-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--space-4);
-  }
+  .tile-skills { grid-column: span 4; }
+  .tile-now { grid-column: span 4; }
+  .tile-reach { grid-column: span 4; }
 
   /* Beside the portrait, the spec sheet reads as two columns of rows. */
   .tile-spec .spec-sheet {

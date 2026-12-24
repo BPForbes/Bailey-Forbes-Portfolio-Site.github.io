@@ -16,6 +16,7 @@ links to them.
 | `qpu` | `BPForbes/bpforbes.qpu.github.io` | Write-up, live workbench (`?embed=1`) | Its own GitHub Pages deploy (`bpforbes.github.io/BPForbes.QPU.github.io/`) |
 | `keyquorum` | `BPForbes/KeyQuorum` | Write-up, live security lab (guest window), timeline | Lab on GitHub Pages (`bpforbes.github.io/KeyQuorum/`); relay and operator console on Cloudflare Workers (see [`keyquorum.md`](keyquorum.md)) |
 | `homework-central` | `BPForbes/Homework-Central` | Write-up, timeline, PR and language figures | Self-hosted. It runs locally with Docker Compose, and has an optional Kubernetes layout. Nothing public is deployed by the portfolio |
+| `devops-team` | `BPForbes/Devops-Multi-Agent-Team-Skill` | Write-up, animated sprint, timeline, language split | Nothing hosted. It is a skill, an MCP server and a Claude Code mod that people install |
 | `emr` | none (private) | Write-up only, from curated copy | Not applicable; the client tree is not public |
 
 The mapping lives in exactly one file: `scripts/project-sources.mjs`. Adding a

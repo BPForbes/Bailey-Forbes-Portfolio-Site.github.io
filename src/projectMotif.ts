@@ -9,7 +9,7 @@
  * `<pattern>` tile with a single line quietly animating its own
  * `stroke-dashoffset`, so the whole texture reads as one coherent surface
  * rather than several looping elements drawing attention independently —
- * and only the five small tile path-sets below change per project, each
+ * and only the seven small tile path-sets below change per project, each
  * echoing what that project actually is rather than illustrating it
  * literally:
  *
@@ -22,6 +22,8 @@
  *                                   enough to earn a literal nod (medical).
  *   relay    (MiTM Lab)           — a line with a third point tapping it:
  *                                   the interception the project demonstrates.
+ *   loop     (DevOps team)        — the figure-of-eight DevOps loop its agents
+ *                                   work round, one sprint after another.
  *
  * Opacity stays low (~10%) and the layer is `aria-hidden` with no pointer
  * events, so it never competes with the hero's actual text or controls, and
@@ -29,7 +31,7 @@
  * `prefers-reduced-motion` rule rather than needing its own guard.
  */
 
-type MotifKey = "circuit" | "network" | "gate" | "tree" | "pulse" | "relay";
+type MotifKey = "circuit" | "network" | "gate" | "tree" | "pulse" | "relay" | "loop";
 
 const TILE_SIZE = 40;
 
@@ -70,6 +72,11 @@ const TILES: Record<MotifKey, { paths: readonly string[]; flow: string; flowLeng
     paths: ["M4 10 H36", "M4 10 L20 30", "M36 10 L20 30"],
     flow: "M4 10 L20 30 L36 10",
     flowLength: 44,
+  },
+  loop: {
+    paths: ["M20 20 C14 8 4 10 4 20 C4 30 14 32 20 20 C26 8 36 10 36 20 C36 30 26 32 20 20"],
+    flow: "M20 20 C14 8 4 10 4 20 C4 30 14 32 20 20 C26 8 36 10 36 20 C36 30 26 32 20 20",
+    flowLength: 90,
   },
 };
 

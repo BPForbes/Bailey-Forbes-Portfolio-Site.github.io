@@ -34,7 +34,7 @@ TypeScript in `src/` compiled to `js/` and bundled by `tools/build.mjs`. There i
 server, no analytics, no build step beyond `tsc` and esbuild, and runtime requests to third parties only for Google Fonts, the embedded project labs, and the contact and newsletter forms (Cloudflare Turnstile and their two APIs). Every behaviour is
 client-side and must work with scripting off, at least in its final state.
 
-The site presents Bailey's work in six projects. Four have their own repositories; see
+The site presents Bailey's work in seven projects. Five have their own repositories; see
 [`docs/agents/multi-repo.md`](docs/agents/multi-repo.md).
 
 ## Hard rules
@@ -94,8 +94,8 @@ anything under `src/`.
 | Path | What it holds |
 |---|---|
 | `home/index.html` | The home page: bento overview, story, the record, contact |
-| `projects/` | Project index, one folder per project (`emr`, `flinstone`, `homework-central`, `keyquorum`, `qpu`), plus the old `*.html` redirects. `projects/<id>/releases/` holds generated release articles |
-| `src/` | TypeScript sources. `site.ts`, `contact.ts` and `newsletter.ts` are the entry points (`newsletter-api.ts` is the shared sign-up call); `turnstile.ts` loads Turnstile for the two forms. `display.ts` is the Display control. `story.ts` is the home page's motion and replays on every scroll entry. `sheet.ts` is the bottom and side sheet used by the menus. `topics.ts` is the topic list and filter. `apps.ts` holds the lab URLs |
+| `projects/` | Project index, one folder per project (`devops-team`, `emr`, `flinstone`, `homework-central`, `keyquorum`, `mitm-lab`, `qpu`), plus the old `*.html` redirects. `projects/<id>/releases/` holds generated release articles |
+| `src/` | TypeScript sources. `site.ts`, `contact.ts` and `newsletter.ts` are the entry points (`newsletter-api.ts` is the shared sign-up call); `turnstile.ts` loads Turnstile for the two forms. `display.ts` is the Display control. `story.ts` is the home page's motion and replays on every scroll entry. `sheet.ts` is the bottom and side sheet used by the menus. `topics.ts` is the topic list and filter. `sprint.ts` plays the animated sprint on the DevOps team page. `apps.ts` holds the lab URLs |
 | `css/styles.css` | The single stylesheet. Token layer at the top, then compact styles, then the wide layer at the foot |
 | `data/`, `src/generated/` | Generated project facts (do not edit) |
 | `scripts/` | The metadata sync and the project-to-repository mapping (`project-sources.mjs`); the newsletter notify step; the release articles (`release-pages.mjs`) and the scenes their pictures come from (`release-scenes.mjs`) |
