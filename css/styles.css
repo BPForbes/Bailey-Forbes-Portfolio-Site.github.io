@@ -3247,6 +3247,8 @@ code {
 }
 
 .what-if h3 {
+  width: fit-content;
+  max-width: 100%;
   margin: 0;
   overflow-wrap: anywhere;
 }
@@ -3329,7 +3331,30 @@ code {
   padding-top: var(--space-5);
 }
 
-/* A goal's title here is a visitor's project's, so it may be long. */
+/* Goals here are named for a visitor's project, so they can be long: the board
+   keeps its lanes at every width, with room for all three goals in one lane, so
+   a move never changes its height. */
+.what-if .sprint .board {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 23rem;
+}
+
+.what-if .sprint .board-column {
+  grid-template-columns: 5rem minmax(0, 1fr);
+  align-content: center;
+  min-height: 2.5rem;
+  padding: var(--space-1) var(--space-2);
+}
+
+.what-if .sprint .board-column + .board-column {
+  border-top: var(--rule) solid var(--border);
+  border-left: 0;
+}
+
+.what-if .sprint .board-cards {
+  flex-flow: row wrap;
+}
+
 .what-if .board-card {
   overflow-wrap: anywhere;
 }

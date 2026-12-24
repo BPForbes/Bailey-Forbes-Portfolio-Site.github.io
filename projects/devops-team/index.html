@@ -260,14 +260,14 @@
           <div class="wi-sources">
             <form class="wi-source" data-wi-link novalidate>
               <label for="wi-url">Link to a public repository</label>
-              <input id="wi-url" name="url" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="300" placeholder="https://github.com/owner/project" aria-describedby="wi-hosts wi-status" />
+              <input id="wi-url" name="url" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="300" placeholder="github.com/owner/project" aria-describedby="wi-hosts wi-status" />
               <p class="source-note" id="wi-hosts">Works with GitHub, GitLab.com and Bitbucket. For any other git host, clone the project and use its folder.</p>
               <button class="btn btn-primary" type="submit">Read the repository</button>
             </form>
             <div class="wi-source wi-drop" data-wi-drop>
               <p class="wi-drop-title" id="wi-drop-title">Or drop a folder here</p>
               <p class="source-note" id="wi-folder-note">Your browser may call this an upload. The page only reads the folder, and it stays on your computer.</p>
-              <input class="visually-hidden" type="file" webkitdirectory multiple tabindex="-1" aria-hidden="true" data-wi-folder />
+              <input type="file" webkitdirectory multiple hidden data-wi-folder />
               <button class="btn btn-ghost" type="button" data-wi-choose aria-describedby="wi-folder-note">Choose a folder</button>
             </div>
           </div>

@@ -1,3 +1,4 @@
+import { prefersReducedMotion } from "./display.js";
 import { icon } from "./icons.js";
 import { mountSprint } from "./sprint.js";
 import { createVerification, loadTurnstile } from "./turnstile.js";
@@ -29,6 +30,10 @@ const WHY = {
   check: "The human check did not go through, so the model was not asked.",
   failed: "The model did not give a usable plan this time."
 };
+function goTo(heading) {
+  heading.focus({ preventScroll: true });
+  heading.scrollIntoView({ block: "start", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+}
 function load(project) {
   const languages = detectLanguages(project.paths);
   return {
@@ -113,8 +118,8 @@ function start(section2) {
     loaded = next;
     title.textContent = `The setup for ${name}`;
     facts.replaceChildren();
-    row("Read", [
-      `${plural(project.paths.length, "file")}${project.partial ? ", the first part of a large project" : ""}.`,
+    row("Files", [
+      `${plural(project.paths.length, "file")} read${project.partial ? ", the first part of a large project" : ""}.`,
       project.secrets > 0 ? `${plural(project.secrets, "file")} that may hold secrets ${project.secrets === 1 ? "was" : "were"} left out, unopened.` : ""
     ].join(" ").trim());
     const shown = languages.slice(0, 5).map((each) => each.name);
@@ -153,7 +158,7 @@ function start(section2) {
     say(runStatus, "");
     setup.hidden = false;
     if (WHATIF_API !== "") verification ??= createVerification(loadTurnstile(), check, WHATIF_ACTION);
-    title.focus();
+    goTo(title);
   };
   const read = async (what, reading) => {
     const mine = ++turn;
@@ -239,16 +244,16 @@ function start(section2) {
     fillBoard(figure, plan.goals, ({ id }) => last?.goals.get(id) ?? "backlog");
     const caption = figure.querySelector("figcaption");
     if (caption) {
-      caption.textContent = `${by} This is a demo: no agent ran, no code was written, and your project is unchanged.`;
+      caption.textContent = `${by} No agent ran, no code was written, and your project is unchanged.`;
     }
     result.replaceChildren(heading, figure);
     result.hidden = false;
     mountSprint(figure);
-    heading.focus();
+    goTo(heading);
   };
   const scripted = (now, reason) => {
     const plan = checkPlan(scriptedPlan(projectFacts(now.project.paths), now.languages));
-    if (plan) showSprint(now, plan, `${reason === "" ? "" : `${reason} `}This sprint follows a script built from what was found in the project.`);
+    if (plan) showSprint(now, plan, `${reason === "" ? "" : `${reason} `}This demo sprint follows a script built from what was found in the project.`);
   };
   const modelled = async (now) => {
     if (running || !verification) return;
@@ -271,7 +276,7 @@ function start(section2) {
     }
     const { refused } = answer.plan;
     say(runStatus, "The sprint is ready below.", "ok");
-    showSprint(now, answer.plan, `A model planned this sprint as the Orchestrator. The board checked every move${refused === 0 ? "" : ` and refused ${plural(refused, "that breaks its rules", "that break its rules")}`}.`);
+    showSprint(now, answer.plan, `A model planned this demo sprint as the Orchestrator. The board checked every move${refused === 0 ? "" : ` and refused ${plural(refused, "that breaks its rules", "that break its rules")}`}.`);
   };
   if (WHATIF_API === "") {
     notice.textContent = "No model is connected yet, so the sprint follows a script built from what was found. Nothing leaves your browser.";
