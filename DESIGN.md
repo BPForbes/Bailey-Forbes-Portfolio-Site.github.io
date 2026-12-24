@@ -756,14 +756,18 @@ Chromium (Playwright), not read off the source:
   keyboard with a visible ring. The framed reduced-motion renderings showed Play and did
   not start by themselves.
 
-- **"What if" pass (2026-12-24)**, on the branch's Cloudflare preview, in a browser at
+- **"What if" pass (2026-12-24)**, on the branch's Cloudflare previews, in a browser at
   500 and 1440 px, in paper and dark: public repositories read from GitHub, GitLab.com and
-  Bitbucket, a host it cannot read, the setup, and scripted sprints, one of them stepped from
-  the keyboard to its send-back. The folder button opened the browser's chooser. The day's
-  counter ran in Cloudflare's local runtime with a stand-in model: of twelve runs at once,
-  only the five the cap allowed went through.
-- **Not tried in that pass:** a real folder dropped or chosen in a browser (the reading is
-  covered by tests), the page with a model connected, the real model, and a screen reader.
+  Bitbucket, and a host it cannot read. A loaded project took over the board, played by
+  itself from Backlog to Done, and gave way to the sample again from the keyboard. With
+  stand-in answers on a temporary page, a requested change was written while the board
+  played, and shown before and after with its copy buttons. A made-up folder went in through
+  the page's own drop handler.
+- **Not tried in that pass:** the real model, because that browser has no graphics card, a
+  folder of a visitor's own dragged from their computer, and a screen reader. The previews
+  also cannot download the model: Hugging Face does not serve model files to pages on
+  `workers.dev`. From the QPU site's `github.io` address the same library fetched its files
+  and stopped only at the missing graphics card.
 
 Not verified, and not claimed anywhere on the site:
 
