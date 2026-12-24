@@ -829,7 +829,7 @@ const PORTFOLIO = {
       project: "devops-team",
       title: "Version 0.3.0",
       detail: "Tags main as it stood after the 10 December work: recorded approvals, work items and permissions, project memory, and the shared sprint clock.",
-      href: "https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/releases/tag/0.3.0"
+      href: "https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/commit/99a46472327cdfd4c5e79f102a08f06713132b6a"
     }
   ],
   namedReleases: {
