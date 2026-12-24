@@ -4,9 +4,10 @@
  * A link is read straight from the git host's public API, so this site's server
  * fetches nothing and no address a visitor types ever reaches it. Only the hosts
  * below work: they let a web page read public projects. A dropped folder is read
- * in place. Nothing here writes, and nothing is stored.
+ * in place. Loading a project reads its file names; a file is opened only when a
+ * code change needs it. Nothing here writes, and nothing is stored.
  */
-import { MAX_FILES, isWalked, textsToRead, tidyPaths, type ProjectText } from "./whatif-project.js";
+import { MAX_FILES, isSecretPath, isWalked, tidyPaths } from "./whatif-project.js";
 
 export type HostId = "github" | "gitlab" | "bitbucket";
 
@@ -20,11 +21,14 @@ export interface RepoRef {
 export interface Project {
   readonly name: string;
   readonly paths: readonly string[];
-  readonly texts: readonly ProjectText[];
   /** Files left out because they look like they hold secrets. */
   readonly secrets: number;
   /** The host or the folder had more than was read. */
   readonly partial: boolean;
+  /** One of its files, or its first part when it is very long. Empty when it cannot be read. */
+  readonly read: (path: string) => Promise<string>;
+  /** How many files a request may open. A git host is asked for each one, a folder is not. */
+  readonly opens: number;
 }
 
 /** A reading that failed, with words for the visitor. */
@@ -149,20 +153,29 @@ const LISTERS: Readonly<Record<HostId, (fetcher: Fetch, path: string) => Promise
   github: listGitHub, gitlab: listGitLab, bitbucket: listBitbucket,
 };
 
+/** Code short enough to work on whole, or nothing: a cut file could not be given back complete. */
+const usable = (text: string): string => (text.length > TEXT_BYTES || text.includes("\0") ? "" : text);
+
+/** Open each file once, only when it is one of the project's own and holds no secret; one that will not open is empty. */
+function reader(paths: readonly string[], open: (path: string) => Promise<string>): Project["read"] {
+  const known = new Set(paths);
+  const opened = new Map<string, Promise<string>>();
+  return (path) => {
+    if (!known.has(path) || isSecretPath(path)) return Promise.resolve("");
+    const text = opened.get(path) ?? open(path).then(usable, () => "");
+    opened.set(path, text);
+    return text;
+  };
+}
+
 export async function readRepo(ref: RepoRef, fetcher: Fetch = (url, init) => fetch(url, init)): Promise<Project> {
   const listing = await LISTERS[ref.host](fetcher, ref.path);
   const { paths, secrets } = tidyPaths(listing.paths);
   if (paths.length === 0) throw new ReadError("That repository has no files to read.");
-  const texts = await Promise.all(textsToRead(paths).map(async (path): Promise<ProjectText> => {
-    // One file that will not open is no reason to stop.
-    try {
-      const response = await get(fetcher, listing.rawUrl(path), ref.host);
-      return { path, text: (await response.text()).slice(0, TEXT_BYTES) };
-    } catch {
-      return { path, text: "" };
-    }
-  }));
-  return { name: ref.name, paths, texts: texts.filter(({ text }) => text !== ""), secrets, partial: listing.partial || listing.paths.length > MAX_FILES };
+  return {
+    name: ref.name, paths, secrets, partial: listing.partial || listing.paths.length > MAX_FILES, opens: 12,
+    read: reader(paths, async (path) => (await get(fetcher, listing.rawUrl(path), ref.host)).text()),
+  };
 }
 
 /** A file in a chosen or dropped folder, by its path from that folder. */
@@ -171,19 +184,17 @@ export interface FolderFile {
   readonly open: () => Promise<Blob>;
 }
 
-export async function readFiles(name: string, files: readonly FolderFile[], partial = false): Promise<Project> {
+export function readFiles(name: string, files: readonly FolderFile[], partial = false): Project {
   const byPath = new Map(files.map((file) => [file.path, file]));
   const { paths, secrets } = tidyPaths(byPath.keys());
   if (paths.length === 0) throw new ReadError("That folder has no project files in it.");
-  const texts = await Promise.all(textsToRead(paths).map(async (path): Promise<ProjectText> => {
-    try {
+  return {
+    name, paths, secrets, partial, opens: 200,
+    read: reader(paths, async (path) => {
       const blob = await byPath.get(path)?.open();
-      return { path, text: (await blob?.slice(0, TEXT_BYTES).text()) ?? "" };
-    } catch {
-      return { path, text: "" };
-    }
-  }));
-  return { name, paths, texts: texts.filter(({ text }) => text !== ""), secrets, partial };
+      return blob === undefined || blob.size > TEXT_BYTES ? "" : blob.text();
+    }),
+  };
 }
 
 /** The files of an `<input webkitdirectory>`, with the folder's own name taken off each path. */

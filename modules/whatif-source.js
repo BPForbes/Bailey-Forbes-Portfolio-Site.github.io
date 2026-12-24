@@ -1,4 +1,4 @@
-import { MAX_FILES, isWalked, textsToRead, tidyPaths } from "./whatif-project.js";
+import { MAX_FILES, isSecretPath, isWalked, tidyPaths } from "./whatif-project.js";
 class ReadError extends Error {
 }
 const HOSTS = {
@@ -104,33 +104,45 @@ const LISTERS = {
   gitlab: listGitLab,
   bitbucket: listBitbucket
 };
+const usable = (text) => text.length > TEXT_BYTES || text.includes("\0") ? "" : text;
+function reader(paths, open) {
+  const known = new Set(paths);
+  const opened = /* @__PURE__ */ new Map();
+  return (path) => {
+    if (!known.has(path) || isSecretPath(path)) return Promise.resolve("");
+    const text = opened.get(path) ?? open(path).then(usable, () => "");
+    opened.set(path, text);
+    return text;
+  };
+}
 async function readRepo(ref, fetcher = (url, init) => fetch(url, init)) {
   const listing = await LISTERS[ref.host](fetcher, ref.path);
   const { paths, secrets } = tidyPaths(listing.paths);
   if (paths.length === 0) throw new ReadError("That repository has no files to read.");
-  const texts = await Promise.all(textsToRead(paths).map(async (path) => {
-    try {
-      const response = await get(fetcher, listing.rawUrl(path), ref.host);
-      return { path, text: (await response.text()).slice(0, TEXT_BYTES) };
-    } catch {
-      return { path, text: "" };
-    }
-  }));
-  return { name: ref.name, paths, texts: texts.filter(({ text }) => text !== ""), secrets, partial: listing.partial || listing.paths.length > MAX_FILES };
+  return {
+    name: ref.name,
+    paths,
+    secrets,
+    partial: listing.partial || listing.paths.length > MAX_FILES,
+    opens: 12,
+    read: reader(paths, async (path) => (await get(fetcher, listing.rawUrl(path), ref.host)).text())
+  };
 }
-async function readFiles(name, files, partial = false) {
+function readFiles(name, files, partial = false) {
   const byPath = new Map(files.map((file) => [file.path, file]));
   const { paths, secrets } = tidyPaths(byPath.keys());
   if (paths.length === 0) throw new ReadError("That folder has no project files in it.");
-  const texts = await Promise.all(textsToRead(paths).map(async (path) => {
-    try {
+  return {
+    name,
+    paths,
+    secrets,
+    partial,
+    opens: 200,
+    read: reader(paths, async (path) => {
       const blob = await byPath.get(path)?.open();
-      return { path, text: await blob?.slice(0, TEXT_BYTES).text() ?? "" };
-    } catch {
-      return { path, text: "" };
-    }
-  }));
-  return { name, paths, texts: texts.filter(({ text }) => text !== ""), secrets, partial };
+      return blob === void 0 || blob.size > TEXT_BYTES ? "" : blob.text();
+    })
+  };
 }
 function filesFromInput(list) {
   let name = "";
@@ -149,9 +161,9 @@ async function filesFromEntry(root) {
   while (queue.length > 0 && files.length < MAX_FILES) {
     const next = queue.shift();
     if (next === void 0) break;
-    const reader = next.entry.createReader();
+    const reader2 = next.entry.createReader();
     for (; ; ) {
-      const batch = await new Promise((resolve, reject) => reader.readEntries(resolve, reject)).catch(() => []);
+      const batch = await new Promise((resolve, reject) => reader2.readEntries(resolve, reject)).catch(() => []);
       if (batch.length === 0) break;
       for (const entry of batch) {
         const path = `${next.prefix}${entry.name}`;

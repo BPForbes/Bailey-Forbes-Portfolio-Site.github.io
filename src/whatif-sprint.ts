@@ -1,17 +1,19 @@
 /**
- * The "What if" demo's sprint: what an Orchestrator may ask for, the rules its
- * plan is held to, and the scripted Orchestrator used when no model can run.
+ * The "What if" demo's sprints: the scripted one a project gets when it is
+ * loaded, and the one that plays around a model while it writes a code change.
  *
- * A plan is a list of turns. Whoever wrote it, a model or the script, the same
- * `checkPlan` walks it across the DevOps tool's own goal board: a goal moves one
- * state forward or is sent back from a judging state, and anything else is
- * refused, as `board_move_goal` refuses it. The result is a list of steps in the
- * shape the sprint figure plays (src/sprint.ts).
+ * A plan is a list of turns, and `checkPlan` walks it across the DevOps tool's
+ * own goal board: a goal moves one state forward or is sent back from a judging
+ * state, and anything else is refused, as `board_move_goal` refuses it. The
+ * result is a list of steps in the shape the sprint figure plays (src/sprint.ts).
  *
- * Pure functions, shared by the page and the demo Worker (demo-worker/).
+ * No test, review or scan runs on a model's code, so the change's sprint says
+ * what each role would do, never that something passed.
+ *
+ * Pure functions.
  */
 import { BOARD_STATES, isLegalMove, type BoardState, type LoopStop } from "./sprint.js";
-import { plainText, type DetectedLanguage, type ProjectFacts } from "./whatif-project.js";
+import type { DetectedLanguage, ProjectFacts } from "./whatif-project.js";
 
 export const GOAL_IDS = ["a", "b", "c"] as const;
 export type GoalId = (typeof GOAL_IDS)[number];
@@ -33,8 +35,9 @@ export interface Turn {
 export interface Plan {
   readonly goals: readonly Goal[];
   readonly turns: readonly Turn[];
-  /** The merge report the client would read. */
-  readonly report: string;
+  /** What the sprint review and the client's decision say. */
+  readonly review?: string;
+  readonly decision: string;
 }
 
 export interface DemoStep {
@@ -53,84 +56,10 @@ export interface CheckedPlan {
   readonly refused: number;
 }
 
-export const PLAN_LIMITS = { goalTitle: 32, done: 140, turns: 16, title: 60, note: 240, report: 280 } as const;
-/** Fewer legal moves than this is not a sprint worth playing. */
-const MIN_MOVES = 6;
 const LAST_DAY = 10;
-
-const text = (max: number) => ({ type: "string", maxLength: max });
-
-/** The JSON a model is asked for. `checkPlan` never assumes it was followed. */
-export const PLAN_SCHEMA = {
-  type: "object",
-  additionalProperties: false,
-  required: ["goals", "turns", "report"],
-  properties: {
-    goals: {
-      type: "array", minItems: 3, maxItems: 3,
-      items: {
-        type: "object", additionalProperties: false, required: ["id", "title", "done"],
-        properties: { id: { type: "string", enum: [...GOAL_IDS] }, title: text(PLAN_LIMITS.goalTitle), done: text(PLAN_LIMITS.done) },
-      },
-    },
-    turns: {
-      type: "array", minItems: 8, maxItems: PLAN_LIMITS.turns,
-      items: {
-        type: "object", additionalProperties: false, required: ["day", "title", "note", "moves"],
-        properties: {
-          day: { type: "integer", minimum: 1, maximum: LAST_DAY },
-          title: text(PLAN_LIMITS.title),
-          note: text(PLAN_LIMITS.note),
-          moves: {
-            type: "array", maxItems: 3,
-            items: {
-              type: "object", additionalProperties: false, required: ["goal", "to"],
-              properties: { goal: { type: "string", enum: [...GOAL_IDS] }, to: { type: "string", enum: [...BOARD_STATES] } },
-            },
-          },
-        },
-      },
-    },
-    report: text(PLAN_LIMITS.report),
-  },
-} as const;
 
 const isState = (value: unknown): value is BoardState => (BOARD_STATES as readonly unknown[]).includes(value);
 const isGoalId = (value: unknown): value is GoalId => (GOAL_IDS as readonly unknown[]).includes(value);
-const record = (value: unknown): Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
-const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
-
-/** A web address in a plan could only have come from the project's own words, so it is not passed on. */
-const words = (value: unknown, max: number): string =>
-  plainText(typeof value === "string" ? value.replace(/\b(?:https?:\/\/|www\.)\S+/gi, "[link]") : "", max);
-
-/** A plan from an untrusted source with every string cleaned and cut; undefined when it has no three goals. */
-export function parsePlan(value: unknown): Plan | undefined {
-  const raw = record(value);
-  const goals = new Map<GoalId, Goal>();
-  for (const each of list(raw.goals)) {
-    const { id, title, done } = record(each);
-    const clean = words(title, PLAN_LIMITS.goalTitle);
-    if (isGoalId(id) && !goals.has(id) && clean !== "") goals.set(id, { id, title: clean, done: words(done, PLAN_LIMITS.done) });
-  }
-  if (goals.size !== GOAL_IDS.length) return undefined;
-  const turns = list(raw.turns).slice(0, PLAN_LIMITS.turns).flatMap((each): Turn[] => {
-    const { day, title, note, moves } = record(each);
-    const clean = { title: words(title, PLAN_LIMITS.title), note: words(note, PLAN_LIMITS.note) };
-    if (clean.title === "" || clean.note === "") return [];
-    return [{
-      day: typeof day === "number" && Number.isInteger(day) ? day : 0,
-      ...clean,
-      moves: list(moves).slice(0, 6).map((move) => {
-        const { goal, to } = record(move);
-        return { goal: typeof goal === "string" ? goal.slice(0, 16) : "", to: typeof to === "string" ? to.slice(0, 16) : "" };
-      }),
-    }];
-  });
-  return { goals: GOAL_IDS.flatMap((id) => goals.get(id) ?? []), turns, report: words(raw.report, PLAN_LIMITS.report) };
-}
-
 const names = (titles: readonly string[]): string =>
   titles.length < 2 ? (titles[0] ?? "") : `${titles.slice(0, -1).join(", ")} and ${titles.at(-1)}`;
 
@@ -160,11 +89,10 @@ function stopFor(moves: readonly LegalMove[], working: boolean): LoopStop {
 
 /**
  * Walk a plan across the board. Moves the board refuses are counted and dropped,
- * days never run backward, and the sprint is closed the way the tool closes it:
- * a review, the client's decision, and a retrospective. Undefined when too
- * little of the plan is legal to play.
+ * days never run backward, and the sprint is closed the way the tool closes it: a
+ * review, the client's decision, and a retrospective.
  */
-export function checkPlan(plan: Plan): CheckedPlan | undefined {
+export function checkPlan(plan: Plan): CheckedPlan {
   const { goals } = plan;
   const board = new Map<GoalId, BoardState>(goals.map(({ id }) => [id, "backlog"]));
   const titleOf = new Map(goals.map(({ id, title }) => [id, title]));
@@ -179,7 +107,6 @@ export function checkPlan(plan: Plan): CheckedPlan | undefined {
 
   let day = 1;
   let refused = 0;
-  let moved = 0;
   for (const turn of plan.turns) {
     const working = [...board.values()].some((state) => state !== "backlog" && state !== "ready");
     const legal: LegalMove[] = [];
@@ -196,22 +123,14 @@ export function checkPlan(plan: Plan): CheckedPlan | undefined {
     }
     // Work with no move on the board is shown only while something is being built.
     if (legal.length === 0 && (turn.moves.length > 0 || ![...board.values()].includes("in_progress"))) continue;
-    moved += legal.length;
     day = Math.min(LAST_DAY, Math.max(day, turn.day));
     add(stopFor(legal, working), day, turn.title, turn.note, legal.some(isSentBack));
   }
-  if (moved < MIN_MOVES) return undefined;
 
   const done = inState("done");
   const open = goals.filter(({ id }) => board.get(id) !== "done").map(({ title }) => title);
-  add("approve", LAST_DAY, "Sprint Review",
-    done.length === 0
-      ? "All the teams meet once. Nothing reached Done, so there is nothing to demo yet."
-      : `All the teams meet once and demo what is done: ${names(done)}.`);
-  add("approve", LAST_DAY, "You decide",
-    done.length === 0
-      ? "You are the client. With nothing finished, the Orchestrator asks for no approval."
-      : `You are the client. ${plan.report === "" ? "The Orchestrator presents a merge report." : `The merge report: ${plan.report}`} Nothing is pushed until you type /devops push-ok.`);
+  add("approve", LAST_DAY, "Sprint Review", plan.review ?? `All the teams meet once and demo what is done: ${names(done)}.`);
+  add("approve", LAST_DAY, "You decide", `You are the client. ${plan.decision}`);
   add("learn", LAST_DAY, "Retrospective",
     open.length === 0
       ? "Each team records what went well and what held it up. All three goals are done, so the next sprint starts from an empty backlog."
@@ -387,6 +306,47 @@ export function scriptedPlan(facts: ProjectFacts, languages: readonly DetectedLa
   return {
     goals,
     turns,
-    report: `${first.title} and ${second.title} are done. One was sent back once and passed every check on its second round.`,
+    decision: `The merge report: ${first.title} and ${second.title} are done. One was sent back once and passed every check on its second round. Nothing is pushed until you type /devops push-ok.`,
+  };
+}
+
+/** How many of a request's steps play before the model has written its change, and before it has reviewed it. */
+export const UNTIL_WRITTEN = 4;
+export const UNTIL_REVIEWED = 5;
+
+export interface RequestRun {
+  readonly goal: { readonly title: string; readonly done: string };
+  readonly files: readonly string[];
+  /** The Reviewer's question, once there is one. */
+  readonly question?: string;
+}
+
+/**
+ * The sprint for a visitor's own request. The model really does the first half:
+ * it sets the goal, writes the change and asks the Reviewer's question, so the
+ * board holds at each until it is done. The rest is told as what a real sprint
+ * would do, because nothing here can run a test or a scan.
+ */
+export function requestPlan(facts: ProjectFacts, languages: readonly DetectedLanguage[], { goal, files, question = "" }: RequestRun): Plan {
+  const [second, third] = starterGoals(facts, languages).map(({ title, done }) => ({ title, done }));
+  const { title } = goal;
+  const test = testCommand(languages);
+  const both = (day: number, name: string, note: string, a: BoardState, b?: BoardState): Turn =>
+    ({ day, title: name, note, moves: [{ goal: "a", to: a }, ...(b === undefined ? [] : [{ goal: "b", to: b }])] });
+  return {
+    goals: [{ id: "a", ...goal }, { id: "b", title: second?.title ?? "", done: second?.done ?? "" }, { id: "c", title: third?.title ?? "", done: third?.done ?? "" }],
+    turns: [
+      both(1, "Sprint Planning", `The model, as the Orchestrator, made your request a goal. ${title} is done when: ${goal.done}`, "ready", "ready"),
+      both(1, "Research first", `The ${files.length === 1 ? "file that fits your request best is" : "files that fit your request best are"} ${names(files)}. The Coder gets the part your words point to.`, "in_progress"),
+      { day: 2, title: "The Coder writes it", note: "The model is writing the change now, on a copy in your browser. The board waits here until it has finished.", moves: [{ goal: "b", to: "in_progress" }] },
+      both(3, "Another team reviews", "The change is under the board. The model reads it again, as a Reviewer from the other team, and the board waits for its question.", "review"),
+      both(4, "Sent back, with a question", question === "" ? "The Reviewer had no clear question this time, so the card goes back for a second look." : `The Reviewer asks: ${question} The card goes back until that is answered.`, "in_progress", "review"),
+      both(5, "The second round", "From here the board shows what a real sprint would do. The Coder would answer the question, and the change would take the same route again.", "review", "qa"),
+      both(6, "QA would test it", `In a real sprint QA runs ${test ?? "the project’s tests"} and looks for what they miss. This demo runs nothing.`, "qa", "security"),
+      both(7, "Security would scan it", "In a real sprint the Security Engineer scans the change for unsafe code, risky dependencies and leaked secrets. This demo scans nothing.", "security", "done"),
+      both(9, "The sign-off chain", "In a real sprint a teammate checks the change, the team lead signs it done, and the Business Analyst confirms it does what you asked for.", "done"),
+    ],
+    review: "All the teams meet once. In a real sprint they demo what is done, your change included.",
+    decision: "What is under the board is a draft that nobody has run or tested. Read it, copy it if you want it, and test it yourself. Your project is unchanged.",
   };
 }

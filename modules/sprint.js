@@ -56,13 +56,20 @@ function readingTime(text) {
 }
 const TRAVEL_MS = 900;
 const easeInOut = (t) => t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+function el(tag, text, className) {
+  const made = document.createElement(tag);
+  made.textContent = text;
+  if (className !== void 0) made.className = className;
+  return made;
+}
 function mountSprint(figure) {
-  const items = Array.from(figure.querySelectorAll("[data-sprint-steps] > li"));
-  const steps = [];
-  for (const item of items) {
+  const list = figure.querySelector("[data-sprint-steps]");
+  const written = Array.from(figure.querySelectorAll("[data-sprint-steps] > li"));
+  const writtenSteps = [];
+  for (const item of written) {
     const step2 = parseStep(item.dataset.stop ?? "", item.dataset.day ?? "", item.dataset.goals ?? "");
-    if (step2 === void 0) return;
-    steps.push(step2);
+    if (step2 === void 0) return void 0;
+    writtenSteps.push(step2);
   }
   const path = figure.querySelector("[data-loop-path]");
   const token = figure.querySelector("[data-loop-token]");
@@ -73,29 +80,31 @@ function mountSprint(figure) {
   const playLabel = figure.querySelector("[data-sprint-play-label]");
   const count = figure.querySelector("[data-sprint-count]");
   const status = figure.querySelector("[data-sprint-status]");
-  if (steps.length === 0 || !path || !token || !controls || !back || !next || !play || !playLabel || !count || !status) return;
+  if (writtenSteps.length === 0 || !list || !path || !token || !controls || !back || !next || !play || !playLabel || !count || !status) return void 0;
   const stops = new Map(
-    Array.from(figure.querySelectorAll("[data-loop-stop]")).map((el) => [el.dataset.loopStop ?? "", el])
+    Array.from(figure.querySelectorAll("[data-loop-stop]")).map((el2) => [el2.dataset.loopStop ?? "", el2])
   );
   const columns = new Map(
-    Array.from(figure.querySelectorAll("[data-board-state]")).map((el) => [el.dataset.boardState ?? "", el])
+    Array.from(figure.querySelectorAll("[data-board-state]")).map((el2) => [el2.dataset.boardState ?? "", el2])
   );
-  const cards = Array.from(figure.querySelectorAll("[data-goal]")).sort(
+  const writtenCards = Array.from(figure.querySelectorAll("[data-goal]")).sort(
     (a, b) => (a.dataset.goal ?? "").localeCompare(b.dataset.goal ?? "")
   );
   const days = Array.from(figure.querySelectorAll("[data-sprint-day]"));
   const length = path.getTotalLength();
-  const route = steps.map((each, at) => ({
-    stop: each.stop,
-    sentBack: items[at]?.hasAttribute("data-sent-back") ?? false
-  }));
+  let items = written;
+  let steps = writtenSteps;
+  let cards = writtenCards;
   let index = 0;
+  let more = false;
+  let held = false;
   let target = LOOP_STOPS[steps[0]?.stop ?? "plan"];
   let drawn = target;
   let frame = 0;
   let timer = 0;
   let playing = false;
   let taken = false;
+  let visible = false;
   const placeToken = (at) => {
     drawn = at;
     const point = path.getPointAtLength((at % 1 + 1) % 1 * length);
@@ -122,8 +131,8 @@ function mountSprint(figure) {
     const before = new Map(cards.map((card) => [card, card.getBoundingClientRect()]));
     for (const card of cards) {
       const column = columns.get(step2.goals.get(card.dataset.goal ?? "") ?? "");
-      const list = column?.querySelector("[data-board-cards]");
-      if (list) list.append(card);
+      const list2 = column?.querySelector("[data-board-cards]");
+      if (list2) list2.append(card);
     }
     if (!animate) return;
     for (const card of cards) {
@@ -138,28 +147,31 @@ function mountSprint(figure) {
   };
   const setPlaying = (on) => {
     playing = on;
+    held = false;
     window.clearTimeout(timer);
     play.dataset.state = on ? "playing" : "paused";
-    playLabel.textContent = on ? "Pause" : index === steps.length - 1 ? "Replay" : "Play";
+    playLabel.textContent = on ? "Pause" : index === steps.length - 1 && !more ? "Replay" : "Play";
     if (on) schedule();
   };
+  const placeOf = (at) => `Step ${at + 1}${more ? "" : ` of ${steps.length}`}`;
   const show = (to, announce) => {
     const step2 = steps[to];
     const item = items[to];
     if (!step2 || !item) return;
+    const route = steps.map((each, at) => ({ stop: each.stop, sentBack: items[at]?.hasAttribute("data-sent-back") ?? false }));
     moveToken(travelBetween(route, index, to));
     index = to;
     figure.toggleAttribute("data-is-sent-back", item.hasAttribute("data-sent-back"));
-    for (const [name, el] of stops) el.toggleAttribute("data-current", name === step2.stop);
-    items.forEach((el, at) => el.toggleAttribute("data-current", at === to));
-    days.forEach((el, at) => {
-      el.toggleAttribute("data-current", at + 1 === step2.day);
-      if (at + 1 === step2.day) el.setAttribute("aria-current", "step");
-      else el.removeAttribute("aria-current");
-      el.toggleAttribute("data-past", at + 1 < step2.day);
+    for (const [name, el2] of stops) el2.toggleAttribute("data-current", name === step2.stop);
+    items.forEach((el2, at) => el2.toggleAttribute("data-current", at === to));
+    days.forEach((el2, at) => {
+      el2.toggleAttribute("data-current", at + 1 === step2.day);
+      if (at + 1 === step2.day) el2.setAttribute("aria-current", "step");
+      else el2.removeAttribute("aria-current");
+      el2.toggleAttribute("data-past", at + 1 < step2.day);
     });
     moveCards(step2, !prefersReducedMotion());
-    count.textContent = `Step ${to + 1} of ${steps.length} \xB7 day ${step2.day}`;
+    count.textContent = `${placeOf(to)} \xB7 day ${step2.day}`;
     const focused = document.activeElement;
     back.disabled = to === 0;
     next.disabled = to === steps.length - 1;
@@ -167,18 +179,19 @@ function mountSprint(figure) {
     if (focused === next && next.disabled) back.focus();
     if (announce) {
       const words = Array.from(item.children, (part) => (part.textContent ?? "").replace(/\s+/g, " ").trim().replace(/\.$/, ""));
-      status.textContent = `Step ${to + 1} of ${steps.length}. ${words.join(". ")}.`;
+      status.textContent = `${placeOf(to)}. ${words.join(". ")}.`;
     }
   };
   function schedule() {
     timer = window.setTimeout(() => {
       if (!playing) return;
       if (index >= steps.length - 1) {
-        setPlaying(false);
+        if (more) held = true;
+        else setPlaying(false);
         return;
       }
       show(index + 1, false);
-      if (index === steps.length - 1) setPlaying(false);
+      if (index === steps.length - 1 && !more) setPlaying(false);
       else schedule();
     }, readingTime(items[index]?.textContent ?? ""));
   }
@@ -196,20 +209,46 @@ function mountSprint(figure) {
       setPlaying(false);
       return;
     }
-    if (index === steps.length - 1) show(0, false);
+    if (index === steps.length - 1 && !more) show(0, false);
     setPlaying(true);
   });
-  figure.dataset.ready = "true";
-  controls.hidden = false;
-  count.hidden = false;
-  const opening = steps[0];
-  if (opening) moveCards(opening, false);
-  show(0, false);
-  setPlaying(false);
+  const itemFor = (told) => {
+    const item = el("li", "");
+    item.dataset.stop = told.stop;
+    item.dataset.day = String(told.day);
+    item.toggleAttribute("data-sent-back", told.sentBack);
+    item.append(el("strong", told.title), " ", el("span", told.note));
+    return item;
+  };
+  const open = (nextItems, nextSteps, nextCards, waits) => {
+    setPlaying(false);
+    resume = false;
+    for (const card of cards) card.remove();
+    items = nextItems;
+    steps = nextSteps;
+    cards = nextCards;
+    more = waits;
+    list.replaceChildren(...items);
+    status.textContent = "";
+    index = 0;
+    window.cancelAnimationFrame(frame);
+    target = LOOP_STOPS[steps[0]?.stop ?? "plan"];
+    placeToken(target);
+    const opening = steps[0];
+    if (opening) moveCards(opening, false);
+    show(0, false);
+    setPlaying(false);
+  };
+  const begin = () => {
+    taken = false;
+    if (!visible || prefersReducedMotion()) return;
+    taken = true;
+    setPlaying(true);
+  };
   let resume = false;
   new IntersectionObserver(
     (entries) => {
-      const visible = entries.some((entry) => entry.isIntersecting);
+      visible = entries.at(-1)?.isIntersecting ?? false;
       if (!visible) {
         resume = playing;
         if (playing) setPlaying(false);
@@ -224,6 +263,10 @@ function mountSprint(figure) {
     },
     { threshold: 0.35 }
   ).observe(figure);
+  figure.dataset.ready = "true";
+  controls.hidden = false;
+  count.hidden = false;
+  open(written, writtenSteps, writtenCards, false);
   const onMotionChange = () => {
     if (!prefersReducedMotion()) return;
     if (playing) setPlaying(false);
@@ -233,16 +276,39 @@ function mountSprint(figure) {
   };
   document.addEventListener("display-change", onMotionChange);
   window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", onMotionChange);
-}
-function mountSprints() {
-  document.querySelectorAll("[data-sprint]").forEach(mountSprint);
+  return {
+    load: (goals, told, waits = false) => {
+      open(told.map(itemFor), [...told], goals.map(({ id, title }) => {
+        const card = el("li", title, "board-card");
+        card.dataset.goal = id;
+        return card;
+      }), waits);
+      begin();
+    },
+    extend: (told, waits = false) => {
+      const waited = held;
+      const added = told.map(itemFor);
+      list.append(...added);
+      items = [...items, ...added];
+      steps = [...steps, ...told];
+      more = waits;
+      count.textContent = `${placeOf(index)} \xB7 day ${steps[index]?.day ?? 1}`;
+      next.disabled = index === steps.length - 1;
+      if (!waited || !playing) return;
+      show(Math.min(index + 1, steps.length - 1), false);
+      setPlaying(more || index < steps.length - 1);
+    },
+    reset: () => {
+      open(written, writtenSteps, writtenCards, false);
+      begin();
+    }
+  };
 }
 export {
   BOARD_STATES,
   LOOP_STOPS,
   isLegalMove,
   mountSprint,
-  mountSprints,
   parseGoals,
   parseStep,
   readingTime,

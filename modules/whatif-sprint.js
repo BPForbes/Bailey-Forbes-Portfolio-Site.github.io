@@ -1,83 +1,8 @@
 import { BOARD_STATES, isLegalMove } from "./sprint.js";
-import { plainText } from "./whatif-project.js";
 const GOAL_IDS = ["a", "b", "c"];
-const PLAN_LIMITS = { goalTitle: 32, done: 140, turns: 16, title: 60, note: 240, report: 280 };
-const MIN_MOVES = 6;
 const LAST_DAY = 10;
-const text = (max) => ({ type: "string", maxLength: max });
-const PLAN_SCHEMA = {
-  type: "object",
-  additionalProperties: false,
-  required: ["goals", "turns", "report"],
-  properties: {
-    goals: {
-      type: "array",
-      minItems: 3,
-      maxItems: 3,
-      items: {
-        type: "object",
-        additionalProperties: false,
-        required: ["id", "title", "done"],
-        properties: { id: { type: "string", enum: [...GOAL_IDS] }, title: text(PLAN_LIMITS.goalTitle), done: text(PLAN_LIMITS.done) }
-      }
-    },
-    turns: {
-      type: "array",
-      minItems: 8,
-      maxItems: PLAN_LIMITS.turns,
-      items: {
-        type: "object",
-        additionalProperties: false,
-        required: ["day", "title", "note", "moves"],
-        properties: {
-          day: { type: "integer", minimum: 1, maximum: LAST_DAY },
-          title: text(PLAN_LIMITS.title),
-          note: text(PLAN_LIMITS.note),
-          moves: {
-            type: "array",
-            maxItems: 3,
-            items: {
-              type: "object",
-              additionalProperties: false,
-              required: ["goal", "to"],
-              properties: { goal: { type: "string", enum: [...GOAL_IDS] }, to: { type: "string", enum: [...BOARD_STATES] } }
-            }
-          }
-        }
-      }
-    },
-    report: text(PLAN_LIMITS.report)
-  }
-};
 const isState = (value) => BOARD_STATES.includes(value);
 const isGoalId = (value) => GOAL_IDS.includes(value);
-const record = (value) => typeof value === "object" && value !== null && !Array.isArray(value) ? value : {};
-const list = (value) => Array.isArray(value) ? value : [];
-const words = (value, max) => plainText(typeof value === "string" ? value.replace(/\b(?:https?:\/\/|www\.)\S+/gi, "[link]") : "", max);
-function parsePlan(value) {
-  const raw = record(value);
-  const goals = /* @__PURE__ */ new Map();
-  for (const each of list(raw.goals)) {
-    const { id, title, done } = record(each);
-    const clean = words(title, PLAN_LIMITS.goalTitle);
-    if (isGoalId(id) && !goals.has(id) && clean !== "") goals.set(id, { id, title: clean, done: words(done, PLAN_LIMITS.done) });
-  }
-  if (goals.size !== GOAL_IDS.length) return void 0;
-  const turns = list(raw.turns).slice(0, PLAN_LIMITS.turns).flatMap((each) => {
-    const { day, title, note, moves } = record(each);
-    const clean = { title: words(title, PLAN_LIMITS.title), note: words(note, PLAN_LIMITS.note) };
-    if (clean.title === "" || clean.note === "") return [];
-    return [{
-      day: typeof day === "number" && Number.isInteger(day) ? day : 0,
-      ...clean,
-      moves: list(moves).slice(0, 6).map((move) => {
-        const { goal, to } = record(move);
-        return { goal: typeof goal === "string" ? goal.slice(0, 16) : "", to: typeof to === "string" ? to.slice(0, 16) : "" };
-      })
-    }];
-  });
-  return { goals: GOAL_IDS.flatMap((id) => goals.get(id) ?? []), turns, report: words(raw.report, PLAN_LIMITS.report) };
-}
 const names = (titles) => titles.length < 2 ? titles[0] ?? "" : `${titles.slice(0, -1).join(", ")} and ${titles.at(-1)}`;
 const isSentBack = ({ from, to }) => to === "in_progress" && from !== "ready";
 function stopFor(moves, working) {
@@ -118,7 +43,6 @@ function checkPlan(plan) {
   );
   let day = 1;
   let refused = 0;
-  let moved = 0;
   for (const turn of plan.turns) {
     const working = [...board.values()].some((state) => state !== "backlog" && state !== "ready");
     const legal = [];
@@ -134,25 +58,13 @@ function checkPlan(plan) {
       legal.push({ goal, from, to });
     }
     if (legal.length === 0 && (turn.moves.length > 0 || ![...board.values()].includes("in_progress"))) continue;
-    moved += legal.length;
     day = Math.min(LAST_DAY, Math.max(day, turn.day));
     add(stopFor(legal, working), day, turn.title, turn.note, legal.some(isSentBack));
   }
-  if (moved < MIN_MOVES) return void 0;
   const done = inState("done");
   const open = goals.filter(({ id }) => board.get(id) !== "done").map(({ title }) => title);
-  add(
-    "approve",
-    LAST_DAY,
-    "Sprint Review",
-    done.length === 0 ? "All the teams meet once. Nothing reached Done, so there is nothing to demo yet." : `All the teams meet once and demo what is done: ${names(done)}.`
-  );
-  add(
-    "approve",
-    LAST_DAY,
-    "You decide",
-    done.length === 0 ? "You are the client. With nothing finished, the Orchestrator asks for no approval." : `You are the client. ${plan.report === "" ? "The Orchestrator presents a merge report." : `The merge report: ${plan.report}`} Nothing is pushed until you type /devops push-ok.`
-  );
+  add("approve", LAST_DAY, "Sprint Review", plan.review ?? `All the teams meet once and demo what is done: ${names(done)}.`);
+  add("approve", LAST_DAY, "You decide", `You are the client. ${plan.decision}`);
   add(
     "learn",
     LAST_DAY,
@@ -305,16 +217,40 @@ function scriptedPlan(facts, languages) {
   return {
     goals,
     turns,
-    report: `${first.title} and ${second.title} are done. One was sent back once and passed every check on its second round.`
+    decision: `The merge report: ${first.title} and ${second.title} are done. One was sent back once and passed every check on its second round. Nothing is pushed until you type /devops push-ok.`
+  };
+}
+const UNTIL_WRITTEN = 4;
+const UNTIL_REVIEWED = 5;
+function requestPlan(facts, languages, { goal, files, question = "" }) {
+  const [second, third] = starterGoals(facts, languages).map(({ title: title2, done }) => ({ title: title2, done }));
+  const { title } = goal;
+  const test = testCommand(languages);
+  const both = (day, name, note, a, b) => ({ day, title: name, note, moves: [{ goal: "a", to: a }, ...b === void 0 ? [] : [{ goal: "b", to: b }]] });
+  return {
+    goals: [{ id: "a", ...goal }, { id: "b", title: second?.title ?? "", done: second?.done ?? "" }, { id: "c", title: third?.title ?? "", done: third?.done ?? "" }],
+    turns: [
+      both(1, "Sprint Planning", `The model, as the Orchestrator, made your request a goal. ${title} is done when: ${goal.done}`, "ready", "ready"),
+      both(1, "Research first", `The ${files.length === 1 ? "file that fits your request best is" : "files that fit your request best are"} ${names(files)}. The Coder gets the part your words point to.`, "in_progress"),
+      { day: 2, title: "The Coder writes it", note: "The model is writing the change now, on a copy in your browser. The board waits here until it has finished.", moves: [{ goal: "b", to: "in_progress" }] },
+      both(3, "Another team reviews", "The change is under the board. The model reads it again, as a Reviewer from the other team, and the board waits for its question.", "review"),
+      both(4, "Sent back, with a question", question === "" ? "The Reviewer had no clear question this time, so the card goes back for a second look." : `The Reviewer asks: ${question} The card goes back until that is answered.`, "in_progress", "review"),
+      both(5, "The second round", "From here the board shows what a real sprint would do. The Coder would answer the question, and the change would take the same route again.", "review", "qa"),
+      both(6, "QA would test it", `In a real sprint QA runs ${test ?? "the project\u2019s tests"} and looks for what they miss. This demo runs nothing.`, "qa", "security"),
+      both(7, "Security would scan it", "In a real sprint the Security Engineer scans the change for unsafe code, risky dependencies and leaked secrets. This demo scans nothing.", "security", "done"),
+      both(9, "The sign-off chain", "In a real sprint a teammate checks the change, the team lead signs it done, and the Business Analyst confirms it does what you asked for.", "done")
+    ],
+    review: "All the teams meet once. In a real sprint they demo what is done, your change included.",
+    decision: "What is under the board is a draft that nobody has run or tested. Read it, copy it if you want it, and test it yourself. Your project is unchanged."
   };
 }
 export {
   GOAL_IDS,
-  PLAN_LIMITS,
-  PLAN_SCHEMA,
+  UNTIL_REVIEWED,
+  UNTIL_WRITTEN,
   checkPlan,
   commandsFor,
-  parsePlan,
+  requestPlan,
   scriptedPlan,
   starterGoals
 };

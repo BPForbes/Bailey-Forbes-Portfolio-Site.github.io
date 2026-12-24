@@ -21,15 +21,7 @@ const SKIP_DIRS = /* @__PURE__ */ new Set([
   ".idea"
 ]);
 const MAX_FILES = 2e4;
-const LIMITS = {
-  name: 80,
-  paths: 160,
-  path: 120,
-  tree: 5e3,
-  texts: 5,
-  readme: 3e3,
-  manifest: 1e3
-};
+const MAX_NAME = 80;
 const SECRET_DIRS = /* @__PURE__ */ new Set([".ssh", ".aws", ".gnupg", ".kube", ".docker", "secrets", "private-keys"]);
 const SECRET_NAMES = /* @__PURE__ */ new Set([
   ".npmrc",
@@ -85,24 +77,11 @@ function isWalked(path) {
   const parts = path.split("/");
   return !parts.slice(0, -1).some((part) => SKIP_DIRS.has(part));
 }
-function plainText(value, max, lines = false) {
-  let text = typeof value === "string" ? value : "";
-  text = text.normalize("NFC").replace(/\r\n?/g, "\n");
+function plainText(value, max) {
+  let text = typeof value === "string" ? value.normalize("NFC") : "";
   text = text.replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/g, " ");
   text = text.replace(/[\u00ad\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]|[\u{e0000}-\u{e007f}]/gu, "");
-  text = lines ? text.replace(/[^\S\n]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/\n{3,}/g, "\n\n") : text.replace(/\s+/g, " ");
-  return Array.from(text.trim()).slice(0, max).join("").trim();
-}
-const REDACTIONS = [
-  [/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(-----END [A-Z ]*PRIVATE KEY-----|$)/g, "[removed]"],
-  [/\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|glpat-[\w-]{16,}|xox[abprs]-[\w-]{10,}|sk-[\w-]{16,}|AKIA[0-9A-Z]{16}|AIza[\w-]{30,}|npm_[A-Za-z0-9]{30,})/g, "[removed]"],
-  [/\beyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{5,}/g, "[removed]"],
-  [/(\b[a-z][a-z0-9+.-]*:\/\/)[^\s/@:]+:[^\s/@]+@/gi, "$1"],
-  [/((?:password|passwd|secret|token|api[_-]?key|access[_-]?key|private[_-]?key)["']?\s*[:=]\s*["']?)[^\s"',;]{6,}/gi, "$1[removed]"],
-  [/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, "[email]"]
-];
-function redact(text) {
-  return REDACTIONS.reduce((clean, [pattern, by]) => clean.replace(pattern, by), text);
+  return Array.from(text.replace(/\s+/g, " ").trim()).slice(0, max).join("").trim();
 }
 function matchesFile(pattern, path) {
   const name = path.split("/").at(-1) ?? "";
@@ -198,12 +177,6 @@ function projectFacts(paths) {
     mainFolder: [...folders].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0]
   };
 }
-function textsToRead(paths) {
-  const ordered = byDepth(paths.filter((path) => !isSecretPath(path)));
-  const readme = ordered.find((path) => depth(path) === 1 && README.test(path));
-  const manifests = ordered.filter((path) => MANIFESTS.includes(nameOf(path)) && depth(path) <= 3).slice(0, LIMITS.texts - 1);
-  return [...readme === void 0 ? [] : [readme], ...manifests];
-}
 function tidyPaths(raw) {
   const paths = /* @__PURE__ */ new Set();
   let secrets = 0;
@@ -215,52 +188,14 @@ function tidyPaths(raw) {
   }
   return { paths: [...paths], secrets };
 }
-function buildSnapshot(name, paths, texts) {
-  const kept = [];
-  let size = 0;
-  for (const path of byDepth(paths.filter((each) => isWalked(each) && !isSecretPath(each)))) {
-    const clean = plainText(path, LIMITS.path);
-    if (clean === "" || kept.length >= LIMITS.paths || size + clean.length + 1 > LIMITS.tree) break;
-    kept.push(clean);
-    size += clean.length + 1;
-  }
-  return {
-    name: plainText(redact(name), LIMITS.name) || "This project",
-    fileCount: paths.length,
-    paths: kept,
-    texts: texts.filter(({ path }) => !isSecretPath(path) && isWalked(path)).slice(0, LIMITS.texts).map(({ path, text }) => ({
-      path: plainText(path, LIMITS.path),
-      text: plainText(redact(text), README.test(nameOf(path)) ? LIMITS.readme : LIMITS.manifest, true)
-    })).filter(({ text }) => text !== "")
-  };
-}
-function parseSnapshot(value) {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return void 0;
-  const { name, fileCount, paths, texts } = value;
-  if (typeof name !== "string" || !Array.isArray(paths) || !Array.isArray(texts)) return void 0;
-  if (paths.length === 0 || paths.length > LIMITS.paths || texts.length > LIMITS.texts) return void 0;
-  if (!paths.every((path) => typeof path === "string")) return void 0;
-  if (typeof fileCount !== "number" || !Number.isInteger(fileCount) || fileCount < paths.length || fileCount > MAX_FILES) return void 0;
-  const parsed = [];
-  for (const each of texts) {
-    const { path, text } = each ?? {};
-    if (typeof path !== "string" || typeof text !== "string") return void 0;
-    parsed.push({ path, text });
-  }
-  const snapshot = buildSnapshot(name, paths, parsed);
-  return snapshot.paths.length === 0 ? void 0 : { ...snapshot, fileCount };
-}
 export {
-  LIMITS,
   MAX_FILES,
-  buildSnapshot,
+  MAX_NAME,
   detectLanguages,
   isSecretPath,
+  isTest,
   isWalked,
-  parseSnapshot,
   plainText,
   projectFacts,
-  redact,
-  textsToRead,
   tidyPaths
 };

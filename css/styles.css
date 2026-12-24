@@ -3009,9 +3009,12 @@ code {
   display: none;
 }
 
-/* The goal board: lanes on a narrow column, seven columns on a wide one. */
+/* The goal board, in lanes at every width: a visitor's project names its goals, so
+   they can be long. It has room for all three in one lane, so a move never
+   changes its height. */
 .board {
   display: grid;
+  min-height: 23rem;
   margin-top: var(--space-5);
   border: var(--rule) solid var(--border-strong);
   border-radius: var(--radius-md);
@@ -3053,6 +3056,7 @@ code {
   background: var(--surface-raised);
   color: var(--text);
   font-size: 0.8rem;
+  overflow-wrap: anywhere;
 }
 
 /* The goal the loop's marker follows. */
@@ -3145,77 +3149,79 @@ code {
   .loop-half {
     font-size: 26px;
   }
-
-  .board {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-  }
-
-  .board-column {
-    grid-template-columns: minmax(0, 1fr);
-    align-content: start;
-    /* Room for all three goals, so a move never changes the board's height. */
-    min-height: 9rem;
-    padding: var(--space-2);
-  }
-
-  .board-column + .board-column {
-    border-top: 0;
-    border-left: var(--rule) solid var(--border);
-  }
-
-  .board-cards {
-    flex-direction: column;
-  }
 }
 
 /*
- * The "What if" demo (src/whatif.ts): two ways to give it a project, what the
- * setup found, and a copy of the sprint figure. Existing tokens only.
+ * The "What if" demo (src/whatif.ts): the project picker above the sprint
+ * figure, and below it the request for a code change and what came of it.
+ * Existing tokens only.
  */
-.what-if,
-.wi-setup,
-.wi-run {
+.wi-picker {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-4);
-}
-
-.wi-sources {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
-  gap: var(--space-4);
-}
-
-.wi-source {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
-  min-width: 0;
+  gap: var(--space-3) var(--space-4);
   padding: var(--space-4);
-  border: 1px solid var(--border-strong);
+  border: 2px dashed var(--border-interactive);
   border-radius: var(--radius-md);
 }
 
-.wi-source .source-note {
+.wi-picker[data-over] {
+  border-color: var(--action);
+  border-style: solid;
+}
+
+.wi-picker[hidden],
+.wi-bar [hidden],
+.wi-setup[hidden],
+.wi-change[hidden],
+.wi-model[hidden],
+.wi-progress[hidden],
+.wi-result[hidden] {
+  display: none;
+}
+
+.wi-picker p,
+.wi-change p {
   margin: 0;
 }
 
-/* Both buttons sit on one line when the two ways are side by side. */
-.wi-source .btn {
-  margin-top: auto;
+.wi-link,
+.wi-folder,
+.wi-change,
+.wi-result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  min-width: 0;
 }
 
-.wi-source label,
-.wi-drop-title {
-  margin: 0;
+.wi-folder {
+  justify-items: start;
+}
+
+.wi-link label,
+.wi-folder p,
+.wi-change label {
   color: var(--text);
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
-.wi-source input[type="text"] {
+.wi-field {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.wi-field input {
+  flex: 1 1 12rem;
+}
+
+.wi-field input,
+.wi-model select,
+.wi-change textarea {
   box-sizing: border-box;
-  width: 100%;
+  min-width: 0;
   min-height: var(--tap-comfortable);
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border-interactive);
@@ -3225,20 +3231,44 @@ code {
   font: inherit;
 }
 
-.wi-source input[aria-invalid] {
+.wi-model {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.wi-model select {
+  flex: 1 1 14rem;
+}
+
+.wi-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+
+.wi-progress progress {
+  flex: 1 1 10rem;
+  accent-color: var(--action);
+}
+
+.wi-change textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+.wi-field input[aria-invalid],
+.wi-change textarea[aria-invalid] {
   border-color: var(--status-error);
 }
 
-.wi-drop {
-  border: 2px dashed var(--border-interactive);
-}
-
-.wi-drop[data-over] {
-  border-color: var(--action);
-  border-style: solid;
-}
-
-.wi-source .btn:disabled,
+.wi-picker .btn:disabled,
+.wi-model .btn:disabled,
 .wi-actions .btn:disabled {
   border-color: var(--border);
   background: transparent;
@@ -3246,23 +3276,49 @@ code {
   cursor: default;
 }
 
-.what-if h3 {
-  width: fit-content;
+@media (min-width: 40rem) {
+  .wi-picker {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .wi-picker > .source-note,
+  .wi-picker > .contact-status {
+    grid-column: 1 / -1;
+  }
+}
+
+.wi-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-5) 0 var(--space-3);
+}
+
+.wi-bar h3,
+.wi-result h3,
+.wi-file h4 {
   max-width: 100%;
   margin: 0;
   overflow-wrap: anywhere;
 }
 
 .wi-setup {
-  padding-top: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.wi-setup summary,
+.wi-given summary {
+  min-height: var(--tap-comfortable);
+  padding-block: var(--space-2);
+  color: var(--text);
+  overflow-wrap: anywhere;
+  cursor: pointer;
 }
 
 .wi-checks code {
   overflow-wrap: anywhere;
-}
-
-.wi-setup .board {
-  margin-top: 0;
 }
 
 .wi-checks,
@@ -3279,22 +3335,10 @@ code {
   color: var(--text);
 }
 
-.wi-run p {
-  margin: 0;
-  max-width: var(--measure-prose);
-  color: var(--text-muted);
-}
-
-.wi-run .contact-status[data-tone="wait"] {
-  color: var(--status-wait);
-}
-
-.wi-run .contact-status[data-tone="ok"] {
-  color: var(--status-ok);
-}
-
-.wi-run .contact-status[data-tone="error"] {
-  color: var(--status-error);
+.wi-change,
+.wi-result {
+  gap: var(--space-3);
+  margin-top: var(--space-5);
 }
 
 .wi-actions {
@@ -3303,61 +3347,84 @@ code {
   gap: var(--space-3);
 }
 
-.wi-sent summary {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--tap-comfortable);
-  color: var(--text);
-  cursor: pointer;
-}
-
-.wi-sent pre {
-  max-height: 20rem;
+.wi-given pre,
+.wi-diff {
+  max-height: 28rem;
   margin: 0;
-  padding: var(--space-3);
   overflow: auto;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background: var(--surface-raised);
   color: var(--text-muted);
   font-size: 0.8rem;
+}
+
+.wi-given pre {
+  padding: var(--space-3);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-.wi-result {
+.wi-result p {
+  margin: 0;
+  max-width: var(--measure-prose);
+}
+
+.wi-file {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-4);
-  padding-top: var(--space-5);
+  gap: var(--space-2);
 }
 
-/* Goals here are named for a visitor's project, so they can be long: the board
-   keeps its lanes at every width, with room for all three goals in one lane, so
-   a move never changes its height. */
-.what-if .sprint .board {
-  grid-template-columns: minmax(0, 1fr);
-  min-height: 23rem;
+/* Before and after, line by line. The sign carries the meaning; the bar repeats it. */
+.wi-diff {
+  padding-block: var(--space-2);
+  tab-size: 4;
 }
 
-.what-if .sprint .board-column {
-  grid-template-columns: 5rem minmax(0, 1fr);
-  align-content: center;
-  min-height: 2.5rem;
-  padding: var(--space-1) var(--space-2);
+.wi-line,
+.wi-gap {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  box-sizing: border-box;
+  padding-inline: var(--space-3);
+  border-left: 4px solid transparent;
 }
 
-.what-if .sprint .board-column + .board-column {
-  border-top: var(--rule) solid var(--border);
-  border-left: 0;
+.wi-line[data-kind="old"] {
+  border-left-color: var(--status-error);
+  background: var(--surface-page);
 }
 
-.what-if .sprint .board-cards {
-  flex-flow: row wrap;
+.wi-line[data-kind="new"] {
+  border-left-color: var(--status-ok);
+  background: var(--surface-sunken);
+  color: var(--text);
 }
 
-.what-if .board-card {
-  overflow-wrap: anywhere;
+.wi-sign {
+  display: inline-block;
+  width: 1.5ch;
+}
+
+/* Selecting the code by hand takes the code alone. */
+.wi-sign,
+.wi-line .visually-hidden {
+  user-select: none;
+}
+
+.wi-line[data-kind="old"] .wi-sign {
+  color: var(--status-error);
+}
+
+.wi-line[data-kind="new"] .wi-sign {
+  color: var(--status-ok);
+}
+
+.wi-gap {
+  padding-block: var(--space-2);
+  color: var(--text-subtle);
 }
 
 /* A role's say in the work, after its description. */

@@ -12,7 +12,9 @@ Everything here is compiled by `tsc` (strict, `noUncheckedIndexedAccess`, `exact
 - `newsletter-mirror.ts` holds the pure state for the newsletter's own "Newsletter topics" boxes: they copy the filter until the reader edits one, and "Match my filter" copies it again. Newsletter code (`newsletter.ts`, `newsletter-mirror.ts`) only listens to `topicfilterchange`; it never dispatches it, never writes `?topics=`, and never changes the filter.
 - `sheet.ts` is the one way a menu opens over the page: a native modal `<dialog>`, a bottom sheet on a phone and a side sheet on a wide screen, shaped by CSS. A new menu uses `createSheet()`; do not hand-build a popover. Dragging to dismiss is a shortcut only: keep the close button and Escape.
 - `story.ts` is motion. Every effect must end in its final state when reduced motion is on, and must not hide content without script. Effects replay: a new one goes through `observeReplay()` so it runs on every entry, up and down, and resets only once well off screen.
-- `whatif.ts` is the "What if" demo's page. `whatif-project.ts` (what is read, left out and sent) and `whatif-sprint.ts` (the plan's rules and the scripted sprint) are pure and shared with `demo-worker/`; `whatif-source.ts` reads the link or folder. Text from a project or a model goes in with `textContent` only. `whatif-languages.ts` is copied from the tool's `languages.json` at the commit named on the page: update them together.
+- `whatif.ts` runs the DevOps team page's board and switches it from the sample to a visitor's project. `whatif-source.ts` reads the link or folder; `whatif-project.ts` says what is read and what is left out as a possible secret; `whatif-sprint.ts` holds the board's rules and its two sprints; `whatif-change.ts` picks the code, reads the model's rewrite and makes the before-and-after; `whatif-team.ts` holds the prompts. All but the first two are pure.
+- The model is WebLLM in the visitor's browser. `whatif-worker.ts` is the only module that imports `@mlc-ai/web-llm`, and it is its own bundle (about 6 MB), so nothing of it loads until the visitor presses for a model. Keep it that way. A project's text, the request and the model's answers are untrusted: they go in with `textContent` only, the model has no tools, and nothing it writes is run. Before naming another model, check its licence and WebLLM's memory figure.
+- `whatif-languages.ts` is copied from the tool's `languages.json` at the commit named on the page: update them together.
 - Tests in `tests/` run against `modules/` in Node, with no DOM. A module they import must load without one. `prefersReducedMotion()` in `display.ts` is the model: it checks for a missing `document` and `matchMedia`.
 - Do not add a runtime dependency without a reason the bundle cannot avoid. The commit-body chunk is already large and must stay lazy-loaded.
 
@@ -22,7 +24,6 @@ These files refer to each other. A change to one that affects another should upd
 
 - [`AGENTS.md`](../AGENTS.md): TypeScript sources and the build
 - [`DESIGN.md`](../DESIGN.md): design rules the components must follow
-- [`demo-worker/AGENTS.md`](../demo-worker/AGENTS.md): the demo API, which shares the "What if" rules
 - [`docs/agents/multi-repo.md`](../docs/agents/multi-repo.md): src/apps.ts holds the lab origins from other repositories
 - [`projects/AGENTS.md`](../projects/AGENTS.md): the lab mounts and origins that pages use
 - [`src/CLAUDE.md`](CLAUDE.md): Claude Code imports this file

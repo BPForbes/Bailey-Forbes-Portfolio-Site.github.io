@@ -1,14 +1,11 @@
+/** The "What if" demo's reading of a project and its scripted sprints. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { isLegalMove } from "../modules/sprint.js";
 import { TOOL_LANGUAGES } from "../modules/whatif-languages.js";
-import {
-  LIMITS, buildSnapshot, detectLanguages, isSecretPath, isWalked, parseSnapshot, plainText, projectFacts, redact, textsToRead, tidyPaths,
-} from "../modules/whatif-project.js";
-import { PLAN_LIMITS, checkPlan, commandsFor, parsePlan, scriptedPlan, starterGoals } from "../modules/whatif-sprint.js";
+import { detectLanguages, isSecretPath, isWalked, plainText, projectFacts, tidyPaths } from "../modules/whatif-project.js";
+import { UNTIL_REVIEWED, UNTIL_WRITTEN, checkPlan, commandsFor, requestPlan, scriptedPlan, starterGoals } from "../modules/whatif-sprint.js";
 import { ReadError, filesFromEntry, filesFromInput, parseRepoLink, readFiles, readRepo } from "../modules/whatif-source.js";
-
-import { WHATIF_API, runWithModel } from "../modules/whatif-api.js";
 
 const NODE = ["package.json", "package-lock.json", "README.md", "src/index.ts", "src/app.ts", "tests/app.test.ts", ".github/workflows/ci.yml"];
 
@@ -30,17 +27,10 @@ test("dependency and build folders are never walked", () => {
   assert.deepEqual(tidy, { paths: ["a.ts"], secrets: 2 });
 });
 
-test("keys, passwords and addresses are taken out of text", () => {
-  const gh = `ghp_${"a".repeat(36)}`;
-  const clean = redact(`token=${"z".repeat(12)}\n${gh}\npostgres://bob:hunter22@db/x\nme@example.com\n-----BEGIN RSA PRIVATE KEY-----\nabc\n-----END RSA PRIVATE KEY-----\nend`);
-  for (const gone of ["zzzz", gh, "hunter22", "bob", "me@example.com", "abc"]) assert.equal(clean.includes(gone), false, gone);
-  assert.match(clean, /end$/);
-});
-
 test("plain text drops hidden and reordering characters, and is cut by character", () => {
   assert.equal(plainText("a\u202eb\u200bc\u0007d\u{e0041}", 20), "abc d");
   assert.equal(plainText("😀😀😀", 2), "😀😀");
-  assert.equal(plainText("a \n\n\n\n b", 20, true), "a\n\nb");
+  assert.equal(plainText("a \n\n b", 20), "a b");
   assert.equal(plainText(undefined, 5), "");
 });
 
@@ -52,33 +42,6 @@ test("languages are detected by the tool's rules, strongest evidence first", () 
   assert.equal(TOOL_LANGUAGES.length, 40);
 });
 
-test("a snapshot names no secret file and stays inside its limits", () => {
-  const paths = [...Array.from({ length: 900 }, (_, n) => `src/${"deep/".repeat(3)}file-${n}.ts`), ".env", "README.md"];
-  const snapshot = buildSnapshot("x".repeat(500), paths, [
-    { path: "README.md", text: "r".repeat(9000) }, { path: ".env", text: "KEY=1" }, { path: "package.json", text: "p".repeat(9000) },
-  ]);
-  assert.equal(snapshot.name.length, LIMITS.name);
-  assert.ok(snapshot.paths.length <= LIMITS.paths);
-  assert.ok(snapshot.paths.join("\n").length <= LIMITS.tree);
-  assert.equal(snapshot.paths[0], "README.md");
-  assert.equal(snapshot.paths.includes(".env"), false);
-  assert.deepEqual(snapshot.texts.map(({ path, text }) => [path, text.length]), [["README.md", LIMITS.readme], ["package.json", LIMITS.manifest]]);
-  assert.deepEqual(parseSnapshot(JSON.parse(JSON.stringify(snapshot))), snapshot);
-});
-
-test("anything that is not a snapshot is refused", () => {
-  const good = buildSnapshot("x", NODE, []);
-  for (const bad of [null, [], "x", {}, { ...good, paths: [] }, { ...good, paths: [1] }, { ...good, fileCount: 1.5 }, { ...good, fileCount: 1 },
-    { ...good, texts: [null] }, { ...good, texts: Array(9).fill({ path: "a", text: "b" }) }, { ...good, paths: Array(999).fill("a") }, { ...good, paths: [".env"] }]) {
-    assert.equal(parseSnapshot(bad), undefined, JSON.stringify(bad)?.slice(0, 80));
-  }
-});
-
-test("the README and the shallowest manifests are read, never a secret", () => {
-  assert.deepEqual(textsToRead(["a/b/c/d/package.json", "web/package.json", "package.json", "readme.md", "docs/README.md", "Cargo.toml", ".npmrc"]),
-    ["readme.md", "Cargo.toml", "package.json", "web/package.json"]);
-});
-
 const PROJECTS = {
   "a complete Node project": NODE,
   "a bare Rust project": ["Cargo.toml", "src/main.rs"],
@@ -87,25 +50,24 @@ const PROJECTS = {
   "nothing the tool knows": ["notes.zzz"],
 };
 
+function isWholeSprint(checked) {
+  assert.equal(checked.refused, 0);
+  assert.deepEqual([...checked.steps.at(-1).goals.values()], ["done", "done", "backlog"]);
+  assert.equal(checked.steps.filter(({ sentBack }) => sentBack).length, 1);
+  for (let at = 1; at < checked.steps.length; at += 1) {
+    const [was, is] = [checked.steps[at - 1], checked.steps[at]];
+    assert.ok(is.day >= was.day);
+    for (const [id, state] of is.goals) {
+      if (state !== was.goals.get(id)) assert.ok(isLegalMove(was.goals.get(id), state), `${id}: ${was.goals.get(id)} to ${state}`);
+    }
+  }
+}
+
 for (const [name, paths] of Object.entries(PROJECTS)) {
   test(`the scripted sprint is a whole legal sprint for ${name}`, () => {
     const languages = detectLanguages(paths);
     const plan = scriptedPlan(projectFacts(paths), languages);
-    const checked = checkPlan(plan);
-    assert.ok(checked);
-    assert.equal(checked.refused, 0);
-    // Nothing was cut or cleaned away: what is written is what is shown.
-    assert.deepEqual(parsePlan(JSON.parse(JSON.stringify(plan))), plan);
-    const last = checked.steps.at(-1);
-    assert.deepEqual([...last.goals.values()], ["done", "done", "backlog"]);
-    assert.equal(checked.steps.filter(({ sentBack }) => sentBack).length, 1);
-    for (let at = 1; at < checked.steps.length; at += 1) {
-      const [was, is] = [checked.steps[at - 1], checked.steps[at]];
-      assert.ok(is.day >= was.day);
-      for (const [id, state] of is.goals) {
-        if (state !== was.goals.get(id)) assert.ok(isLegalMove(was.goals.get(id), state), `${id}: ${was.goals.get(id)} to ${state}`);
-      }
-    }
+    isWholeSprint(checkPlan(plan));
     const words = JSON.stringify(plan);
     assert.doesNotMatch(words, /undefined|\bnull\b|—|\.\./);
     assert.deepEqual(starterGoals(projectFacts(paths), languages), plan.goals);
@@ -130,31 +92,28 @@ const goals = [{ id: "a", title: "One", done: "x" }, { id: "b", title: "Two", do
 const turn = (day, ...moves) => ({ day, title: "T", note: "N", moves: moves.map(([goal, to]) => ({ goal, to })) });
 
 test("the board refuses skipped states, unknown goals and repeated moves, and says how many", () => {
-  const checked = checkPlan({ goals, report: "", turns: [
+  const checked = checkPlan({ goals, decision: "", turns: [
     turn(1, ["a", "ready"], ["b", "done"]), turn(5, ["a", "in_progress"], ["z", "ready"]), turn(2, ["a", "review"]),
     turn(6, ["a", "security"]), turn(6, ["a", "qa"], ["a", "security"]), turn(7, ["a", "in_progress"]), turn(99, ["a", "review"]),
   ] });
-  assert.ok(checked);
   assert.equal(checked.refused, 4);
   assert.deepEqual(checked.steps.map(({ day }) => day), [1, 1, 5, 5, 6, 7, 10, 10, 10, 10]);
   assert.deepEqual(checked.steps.map(({ stop }) => stop), ["plan", "plan", "research", "review", "qa", "code", "review", "approve", "approve", "learn"]);
-  assert.match(checked.steps.at(-2).note, /asks for no approval/);
 });
 
-test("a plan with too little that is legal is not played", () => {
-  assert.equal(checkPlan({ goals, report: "", turns: [turn(1, ["a", "done"]), turn(1, ["b", "qa"])] }), undefined);
-});
-
-test("a plan from a model is cleaned, cut, and refused without three goals", () => {
-  const wild = parsePlan({
-    goals: [...goals.map((goal) => ({ ...goal, title: `${goal.title}\u202e${"x".repeat(99)}` })), { id: "d", title: "Four" }],
-    turns: [{ day: "1", title: "<img src=x>", note: "n".repeat(999), moves: [{ goal: 7, to: null }, null] }, { title: "" }, 5],
-    report: 9,
-  });
-  assert.equal(wild.goals.length, 3);
-  assert.equal(wild.goals[0].title.length, PLAN_LIMITS.goalTitle);
-  assert.deepEqual(wild.turns, [{ day: 0, title: "<img src=x>", note: "n".repeat(PLAN_LIMITS.note), moves: [{ goal: "", to: "" }, { goal: "", to: "" }] }]);
-  for (const bad of [undefined, null, [], "x", { goals: goals.slice(1), turns: [] }, { goals: [goals[0], goals[0], goals[0]] }]) assert.equal(parsePlan(bad), undefined);
+test("a request's sprint holds while the model works, says what is not done, and ends like any other", () => {
+  const run = { goal: { title: "Clearer errors", done: "A bad file names its line." }, files: ["src/a.ts"] };
+  const plan = (question) => checkPlan(requestPlan(projectFacts(NODE), detectLanguages(NODE), question === undefined ? run : { ...run, question }));
+  const whole = plan("What if the file is empty?").steps;
+  isWholeSprint(plan("Why?"));
+  // What has played is never rewritten by what comes later.
+  assert.deepEqual(plan().steps.slice(0, UNTIL_REVIEWED), whole.slice(0, UNTIL_REVIEWED));
+  assert.equal(whole[UNTIL_WRITTEN - 1].goals.get("a"), "in_progress");
+  assert.equal(whole[UNTIL_REVIEWED - 1].goals.get("a"), "review");
+  assert.match(whole[UNTIL_REVIEWED].note, /What if the file is empty\?/);
+  assert.match(whole.find(({ stop }) => stop === "qa").note, /runs nothing/);
+  assert.match(whole.find(({ stop }) => stop === "security").note, /scans nothing/);
+  for (const { title, note } of whole) assert.doesNotMatch(`${title} ${note}`, /\bpass(es|ed)\b|undefined/);
 });
 
 test("links to the three hosts are understood in the forms people paste", () => {
@@ -183,12 +142,15 @@ function host(answers) {
   return { fetcher, seen };
 }
 
-test("a GitHub project is listed, its few texts read, and no secret opened", async () => {
+test("a GitHub project is listed by name, and a file is opened once, when asked for, and never a secret", async () => {
   const { fetcher, seen } = host((url) => url.startsWith("https://api.github.com/")
     ? { body: { truncated: true, tree: [{ path: "README.md", type: "blob" }, { path: "src", type: "tree" }, { path: ".env", type: "blob" }, { path: "package.json", type: "blob" }] } }
     : url.endsWith("package.json") ? { status: 500 } : { body: "Hello" });
-  const project = await readRepo(parseRepoLink("github.com/o/p"), fetcher);
-  assert.deepEqual(project, { name: "p", paths: ["README.md", "package.json"], texts: [{ path: "README.md", text: "Hello" }], secrets: 1, partial: true });
+  const { read, ...project } = await readRepo(parseRepoLink("github.com/o/p"), fetcher);
+  assert.deepEqual(project, { name: "p", paths: ["README.md", "package.json"], secrets: 1, partial: true, opens: 12 });
+  assert.equal(seen.length, 1);
+  assert.deepEqual([await read("README.md"), await read("README.md"), await read("package.json"), await read(".env"), await read("../x")], ["Hello", "Hello", "", "", ""]);
+  assert.equal(seen.length, 3);
   assert.equal(seen.some((url) => url.includes(".env")), false);
 });
 
@@ -218,9 +180,11 @@ test("a chosen folder is read by its own paths, and secrets are not opened", asy
   const secret = { path: ".env", open: () => assert.fail("opened a secret") };
   const { name, files } = filesFromInput([file("proj/README.md", "Hi"), file("proj/src/a.go", "x")]);
   assert.equal(name, "proj");
-  const project = await readFiles(name, [...files, secret]);
-  assert.deepEqual(project, { name: "proj", paths: ["README.md", "src/a.go"], texts: [{ path: "README.md", text: "Hi" }], secrets: 1, partial: false });
-  await assert.rejects(readFiles("x", [secret]), ReadError);
+  const { read, ...project } = readFiles(name, [...files, secret, { path: "big.go", open: async () => new Blob(["x".repeat(300_000)]) }]);
+  assert.deepEqual(project, { name: "proj", paths: ["README.md", "src/a.go", "big.go"], secrets: 1, partial: false, opens: 200 });
+  // A file too long to work on whole is not worked on.
+  assert.deepEqual([await read("README.md"), await read(".env"), await read("big.go")], ["Hi", "", ""]);
+  assert.throws(() => readFiles("x", [secret]), ReadError);
 });
 
 const fileEntry = (name, text = "") => ({ name, isDirectory: false, file: (ok) => ok(new Blob([text])) });
@@ -235,34 +199,4 @@ test("a dropped folder is walked batch by batch, without opening node_modules", 
   assert.deepEqual(files.map(({ path }) => path), ["a.ts", "src/b.ts"]);
   assert.equal(partial, false);
   assert.equal(await (await files[1].open()).text(), "hey");
-});
-
-test("no model is named until its Worker is deployed", () => {
-  assert.equal(WHATIF_API === "" || /^https:\/\/[a-z0-9.-]+\.workers\.dev$/.test(WHATIF_API), true);
-});
-
-test("the page plays a model's plan only when its own board allows it, and gives a reason otherwise", async (t) => {
-  const snapshot = buildSnapshot("p", NODE, []);
-  const plan = scriptedPlan(projectFacts(NODE), detectLanguages(NODE));
-  const answer = (status, body) => t.mock.method(globalThis, "fetch", async () => typeof body === "string" ? new Response(body, { status }) : Response.json(body, { status }));
-  const call = () => runWithModel(snapshot, "token", "https://demo.example");
-
-  const good = answer(200, { plan });
-  assert.deepEqual((await call()).plan, checkPlan(plan));
-  const [url, init] = good.mock.calls[0].arguments;
-  assert.equal(url, "https://demo.example/api/demo/run");
-  assert.deepEqual(JSON.parse(init.body), { token: "token", snapshot });
-
-  for (const [status, body, why] of [[200, { plan: { ...plan, turns: [] } }, "failed"], [200, {}, "failed"], [429, { reason: "used-up" }, "used-up"],
-    [429, { reason: "slow-down" }, "slow-down"], [403, { reason: "check" }, "check"], [503, { reason: "not-ready" }, "failed"], [500, "<html>", "failed"]]) {
-    answer(status, body);
-    assert.deepEqual(await call(), { why }, `${status} ${why}`);
-  }
-  t.mock.method(globalThis, "fetch", async () => { throw new TypeError("offline"); });
-  assert.deepEqual(await call(), { why: "failed" });
-});
-
-test("a link in a model's plan is not passed on", () => {
-  const plan = parsePlan({ goals, turns: [{ day: 1, title: "See www.evil.test", note: "Go to https://evil.test/x now", moves: [] }], report: "" });
-  assert.deepEqual([plan.turns[0].title, plan.turns[0].note], ["See [link]", "Go to [link] now"]);
 });

@@ -100,11 +100,38 @@
         <div class="section-head">
           <h2 id="dt-sprint-title"><svg class="icon icon-head" viewBox="0 0 640 512" aria-hidden="true" focusable="false"><path d="M0 241.1C0 161 65 96 145.1 96c38.5 0 75.4 15.3 102.6 42.5L320 210.7l72.2-72.2C419.5 111.3 456.4 96 494.9 96C575 96 640 161 640 241.1l0 29.7C640 351 575 416 494.9 416c-38.5 0-75.4-15.3-102.6-42.5L320 301.3l-72.2 72.2C220.5 400.7 183.6 416 145.1 416C65 416 0 351 0 270.9l0-29.7zM274.7 256l-72.2-72.2c-15.2-15.2-35.9-23.8-57.4-23.8C100.3 160 64 196.3 64 241.1l0 29.7c0 44.8 36.3 81.1 81.1 81.1c21.5 0 42.2-8.5 57.4-23.8L274.7 256zm90.5 0l72.2 72.2c15.2 15.2 35.9 23.8 57.4 23.8c44.8 0 81.1-36.3 81.1-81.1l0-29.7c0-44.8-36.3-81.1-81.1-81.1c-21.5 0-42.2 8.5-57.4 23.8L365.3 256z"/></svg>One sprint, step by step</h2>
           <p>
-            Follow a goal called Search round the loop. It fails a test on day 4, goes back, and
-            still has to pass every check before anyone asks the client.
+            Follow one goal round the loop. It is sent back once, and still has to pass every
+            check before anyone asks the client. The board starts with a sample. Load a project
+            and it switches to that one.
           </p>
         </div>
-        <figure class="sprint" data-sprint aria-labelledby="dt-sprint-title">
+        <noscript><p class="note">The board moves, and loads your own project, only with JavaScript. Every step of the sample is listed below.</p></noscript>
+        <div class="wi-picker" id="what-if" data-wi-drop hidden>
+          <form class="wi-link" data-wi-link novalidate>
+            <label for="wi-url">Your project: a link to a public repository</label>
+            <div class="wi-field">
+              <input id="wi-url" name="url" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="300" placeholder="github.com/owner/project" aria-describedby="wi-hosts wi-status" />
+              <button class="btn btn-primary" type="submit">Load it</button>
+            </div>
+          </form>
+          <div class="wi-folder">
+            <p id="wi-drop-title">Or drop its folder here</p>
+            <input type="file" webkitdirectory multiple hidden data-wi-folder />
+            <button class="btn btn-ghost" type="button" data-wi-choose aria-describedby="wi-hosts">Choose a folder</button>
+          </div>
+          <p class="source-note" id="wi-hosts">Links work for GitHub, GitLab.com and Bitbucket. For another host, clone the project and use its folder. Your browser may call that an upload, but loading only reads the file names, and changes nothing.</p>
+          <p class="contact-status" id="wi-status" role="status" data-wi-status></p>
+        </div>
+
+        <div class="wi-bar">
+          <h3 id="wi-title" tabindex="-1" data-wi-title>The sample sprint</h3>
+          <button class="btn btn-ghost" type="button" data-wi-sample hidden>Back to the sample</button>
+        </div>
+        <details class="wi-setup" data-wi-setup hidden>
+          <summary data-wi-setup-title></summary>
+          <dl class="spec-list" data-wi-facts></dl>
+        </details>
+        <figure class="sprint" data-sprint aria-labelledby="wi-title">
           <div class="sprint-stage">
             <svg class="loop" viewBox="0 0 640 262" role="img" aria-label="A loop shaped like a figure of eight. The first half is plan, research, code, review. The second half is QA, security, approve, learn, then back to plan.">
               <path class="loop-track" data-loop-path d="M320 130 C250 40 60 20 60 130 C60 240 250 220 320 130 C390 40 580 20 580 130 C580 240 390 220 320 130 Z"/>
@@ -244,56 +271,33 @@
             <code>99a4647</code>. Every team also holds a Daily Scrum each day.
           </figcaption>
         </figure>
-      </section>
 
-      <section id="what-if" aria-labelledby="dt-what-if-title" data-what-if>
-        <div class="section-head">
-          <h2 id="dt-what-if-title"><svg class="icon icon-head" viewBox="0 0 576 512" aria-hidden="true" focusable="false"><path d="M88.7 223.8L0 375.8 0 96C0 60.7 28.7 32 64 32l117.5 0c17 0 33.3 6.7 45.3 18.7l26.5 26.5c12 12 28.3 18.7 45.3 18.7L416 96c35.3 0 64 28.7 64 64l0 32-336 0c-22.8 0-43.8 12.1-55.3 31.8zm27.6 16.1C122.1 230 132.6 224 144 224l400 0c11.5 0 22 6.1 27.7 16.1s5.7 22.2-.1 32.1l-112 192C453.9 474 443.4 480 432 480L32 480c-11.5 0-22-6.1-27.7-16.1s-5.7-22.2 .1-32.1l112-192z"/></svg>What if it ran your project?</h2>
-          <p>
-            Give this demo a public repository or a folder. It sets up the team and the goal board
-            the way the tool would, then plays a sprint for your project. It only reads, so nothing
-            in your project changes.
-          </p>
-        </div>
-        <noscript><p class="note">The demo runs in your browser, so it needs JavaScript. The sprint above shows the same steps on a made-up project.</p></noscript>
-        <div class="what-if" data-wi-body hidden>
-          <div class="wi-sources">
-            <form class="wi-source" data-wi-link novalidate>
-              <label for="wi-url">Link to a public repository</label>
-              <input id="wi-url" name="url" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="300" placeholder="github.com/owner/project" aria-describedby="wi-hosts wi-status" />
-              <p class="source-note" id="wi-hosts">Works with GitHub, GitLab.com and Bitbucket. For any other git host, clone the project and use its folder.</p>
-              <button class="btn btn-primary" type="submit">Read the repository</button>
-            </form>
-            <div class="wi-source wi-drop" data-wi-drop>
-              <p class="wi-drop-title" id="wi-drop-title">Or drop a folder here</p>
-              <p class="source-note" id="wi-folder-note">Your browser may call this an upload. The page only reads the folder, and it stays on your computer.</p>
-              <input type="file" webkitdirectory multiple hidden data-wi-folder />
-              <button class="btn btn-ghost" type="button" data-wi-choose aria-describedby="wi-folder-note">Choose a folder</button>
-            </div>
+        <form class="wi-change" data-wi-change novalidate hidden>
+          <label for="wi-request" data-wi-ask></label>
+          <textarea id="wi-request" name="request" rows="3" maxlength="400" aria-describedby="wi-notice wi-change-status" placeholder="For example: in src/reader.ts, tell the user why a file can’t be read"></textarea>
+          <p class="source-note" id="wi-notice" data-wi-notice></p>
+          <div class="wi-model" data-wi-model hidden>
+            <label for="wi-size">Model</label>
+            <select id="wi-size" data-wi-size></select>
+            <button class="btn btn-ghost" type="button" data-wi-get></button>
+            <button class="btn btn-ghost" type="button" data-wi-remove hidden>Remove the download</button>
           </div>
-          <p class="contact-status" id="wi-status" role="status" data-wi-status></p>
-
-          <div class="wi-setup" data-wi-setup hidden>
-            <h3 tabindex="-1" data-wi-setup-title></h3>
-            <dl class="spec-list" data-wi-facts></dl>
-            <div data-wi-board></div>
-            <div class="wi-run">
-              <p data-wi-notice></p>
-              <details class="wi-sent" data-wi-sent hidden>
-                <summary>See exactly what is sent</summary>
-                <pre tabindex="0" role="region" aria-label="What is sent to the model" data-wi-sent-text></pre>
-              </details>
-              <div data-wi-check hidden></div>
-              <div class="wi-actions">
-                <button class="btn btn-primary" type="button" data-wi-run>Run the sprint</button>
-                <button class="btn btn-ghost" type="button" data-wi-script hidden>Use the script instead</button>
-              </div>
-              <p class="contact-status" role="status" data-wi-run-status></p>
-            </div>
+          <div class="wi-progress" data-wi-progress hidden>
+            <progress max="1" aria-label="Loading the model"></progress>
+            <span></span>
           </div>
-
-          <div class="wi-result" data-wi-result hidden></div>
-        </div>
+          <div class="wi-actions">
+            <button class="btn btn-primary" type="submit" data-wi-send hidden>Write the change</button>
+            <button class="btn btn-ghost" type="button" data-wi-stop hidden>Stop</button>
+            <button class="btn btn-ghost" type="button" data-wi-preview>See which code it would change</button>
+          </div>
+          <p class="contact-status" id="wi-change-status" role="status" data-wi-change-status></p>
+          <details class="wi-given" data-wi-given hidden>
+            <summary data-wi-given-title></summary>
+            <pre tabindex="0" role="region" aria-label="The code the model gets" data-wi-given-text></pre>
+          </details>
+        </form>
+        <div class="wi-result" data-wi-result hidden></div>
       </section>
 
       <section aria-labelledby="dt-roles-title">
