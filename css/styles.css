@@ -3185,11 +3185,6 @@ code {
   margin: 0;
 }
 
-/* The button beside the title is taller than it, and must clear the header too. */
-.wi-bar h3 {
-  scroll-margin-top: var(--space-4);
-}
-
 .wi-link,
 .wi-folder,
 .wi-change,
@@ -3243,8 +3238,13 @@ code {
   gap: var(--space-2) var(--space-3);
 }
 
+.wi-model label,
 .wi-model select {
-  flex: 1 1 14rem;
+  flex: 1 0 100%;
+}
+
+.wi-model select {
+  width: 100%;
 }
 
 .wi-progress {
@@ -3296,8 +3296,7 @@ code {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2) var(--space-4);
+  gap: var(--space-2) var(--space-3);
   margin: var(--space-5) 0 var(--space-3);
 }
 
@@ -3307,6 +3306,12 @@ code {
   max-width: 100%;
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+/* The buttons beside the title are taller than it, and must clear the header too. */
+.wi-bar h3 {
+  margin-right: auto;
+  scroll-margin-top: var(--space-4);
 }
 
 .wi-setup {

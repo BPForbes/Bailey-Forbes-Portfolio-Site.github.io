@@ -98,7 +98,9 @@ function fileView(file) {
 }
 function changeView(files, question) {
   const warning = make("p", "A small model wrote this in your browser, and nobody has run or tested it. It can be wrong. The checks on the board are part of the demo.", "note");
-  const parts = [make("h3", "The change, before and after"), warning];
+  const heading = make("h3", "The change, before and after");
+  heading.tabIndex = -1;
+  const parts = [heading, warning];
   if (question !== "") {
     const asks = make("p");
     asks.append(make("strong", "The Reviewer asks: "), question);
@@ -121,6 +123,7 @@ function start(section2) {
   const status = find("status");
   const title = find("title");
   const sample = find("sample");
+  const see = find("see");
   const setup = find("setup");
   const setupTitle = find("setup-title");
   const factList = find("facts");
@@ -143,7 +146,7 @@ function start(section2) {
   const givenTitle = find("given-title");
   const givenText = find("given-text");
   const result = find("result");
-  if (!player || !caption || !drop || !form || !url || !folder || !choose || !status || !title || !sample || !setup || !setupTitle || !factList || !changeForm || !ask || !wanted || !notice || !modelBox || !size || !get || !remove || !progress || !bar || !barText || !send || !stop || !preview || !changeStatus || !given || !givenTitle || !givenText || !result) return;
+  if (!player || !caption || !drop || !form || !url || !folder || !choose || !status || !title || !sample || !see || !setup || !setupTitle || !factList || !changeForm || !ask || !wanted || !notice || !modelBox || !size || !get || !remove || !progress || !bar || !barText || !send || !stop || !preview || !changeStatus || !given || !givenTitle || !givenText || !result) return;
   const sampleTitle = title.textContent ?? "";
   const sampleCaption = Array.from(caption.childNodes);
   let loaded;
@@ -182,7 +185,7 @@ function start(section2) {
     }
     wanted.value = "";
     wanted.removeAttribute("aria-invalid");
-    given.hidden = result.hidden = true;
+    given.hidden = result.hidden = see.hidden = true;
     result.replaceChildren();
   };
   const row = (term, ...details) => {
@@ -396,6 +399,10 @@ ${piece.lines.join("\n")}`).join("\n\n");
     settle();
     size.focus();
   })());
+  see.addEventListener("click", () => {
+    const heading = result.querySelector("h3");
+    if (heading) goTo(heading);
+  });
   stop.addEventListener("click", () => model.stop());
   size.addEventListener("change", () => settle());
   changeForm.addEventListener("submit", (event) => {
@@ -414,7 +421,7 @@ ${piece.lines.join("\n")}`).join("\n\n");
         return settle();
       }
       showGiven(pieces);
-      result.hidden = true;
+      result.hidden = see.hidden = true;
       let held = 0;
       const play = (run2, until) => {
         const { goals, steps } = checkPlan(requestPlan(now.facts, now.languages, run2));
@@ -456,7 +463,7 @@ ${piece.lines.join("\n")}`).join("\n\n");
         }
         play(run, UNTIL_REVIEWED);
         result.replaceChildren(...changeView(files, ""));
-        result.hidden = false;
+        result.hidden = see.hidden = false;
         say(changeStatus, "The change is below. The model is reading it again as the Reviewer\u2026", "wait");
         const question = readQuestion(await model.ask(reviewPrompt(request, files)));
         if (mine !== asked) return;

@@ -122,7 +122,9 @@ function fileView(file: FileChange): HTMLElement {
 
 function changeView(files: readonly FileChange[], question: string): HTMLElement[] {
   const warning = make("p", "A small model wrote this in your browser, and nobody has run or tested it. It can be wrong. The checks on the board are part of the demo.", "note");
-  const parts = [make("h3", "The change, before and after"), warning];
+  const heading = make("h3", "The change, before and after");
+  heading.tabIndex = -1;
+  const parts = [heading, warning];
   if (question !== "") {
     const asks = make("p");
     asks.append(make("strong", "The Reviewer asks: "), question);
@@ -146,6 +148,7 @@ function start(section: HTMLElement): void {
   const status = find("status");
   const title = find("title");
   const sample = find<HTMLButtonElement>("sample");
+  const see = find<HTMLButtonElement>("see");
   const setup = find<HTMLDetailsElement>("setup");
   const setupTitle = find("setup-title");
   const factList = find("facts");
@@ -168,7 +171,7 @@ function start(section: HTMLElement): void {
   const givenTitle = find("given-title");
   const givenText = find("given-text");
   const result = find("result");
-  if (!player || !caption || !drop || !form || !url || !folder || !choose || !status || !title || !sample || !setup || !setupTitle || !factList
+  if (!player || !caption || !drop || !form || !url || !folder || !choose || !status || !title || !sample || !see || !setup || !setupTitle || !factList
     || !changeForm || !ask || !wanted || !notice || !modelBox || !size || !get || !remove || !progress || !bar || !barText || !send || !stop || !preview || !changeStatus
     || !given || !givenTitle || !givenText || !result) return;
 
@@ -218,7 +221,7 @@ function start(section: HTMLElement): void {
     }
     wanted.value = "";
     wanted.removeAttribute("aria-invalid");
-    given.hidden = result.hidden = true;
+    given.hidden = result.hidden = see.hidden = true;
     result.replaceChildren();
   };
 
@@ -446,6 +449,10 @@ function start(section: HTMLElement): void {
     size.focus();
   })());
 
+  see.addEventListener("click", () => {
+    const heading = result.querySelector("h3");
+    if (heading) goTo(heading);
+  });
   stop.addEventListener("click", () => model.stop());
   size.addEventListener("change", () => settle());
 
@@ -465,7 +472,7 @@ function start(section: HTMLElement): void {
         return settle();
       }
       showGiven(pieces);
-      result.hidden = true;
+      result.hidden = see.hidden = true;
 
       let held = 0;
       /** Show the request's sprint up to a step, or to its end, and hold there. */
@@ -515,7 +522,7 @@ function start(section: HTMLElement): void {
 
         play(run, UNTIL_REVIEWED);
         result.replaceChildren(...changeView(files, ""));
-        result.hidden = false;
+        result.hidden = see.hidden = false;
         say(changeStatus, "The change is below. The model is reading it again as the Reviewer…", "wait");
         const question = readQuestion(await model.ask(reviewPrompt(request, files)));
         if (mine !== asked) return;

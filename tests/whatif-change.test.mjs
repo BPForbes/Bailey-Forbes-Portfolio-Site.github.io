@@ -163,7 +163,7 @@ test("a model that fails or is stopped rejects what was asked, and the next ques
   const again = ask(model);
   assert.equal(made.length, 2);
   made[1].onerror({ message: "" });
-  await assert.rejects(again, /worker/);
+  await assert.rejects(again, /script did not load/);
   assert.equal(made[1].ended, true);
 });
 
@@ -171,6 +171,7 @@ test("a failure is put in words a visitor can act on", () => {
   for (const [error, says] of [["DeviceLostError: x", /graphics memory/], ["QuotaExceededError", /no room/], ["TypeError: Failed to fetch", /download/], ["?", /Try again/]]) {
     assert.match(whyFailed(new Error(error)), says);
   }
+  assert.match(whyFailed(new Error("odd\nthing https://x")), /Try again\. \(The browser said: odd thing/);
 });
 
 test("a browser with no graphics adapter runs no model", async () => {

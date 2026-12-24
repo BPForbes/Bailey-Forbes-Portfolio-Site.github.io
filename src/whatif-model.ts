@@ -4,6 +4,7 @@
  * (src/whatif-worker.ts). The model runs on the visitor's own computer, so there
  * is no account, no key and no cost to anyone, and nothing they load leaves it.
  */
+import { plainText } from "./whatif-project.js";
 import type { Prompt } from "./whatif-team.js";
 
 export interface BrowserModel {
@@ -60,13 +61,17 @@ export async function room(): Promise<number | undefined> {
   }
 }
 
-/** Why the model stopped, in words for the visitor. */
+/** Why the model stopped, in words for the visitor, with the browser's own words after them for whoever has to find the cause. */
 export function whyFailed(error: unknown): string {
-  const said = String(error);
+  const said = plainText(error instanceof Error ? error.message : String(error), 160);
+  return `${reason(String(error))}${said === "" ? "" : ` (The browser said: ${said})`}`;
+}
+
+function reason(said: string): string {
   if (/quota|storage is full/i.test(said)) return "This browser has no room left for the model. Free some space, or pick the smaller one.";
   if (/device ?lost|out ?of ?memory|OOM|maxBufferSize|maxStorageBufferBindingSize/i.test(said)) return "This computer’s graphics memory is too small for that model. Close other tabs, or pick the smaller one.";
-  if (/fetch|network|load failed|cache\.add/i.test(said)) return "The download did not finish. Check your connection and try again. What already came is kept.";
-  return "The model stopped, and this browser did not say why. Try again.";
+  if (/fetch|network|load failed|did not load|cache/i.test(said)) return "The download did not finish. Check your connection and try again. What already came is kept.";
+  return "The model stopped. Try again.";
 }
 
 export class Stopped extends Error {}
@@ -115,7 +120,7 @@ export function createModel(spawn: () => WorkerLike = () => new Worker("/js/what
       if ("error" in data) each.reject(new Error(data.error));
       else each.resolve(data.text);
     };
-    made.onerror = (event) => end(new Error(event.message || "the worker could not be fetched"));
+    made.onerror = (event) => end(new Error(event.message || "the model’s script did not load"));
     return worker = made;
   };
 

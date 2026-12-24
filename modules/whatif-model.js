@@ -1,3 +1,4 @@
+import { plainText } from "./whatif-project.js";
 const MODELS = [
   { id: "small", f16: "Qwen2.5-Coder-1.5B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-Coder-1.5B-Instruct-q4f32_1-MLC", label: "Smaller: Qwen2.5-Coder 1.5B", download: 0.9, memory: 2, files: 1 },
   { id: "large", f16: "Qwen2.5-Coder-7B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-Coder-7B-Instruct-q4f32_1-MLC", label: "Better at code: Qwen2.5-Coder 7B", download: 4.3, memory: 6, files: 3 }
@@ -19,11 +20,14 @@ async function room() {
   }
 }
 function whyFailed(error) {
-  const said = String(error);
+  const said = plainText(error instanceof Error ? error.message : String(error), 160);
+  return `${reason(String(error))}${said === "" ? "" : ` (The browser said: ${said})`}`;
+}
+function reason(said) {
   if (/quota|storage is full/i.test(said)) return "This browser has no room left for the model. Free some space, or pick the smaller one.";
   if (/device ?lost|out ?of ?memory|OOM|maxBufferSize|maxStorageBufferBindingSize/i.test(said)) return "This computer\u2019s graphics memory is too small for that model. Close other tabs, or pick the smaller one.";
-  if (/fetch|network|load failed|cache\.add/i.test(said)) return "The download did not finish. Check your connection and try again. What already came is kept.";
-  return "The model stopped, and this browser did not say why. Try again.";
+  if (/fetch|network|load failed|did not load|cache/i.test(said)) return "The download did not finish. Check your connection and try again. What already came is kept.";
+  return "The model stopped. Try again.";
 }
 class Stopped extends Error {
 }
@@ -48,7 +52,7 @@ function createModel(spawn = () => new Worker("/js/whatif-worker.js", { type: "m
       if ("error" in data) each.reject(new Error(data.error));
       else each.resolve(data.text);
     };
-    made.onerror = (event) => end(new Error(event.message || "the worker could not be fetched"));
+    made.onerror = (event) => end(new Error(event.message || "the model\u2019s script did not load"));
     return worker = made;
   };
   const send = (message, progress = () => {
