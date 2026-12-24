@@ -138,7 +138,11 @@ function mountSprint(figure: HTMLElement): void {
   const length = path.getTotalLength();
 
   let index = 0;
-  let position: number = LOOP_STOPS[steps[0]?.stop ?? "plan"];
+  // Both count laps, so 1.1 is "plan" on the second time round. The marker is
+  // drawn at `drawn` and heads for `target`; a step taken mid-move carries on
+  // from where the marker is.
+  let target: number = LOOP_STOPS[steps[0]?.stop ?? "plan"];
+  let drawn = target;
   let frame = 0;
   let timer = 0;
   let playing = false;
@@ -146,29 +150,31 @@ function mountSprint(figure: HTMLElement): void {
   let taken = false;
 
   const placeToken = (at: number): void => {
+    drawn = at;
     const point = path.getPointAtLength((((at % 1) + 1) % 1) * length);
     token.setAttribute("transform", `translate(${point.x.toFixed(2)} ${point.y.toFixed(2)})`);
   };
 
-  const moveToken = (from: number, delta: number): void => {
+  const moveToken = (delta: number): void => {
     window.cancelAnimationFrame(frame);
-    const end = from + delta;
-    if (delta === 0 || prefersReducedMotion()) {
+    target += delta;
+    const from = drawn;
+    const end = target;
+    if (end === from || prefersReducedMotion()) {
       placeToken(end);
       return;
     }
     const started = performance.now();
     const draw = (now: number): void => {
-      const t = Math.min(1, (now - started) / TRAVEL_MS);
-      placeToken(from + delta * easeInOut(t));
+      const t = Math.min(1, Math.max(0, (now - started) / TRAVEL_MS));
+      placeToken(from + (end - from) * easeInOut(t));
       if (t < 1) frame = window.requestAnimationFrame(draw);
     };
     frame = window.requestAnimationFrame(draw);
   };
 
   /** Put each card in its column, sliding from where it was (a FLIP move). */
-  const moveCards = (step: SprintStep): void => {
-    const animate = !prefersReducedMotion();
+  const moveCards = (step: SprintStep, animate: boolean): void => {
     const before = new Map(cards.map((card) => [card, card.getBoundingClientRect()]));
     for (const card of cards) {
       const column = columns.get(step.goals.get(card.dataset.goal ?? "") ?? "");
@@ -195,33 +201,35 @@ function mountSprint(figure: HTMLElement): void {
     if (on) schedule();
   };
 
-  const show = (target: number, announce: boolean): void => {
-    const step = steps[target];
+  const show = (to: number, announce: boolean): void => {
+    const step = steps[to];
     const previous = steps[index];
-    const item = items[target];
+    const item = items[to];
     if (!step || !previous || !item) return;
 
-    const sentBack = target === index + 1 && item.hasAttribute("data-sent-back");
-    const jump = target !== index + 1;
+    const sentBack = to === index + 1 && item.hasAttribute("data-sent-back");
+    const jump = to !== index + 1;
     const delta = jump ? LOOP_STOPS[step.stop] - LOOP_STOPS[previous.stop] : travel(previous.stop, step.stop, sentBack);
-    moveToken(position, delta);
-    position = LOOP_STOPS[step.stop];
-    index = target;
+    moveToken(delta);
+    index = to;
 
     figure.toggleAttribute("data-is-sent-back", item.hasAttribute("data-sent-back"));
     for (const [name, el] of stops) el.toggleAttribute("data-current", name === step.stop);
-    items.forEach((el, at) => el.toggleAttribute("data-current", at === target));
+    items.forEach((el, at) => el.toggleAttribute("data-current", at === to));
     days.forEach((el, at) => {
       el.toggleAttribute("data-current", at + 1 === step.day);
       el.toggleAttribute("data-past", at + 1 < step.day);
     });
-    moveCards(step);
+    moveCards(step, !prefersReducedMotion());
 
-    count.textContent = `Step ${target + 1} of ${steps.length} · day ${step.day}`;
-    back.disabled = target === 0;
-    next.disabled = target === steps.length - 1;
+    count.textContent = `Step ${to + 1} of ${steps.length} · day ${step.day}`;
+    back.disabled = to === 0;
+    next.disabled = to === steps.length - 1;
     // Spoken only when the reader moved it; a playing figure must not talk over them.
-    if (announce) status.textContent = `Step ${target + 1} of ${steps.length}. ${item.innerText.replace(/\s+/g, " ").trim()}`;
+    if (announce) {
+      const words = Array.from(item.children, (part) => (part.textContent ?? "").replace(/\s+/g, " ").trim().replace(/\.$/, ""));
+      status.textContent = `Step ${to + 1} of ${steps.length}. ${words.join(". ")}.`;
+    }
   };
 
   function schedule(): void {
@@ -265,7 +273,10 @@ function mountSprint(figure: HTMLElement): void {
   figure.dataset.ready = "true";
   controls.hidden = false;
   count.hidden = false;
-  placeToken(position);
+  // The page is written as the last step leaves the board; put it back to the
+  // first before anything is seen to move.
+  const opening = steps[0];
+  if (opening) moveCards(opening, false);
   show(0, false);
   setPlaying(false);
 

@@ -79,32 +79,35 @@ function mountSprint(figure) {
   const days = Array.from(figure.querySelectorAll("[data-sprint-day]"));
   const length = path.getTotalLength();
   let index = 0;
-  let position = LOOP_STOPS[steps[0]?.stop ?? "plan"];
+  let target = LOOP_STOPS[steps[0]?.stop ?? "plan"];
+  let drawn = target;
   let frame = 0;
   let timer = 0;
   let playing = false;
   let taken = false;
   const placeToken = (at) => {
+    drawn = at;
     const point = path.getPointAtLength((at % 1 + 1) % 1 * length);
     token.setAttribute("transform", `translate(${point.x.toFixed(2)} ${point.y.toFixed(2)})`);
   };
-  const moveToken = (from, delta) => {
+  const moveToken = (delta) => {
     window.cancelAnimationFrame(frame);
-    const end = from + delta;
-    if (delta === 0 || prefersReducedMotion()) {
+    target += delta;
+    const from = drawn;
+    const end = target;
+    if (end === from || prefersReducedMotion()) {
       placeToken(end);
       return;
     }
     const started = performance.now();
     const draw = (now) => {
-      const t = Math.min(1, (now - started) / TRAVEL_MS);
-      placeToken(from + delta * easeInOut(t));
+      const t = Math.min(1, Math.max(0, (now - started) / TRAVEL_MS));
+      placeToken(from + (end - from) * easeInOut(t));
       if (t < 1) frame = window.requestAnimationFrame(draw);
     };
     frame = window.requestAnimationFrame(draw);
   };
-  const moveCards = (step2) => {
-    const animate = !prefersReducedMotion();
+  const moveCards = (step2, animate) => {
     const before = new Map(cards.map((card) => [card, card.getBoundingClientRect()]));
     for (const card of cards) {
       const column = columns.get(step2.goals.get(card.dataset.goal ?? "") ?? "");
@@ -129,29 +132,31 @@ function mountSprint(figure) {
     playLabel.textContent = on ? "Pause" : index === steps.length - 1 ? "Replay" : "Play";
     if (on) schedule();
   };
-  const show = (target, announce) => {
-    const step2 = steps[target];
+  const show = (to, announce) => {
+    const step2 = steps[to];
     const previous = steps[index];
-    const item = items[target];
+    const item = items[to];
     if (!step2 || !previous || !item) return;
-    const sentBack = target === index + 1 && item.hasAttribute("data-sent-back");
-    const jump = target !== index + 1;
+    const sentBack = to === index + 1 && item.hasAttribute("data-sent-back");
+    const jump = to !== index + 1;
     const delta = jump ? LOOP_STOPS[step2.stop] - LOOP_STOPS[previous.stop] : travel(previous.stop, step2.stop, sentBack);
-    moveToken(position, delta);
-    position = LOOP_STOPS[step2.stop];
-    index = target;
+    moveToken(delta);
+    index = to;
     figure.toggleAttribute("data-is-sent-back", item.hasAttribute("data-sent-back"));
     for (const [name, el] of stops) el.toggleAttribute("data-current", name === step2.stop);
-    items.forEach((el, at) => el.toggleAttribute("data-current", at === target));
+    items.forEach((el, at) => el.toggleAttribute("data-current", at === to));
     days.forEach((el, at) => {
       el.toggleAttribute("data-current", at + 1 === step2.day);
       el.toggleAttribute("data-past", at + 1 < step2.day);
     });
-    moveCards(step2);
-    count.textContent = `Step ${target + 1} of ${steps.length} \xB7 day ${step2.day}`;
-    back.disabled = target === 0;
-    next.disabled = target === steps.length - 1;
-    if (announce) status.textContent = `Step ${target + 1} of ${steps.length}. ${item.innerText.replace(/\s+/g, " ").trim()}`;
+    moveCards(step2, !prefersReducedMotion());
+    count.textContent = `Step ${to + 1} of ${steps.length} \xB7 day ${step2.day}`;
+    back.disabled = to === 0;
+    next.disabled = to === steps.length - 1;
+    if (announce) {
+      const words = Array.from(item.children, (part) => (part.textContent ?? "").replace(/\s+/g, " ").trim().replace(/\.$/, ""));
+      status.textContent = `Step ${to + 1} of ${steps.length}. ${words.join(". ")}.`;
+    }
   };
   function schedule() {
     timer = window.setTimeout(() => {
@@ -191,7 +196,8 @@ function mountSprint(figure) {
   figure.dataset.ready = "true";
   controls.hidden = false;
   count.hidden = false;
-  placeToken(position);
+  const opening = steps[0];
+  if (opening) moveCards(opening, false);
   show(0, false);
   setPlaying(false);
   let resume = false;
