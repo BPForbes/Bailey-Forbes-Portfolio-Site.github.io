@@ -1,8 +1,13 @@
-import { MLCEngine, hasModelInCache, prebuiltAppConfig } from "@mlc-ai/web-llm";
-import { MODEL_ID, SOURCES, forget, loadFromFirst } from "./whatif-host.js";
+import { MLCEngine, hasModelInCache, modelLibURLPrefix, modelVersion } from "@mlc-ai/web-llm";
+import { MODEL_ID, SETTINGS, SOURCES, forget, loadFromFirst } from "./whatif-host.js";
 const scope = self;
 const appConfig = {
-  model_list: SOURCES.flatMap(({ id, address }) => prebuiltAppConfig.model_list.filter(({ model_id }) => model_id === MODEL_ID).map((listed) => ({ ...listed, model_id: id, model: address })))
+  model_list: SOURCES.map(({ id, address }) => ({
+    ...SETTINGS,
+    model_id: id,
+    model: address,
+    model_lib: `${modelLibURLPrefix}${modelVersion}/${MODEL_ID.replace("-MLC", "_cs256-webgpu.wasm")}`
+  }))
 };
 const engine = new MLCEngine({ appConfig });
 async function answer(message) {

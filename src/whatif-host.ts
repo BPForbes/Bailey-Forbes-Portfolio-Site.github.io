@@ -12,13 +12,43 @@ export interface Source {
 }
 
 /** WebLLM's name for the model. The 32-bit kind also runs on graphics cards without 16-bit numbers. */
-export const MODEL_ID = "Qwen2.5-Coder-1.5B-Instruct-q4f32_1-MLC";
+export const MODEL_ID = "LFM3-1.7B-q4f32_1-MLC";
+/** The version of its files that BPForbes/WebLLM-Host publishes. */
+const REVISION = "e7f24c15eb24d2c21418067a39f87961f05fd992";
 
 /** In the order they are tried. Both hold the same files. */
 export const SOURCES: readonly Source[] = [
   { id: `${MODEL_ID}-pages`, address: "https://bpforbes.github.io/WebLLM-Host/resolve/main/" },
-  { id: MODEL_ID, address: `https://huggingface.co/mlc-ai/${MODEL_ID}/resolve/main/` },
+  { id: MODEL_ID, address: `https://huggingface.co/mlc-ai/${MODEL_ID}/resolve/${REVISION}/` },
 ];
+
+/**
+ * What WebLLM needs to run the model. WebLLM 0.2.89 does not list it yet, so this is the
+ * entry from its main branch, read 24 Dec 2026, with one change: `role_empty_sep` starts each
+ * answer after an empty thought, as the model's own template does when thinking is off.
+ * The short answers this page asks for have no room for a thought.
+ */
+export const SETTINGS = {
+  vram_required_MB: 2560,
+  low_resource_required: false,
+  overrides: {
+    context_window_size: 4096,
+    // WebLLM replaces the whole template, so the rest repeats the model's mlc-chat-config.json.
+    conv_template: {
+      system_template: "<|im_start|>system\n{system_message}<|im_end|>\n",
+      system_message: "",
+      system_prefix_token_ids: [124894],
+      add_role_after_system_message: true,
+      roles: { user: "<|im_start|>user", assistant: "<|im_start|>assistant", tool: "" },
+      role_templates: { user: "{user_message}", assistant: "{assistant_message}", tool: "{tool_message}" },
+      role_content_sep: "\n",
+      role_empty_sep: "\n<think></think>",
+      seps: ["<|im_end|>\n"],
+      stop_str: ["<|im_end|>"],
+      stop_token_ids: [124900],
+    },
+  },
+};
 
 export type Trouble = "room" | "graphics" | "download" | "other";
 

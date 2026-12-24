@@ -9,14 +9,14 @@ import { plainText } from "./whatif-project.js";
 import type { Prompt } from "./whatif-team.js";
 
 /**
- * The one model on offer (src/whatif-host.ts). It is Apache-2.0. Memory is WebLLM 0.2.89's
- * own figure, and the download is the size of its files on Hugging Face, read 24 Dec 2026.
+ * The one model on offer (src/whatif-host.ts). It is under the LFM Open License v1.0. Memory is
+ * WebLLM's own figure, and the download is the size of its files on Hugging Face, read 24 Dec 2026.
  */
 export const MODEL = {
-  label: "Qwen2.5-Coder 1.5B",
+  label: "LFM3 1.7B",
   /** Gigabytes to fetch, and of graphics memory to run. */
-  download: 0.9,
-  memory: 2,
+  download: 1,
+  memory: 2.6,
   /** How many files one request may change. Each is its own question to the model. */
   files: 1,
 } as const;

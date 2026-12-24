@@ -1,10 +1,10 @@
 import { troubleIn } from "./whatif-host.js";
 import { plainText } from "./whatif-project.js";
 const MODEL = {
-  label: "Qwen2.5-Coder 1.5B",
+  label: "LFM3 1.7B",
   /** Gigabytes to fetch, and of graphics memory to run. */
-  download: 0.9,
-  memory: 2,
+  download: 1,
+  memory: 2.6,
   /** How many files one request may change. Each is its own question to the model. */
   files: 1
 };

@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { prebuiltAppConfig } from "@mlc-ai/web-llm";
 import { MODEL } from "../modules/whatif-model.js";
-import { MODEL_ID, SOURCES, forget, loadFromFirst, troubleIn } from "../modules/whatif-host.js";
+import { MODEL_ID, SETTINGS, SOURCES, forget, loadFromFirst, troubleIn } from "../modules/whatif-host.js";
 
 const [pages, face] = SOURCES;
 const down = () => { throw new TypeError("Failed to fetch"); };
@@ -75,12 +75,13 @@ test("removing takes every file from both addresses, without asking either, and 
   await forget(store({}), pages.address);
 });
 
-test("the model is one the installed WebLLM lists, with the memory the page says and no need of 16-bit numbers", async () => {
-  const listed = prebuiltAppConfig.model_list.find(({ model_id }) => model_id === MODEL_ID);
-  assert.ok(listed);
-  assert.equal(listed.required_features, undefined);
-  assert.ok(listed.vram_required_MB <= MODEL.memory * 1000, `${listed.vram_required_MB}`);
-  assert.equal(face.address, `${listed.model}/resolve/main/`);
+test("the model needs the memory the page says and no 16-bit numbers, and starts its answers without a thought", async () => {
+  assert.equal(SETTINGS.required_features, undefined);
+  assert.ok(SETTINGS.vram_required_MB <= MODEL.memory * 1000, `${SETTINGS.vram_required_MB}`);
+  assert.equal(SETTINGS.overrides.conv_template.role_empty_sep, "\n<think></think>");
+  // Once the installed WebLLM lists the model, its own entry should replace SETTINGS, all but `role_empty_sep`.
+  assert.equal(prebuiltAppConfig.model_list.find(({ model_id }) => model_id === MODEL_ID), undefined);
+  assert.match(face.address, new RegExp(`/mlc-ai/${MODEL_ID}/resolve/[0-9a-f]{40}/$`));
   // WebLLM adds `resolve/main/` to any other address, so ours has to hold a `/resolve/` folder.
   for (const { address } of SOURCES) assert.match(address, /^https:\/\/.+\/resolve\/.+\/$/);
   assert.equal(new Set(SOURCES.map(({ id }) => id)).size, SOURCES.length);
