@@ -77,15 +77,15 @@ if(q.get("show")){
     for(const x of run(f,TARGET_SCRIPT)) log.push(`${tag} target ${x.w}x${x.h} "${x.text}" ${x.sel}`);
     const ids=[...d.querySelectorAll("[id]")].map(x=>x.id), dup=ids.filter((x,i)=>ids.indexOf(x)!==i); if(dup.length) log.push(tag+" duplicate ids "+dup);
     const next=d.querySelector("[data-sprint-next]");
-    if(next){ const hs=new Set(), seen=[]; for(let i=0;i<15;i++){ hs.add(d.querySelector("[data-sprint]").offsetHeight); seen.push(d.querySelector("[data-sprint-count]").textContent);
+    if(next){ const hs=new Set(), seen=[]; for(let i=0;i<15;i++){ hs.add(d.querySelector("[data-sprint]").offsetHeight); seen.push(d.querySelector("[data-sprint-count]").textContent); await wait(220);
         for(const l of run(f,CONTRAST_SCRIPT)) log.push(`${tag} step ${i+1} contrast ${l.r} "${l.text}"`);
         const say=d.querySelector(".sprint-say"); if(say.scrollWidth>say.clientWidth) log.push(tag+` step ${i+1} say overflow`);
-        next.click(); await wait(30);} 
+        next.click(); await wait(0);} 
       if(hs.size!==1) log.push(tag+" figure height changes "+[...hs]); if(!/15 of 15/.test(seen.at(-1))) log.push(tag+" last step "+seen.at(-1)); if(!next.disabled||d.activeElement===next) log.push(tag+" next at end"); }
     f.remove(); };
   let n=0;
   for(const r of R){ localStorage.setItem("bf-display",JSON.stringify({theme:r[0],contrast:r[1],motion:"reduced"}));
-    for(const p of pages){ await Promise.all([320,390,768,1000,1280].map(w=>one(r,w,p))); n+=5; out.textContent=n+" done"; } }
+    for(const p of (q.get("p")?[q.get("p")]:pages)){ await Promise.all([335,405,783,1015,1295].map(w=>one(r,w,p))); n+=5; out.textContent=n+" done"; } }
   if(saved===null) localStorage.removeItem("bf-display"); else localStorage.setItem("bf-display",saved);
   out.textContent=n+" checked, "+log.length+" findings\n"+[...new Set(log)].slice(0,80).join("\n"); document.title="finished";
 }
