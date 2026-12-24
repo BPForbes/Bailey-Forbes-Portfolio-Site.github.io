@@ -152,7 +152,7 @@ function start(section2) {
   const model = createModel();
   let kind;
   let ready;
-  let writing = false;
+  let doing = "idle";
   const busy = (on) => {
     for (const button of [form.querySelector("button"), choose]) if (button) button.disabled = on;
   };
@@ -160,7 +160,7 @@ function start(section2) {
   const settle = (state = "idle") => {
     const idle = state === "idle";
     const pick = chosen();
-    writing = state === "writing";
+    doing = state;
     size.disabled = get.disabled = remove.disabled = preview.disabled = !idle;
     send.hidden = ready === void 0;
     send.disabled = !idle;
@@ -172,14 +172,16 @@ function start(section2) {
   };
   const clear = () => {
     asked += 1;
-    if (writing) {
+    if (doing === "writing") {
       model.stop();
       ready = void 0;
     }
-    settle();
+    if (doing !== "loading") {
+      settle();
+      say(changeStatus, "");
+    }
     wanted.value = "";
     wanted.removeAttribute("aria-invalid");
-    say(changeStatus, "");
     given.hidden = result.hidden = true;
     result.replaceChildren();
   };
@@ -400,7 +402,7 @@ ${piece.lines.join("\n")}`).join("\n\n");
     event.preventDefault();
     const now = loaded;
     const using = ready;
-    if (!now || !using || writing) return;
+    if (!now || !using || doing !== "idle") return;
     void (async () => {
       const mine = ++asked;
       const request = plainText(wanted.value, MAX_REQUEST);

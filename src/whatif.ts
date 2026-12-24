@@ -182,7 +182,7 @@ function start(section: HTMLElement): void {
   let kind: "f16" | "f32" | undefined;
   /** The model that is ready to be asked. */
   let ready: (typeof MODELS)[number] | undefined;
-  let writing = false;
+  let doing: "idle" | "loading" | "writing" = "idle";
 
   const busy = (on: boolean): void => {
     for (const button of [form.querySelector("button"), choose]) if (button) button.disabled = on;
@@ -190,10 +190,10 @@ function start(section: HTMLElement): void {
   const chosen = (): (typeof MODELS)[number] | undefined => MODELS.find(({ id }) => id === size.value);
 
   /** Every control of the form, as things stand. */
-  const settle = (state: "idle" | "loading" | "writing" = "idle"): void => {
+  const settle = (state: typeof doing = "idle"): void => {
     const idle = state === "idle";
     const pick = chosen();
-    writing = state === "writing";
+    doing = state;
     size.disabled = get.disabled = remove.disabled = preview.disabled = !idle;
     send.hidden = ready === undefined;
     send.disabled = !idle;
@@ -207,15 +207,17 @@ function start(section: HTMLElement): void {
   /** The change form and what came of it, cleared for another project or for the sample. */
   const clear = (): void => {
     asked += 1;
-    // A model in the middle of an answer is stopped; one that is ready stays ready.
-    if (writing) {
+    // A model in the middle of an answer is stopped; one that is ready stays ready, and a download carries on.
+    if (doing === "writing") {
       model.stop();
       ready = undefined;
     }
-    settle();
+    if (doing !== "loading") {
+      settle();
+      say(changeStatus, "");
+    }
     wanted.value = "";
     wanted.removeAttribute("aria-invalid");
-    say(changeStatus, "");
     given.hidden = result.hidden = true;
     result.replaceChildren();
   };
@@ -451,7 +453,7 @@ function start(section: HTMLElement): void {
     event.preventDefault();
     const now = loaded;
     const using = ready;
-    if (!now || !using || writing) return;
+    if (!now || !using || doing !== "idle") return;
     void (async () => {
       const mine = ++asked;
       const request = plainText(wanted.value, MAX_REQUEST);

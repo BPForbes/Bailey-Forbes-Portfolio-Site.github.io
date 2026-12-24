@@ -3185,6 +3185,11 @@ code {
   margin: 0;
 }
 
+/* The button beside the title is taller than it, and must clear the header too. */
+.wi-bar h3 {
+  scroll-margin-top: var(--space-4);
+}
+
 .wi-link,
 .wi-folder,
 .wi-change,
