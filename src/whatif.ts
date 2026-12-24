@@ -13,7 +13,6 @@
  *
  * Every word from a project or a model is put in with `textContent`.
  */
-import { folder as fakeFolder, standIn, standing } from "./whatif-standin.js";
 import { prefersReducedMotion } from "./display.js";
 import { icon } from "./icons.js";
 import { mountSprint } from "./sprint.js";
@@ -179,9 +178,7 @@ function start(section: HTMLElement): void {
   // Only the newest reading, and the newest request about what it loaded, may change the page.
   let reading = 0;
   let asked = 0;
-  const model = standing === "yes" ? createModel(standIn) : createModel();
-  if (standing) say(status, "TEST PAGE: the model's answers here are stand-ins, not a real model.", "error");
-  if (standing === "folder") void fakeFolder(drop).catch((e: unknown) => say(status, `folder test failed: ${String(e)}`, "error"));
+  const model = createModel();
   let kind: "f16" | "f32" | undefined;
   /** The model that is ready to be asked. */
   let ready: (typeof MODELS)[number] | undefined;
@@ -544,7 +541,6 @@ function start(section: HTMLElement): void {
   if (MODELS.some(({ id }) => id === kept.read())) size.value = kept.read();
   settle();
   void graphics().then((found) => {
-    found = standing ? "f16" : found;
     kind = found;
     modelBox.hidden = found === undefined;
     notice.textContent = found === undefined
