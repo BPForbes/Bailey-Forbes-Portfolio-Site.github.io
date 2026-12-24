@@ -2979,8 +2979,8 @@ code {
 }
 
 .sprint-controls {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: var(--space-2);
   margin-top: var(--space-4);
 }
@@ -2992,11 +2992,6 @@ code {
 
 .sprint-controls .btn {
   padding-inline: var(--space-3);
-}
-
-/* Wide enough for "Play again", so the row does not shuffle as it changes. */
-.sprint-controls [data-sprint-play] {
-  min-width: 9.5rem;
 }
 
 .sprint-controls .btn:disabled {
@@ -3129,7 +3124,7 @@ code {
 
 @container (min-width: 38rem) {
   .sprint-stage {
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
     gap: var(--space-5);
   }
 
@@ -3140,7 +3135,7 @@ code {
 
   .loop-stop text,
   .loop-half {
-    font-size: 23px;
+    font-size: 26px;
   }
 
   .board {

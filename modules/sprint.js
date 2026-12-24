@@ -73,7 +73,9 @@ function mountSprint(figure) {
   const columns = new Map(
     Array.from(figure.querySelectorAll("[data-board-state]")).map((el) => [el.dataset.boardState ?? "", el])
   );
-  const cards = Array.from(figure.querySelectorAll("[data-goal]"));
+  const cards = Array.from(figure.querySelectorAll("[data-goal]")).sort(
+    (a, b) => (a.dataset.goal ?? "").localeCompare(b.dataset.goal ?? "")
+  );
   const days = Array.from(figure.querySelectorAll("[data-sprint-day]"));
   const length = path.getTotalLength();
   let index = 0;
@@ -107,7 +109,7 @@ function mountSprint(figure) {
     for (const card of cards) {
       const column = columns.get(step2.goals.get(card.dataset.goal ?? "") ?? "");
       const list = column?.querySelector("[data-board-cards]");
-      if (list && card.parentElement !== list) list.append(card);
+      if (list) list.append(card);
     }
     if (!animate) return;
     for (const card of cards) {
@@ -124,7 +126,7 @@ function mountSprint(figure) {
     playing = on;
     window.clearTimeout(timer);
     play.dataset.state = on ? "playing" : "paused";
-    playLabel.textContent = on ? "Pause" : index === steps.length - 1 ? "Play again" : "Play";
+    playLabel.textContent = on ? "Pause" : index === steps.length - 1 ? "Replay" : "Play";
     if (on) schedule();
   };
   const show = (target, announce) => {

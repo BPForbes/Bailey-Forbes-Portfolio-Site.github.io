@@ -130,7 +130,10 @@ function mountSprint(figure: HTMLElement): void {
   const columns = new Map(
     Array.from(figure.querySelectorAll<HTMLElement>("[data-board-state]")).map((el) => [el.dataset.boardState ?? "", el]),
   );
-  const cards = Array.from(figure.querySelectorAll<HTMLElement>("[data-goal]"));
+  // In goal order, so cards that share a column always stack the same way.
+  const cards = Array.from(figure.querySelectorAll<HTMLElement>("[data-goal]")).sort((a, b) =>
+    (a.dataset.goal ?? "").localeCompare(b.dataset.goal ?? ""),
+  );
   const days = Array.from(figure.querySelectorAll<HTMLElement>("[data-sprint-day]"));
   const length = path.getTotalLength();
 
@@ -170,7 +173,7 @@ function mountSprint(figure: HTMLElement): void {
     for (const card of cards) {
       const column = columns.get(step.goals.get(card.dataset.goal ?? "") ?? "");
       const list = column?.querySelector("[data-board-cards]");
-      if (list && card.parentElement !== list) list.append(card);
+      if (list) list.append(card);
     }
     if (!animate) return;
     for (const card of cards) {
@@ -188,7 +191,7 @@ function mountSprint(figure: HTMLElement): void {
     playing = on;
     window.clearTimeout(timer);
     play.dataset.state = on ? "playing" : "paused";
-    playLabel.textContent = on ? "Pause" : index === steps.length - 1 ? "Play again" : "Play";
+    playLabel.textContent = on ? "Pause" : index === steps.length - 1 ? "Replay" : "Play";
     if (on) schedule();
   };
 
