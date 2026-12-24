@@ -43,6 +43,13 @@ function travel(from, to, sentBack) {
   if (sentBack) return delta > 0 ? delta - 1 : delta;
   return delta > 0 ? delta : delta + 1;
 }
+function travelBetween(steps, from, to) {
+  const start = steps[from];
+  const end = steps[to];
+  if (!start || !end) return 0;
+  if (to === from - 1) return 0 - travel(end.stop, start.stop, start.sentBack);
+  return travel(start.stop, end.stop, to === from + 1 && end.sentBack);
+}
 function readingTime(text) {
   const words = text.trim().split(/\s+/).filter(Boolean).length;
   return Math.max(3800, 1600 + words * 260);
@@ -78,6 +85,10 @@ function mountSprint(figure) {
   );
   const days = Array.from(figure.querySelectorAll("[data-sprint-day]"));
   const length = path.getTotalLength();
+  const route = steps.map((each, at) => ({
+    stop: each.stop,
+    sentBack: items[at]?.hasAttribute("data-sent-back") ?? false
+  }));
   let index = 0;
   let target = LOOP_STOPS[steps[0]?.stop ?? "plan"];
   let drawn = target;
@@ -134,13 +145,9 @@ function mountSprint(figure) {
   };
   const show = (to, announce) => {
     const step2 = steps[to];
-    const previous = steps[index];
     const item = items[to];
-    if (!step2 || !previous || !item) return;
-    const sentBack = to === index + 1 && item.hasAttribute("data-sent-back");
-    const jump = to !== index + 1;
-    const delta = jump ? LOOP_STOPS[step2.stop] - LOOP_STOPS[previous.stop] : travel(previous.stop, step2.stop, sentBack);
-    moveToken(delta);
+    if (!step2 || !item) return;
+    moveToken(travelBetween(route, index, to));
     index = to;
     figure.toggleAttribute("data-is-sent-back", item.hasAttribute("data-sent-back"));
     for (const [name, el] of stops) el.toggleAttribute("data-current", name === step2.stop);
@@ -217,9 +224,15 @@ function mountSprint(figure) {
     },
     { threshold: 0.35 }
   ).observe(figure);
-  document.addEventListener("display-change", () => {
-    if (prefersReducedMotion() && playing) setPlaying(false);
-  });
+  const onMotionChange = () => {
+    if (!prefersReducedMotion()) return;
+    if (playing) setPlaying(false);
+    window.cancelAnimationFrame(frame);
+    placeToken(target);
+    for (const card of cards) for (const animation of card.getAnimations()) animation.cancel();
+  };
+  document.addEventListener("display-change", onMotionChange);
+  window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", onMotionChange);
 }
 function mountSprints() {
   document.querySelectorAll("[data-sprint]").forEach(mountSprint);
@@ -232,5 +245,6 @@ export {
   parseGoals,
   parseStep,
   readingTime,
-  travel
+  travel,
+  travelBetween
 };

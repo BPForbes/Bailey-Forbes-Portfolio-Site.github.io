@@ -95,6 +95,23 @@ export function travel(from: LoopStop, to: LoopStop, sentBack: boolean): number 
   return delta > 0 ? delta : delta + 1;
 }
 
+/**
+ * The signed distance the token moves when the figure goes from one step to
+ * another. Going back a step undoes the move that led to it, across the loop's
+ * seam as well; any other jump runs forward.
+ */
+export function travelBetween(
+  steps: readonly { readonly stop: LoopStop; readonly sentBack: boolean }[],
+  from: number,
+  to: number,
+): number {
+  const start = steps[from];
+  const end = steps[to];
+  if (!start || !end) return 0;
+  if (to === from - 1) return 0 - travel(end.stop, start.stop, start.sentBack);
+  return travel(start.stop, end.stop, to === from + 1 && end.sentBack);
+}
+
 /** How long a step stays up while playing: long enough to read its words. */
 export function readingTime(text: string): number {
   const words = text.trim().split(/\s+/).filter(Boolean).length;
@@ -136,6 +153,10 @@ function mountSprint(figure: HTMLElement): void {
   );
   const days = Array.from(figure.querySelectorAll<HTMLElement>("[data-sprint-day]"));
   const length = path.getTotalLength();
+  const route = steps.map((each, at) => ({
+    stop: each.stop,
+    sentBack: items[at]?.hasAttribute("data-sent-back") ?? false,
+  }));
 
   let index = 0;
   // Both count laps, so 1.1 is "plan" on the second time round. The marker is
@@ -203,14 +224,10 @@ function mountSprint(figure: HTMLElement): void {
 
   const show = (to: number, announce: boolean): void => {
     const step = steps[to];
-    const previous = steps[index];
     const item = items[to];
-    if (!step || !previous || !item) return;
+    if (!step || !item) return;
 
-    const sentBack = to === index + 1 && item.hasAttribute("data-sent-back");
-    const jump = to !== index + 1;
-    const delta = jump ? LOOP_STOPS[step.stop] - LOOP_STOPS[previous.stop] : travel(previous.stop, step.stop, sentBack);
-    moveToken(delta);
+    moveToken(travelBetween(route, index, to));
     index = to;
 
     figure.toggleAttribute("data-is-sent-back", item.hasAttribute("data-sent-back"));
@@ -300,10 +317,17 @@ function mountSprint(figure: HTMLElement): void {
     { threshold: 0.35 },
   ).observe(figure);
 
-  // Choosing reduced motion while it plays stops it at once.
-  document.addEventListener("display-change", () => {
-    if (prefersReducedMotion() && playing) setPlaying(false);
-  });
+  // Choosing reduced motion stops everything at once, on the page or in the
+  // operating system: the timer, a marker on its way, and cards mid-slide.
+  const onMotionChange = (): void => {
+    if (!prefersReducedMotion()) return;
+    if (playing) setPlaying(false);
+    window.cancelAnimationFrame(frame);
+    placeToken(target);
+    for (const card of cards) for (const animation of card.getAnimations()) animation.cancel();
+  };
+  document.addEventListener("display-change", onMotionChange);
+  window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", onMotionChange);
 }
 
 export function mountSprints(): void {

@@ -16,6 +16,7 @@ import {
   parseStep,
   readingTime,
   travel,
+  travelBetween,
 } from "../modules/sprint.js";
 
 const html = await readFile(new URL("../projects/devops-team/index.html", import.meta.url), "utf8");
@@ -87,6 +88,18 @@ test("work moves forward round the loop and a send-back runs backward", () => {
   assert.ok(travel("learn", "plan", false) > 0);
   assert.ok(travel("qa", "code", true) < 0);
   assert.equal(travel("approve", "approve", false), 0);
+});
+
+test("going back a step undoes the move that led to it", () => {
+  const route = steps.map(({ stop, back }) => ({ stop, sentBack: back }));
+  for (let at = 1; at < route.length; at += 1) {
+    const there = travelBetween(route, at - 1, at);
+    assert.equal(there + travelBetween(route, at, at - 1), 0, `step ${at + 1}`);
+  }
+  // Learn to plan crosses the loop's seam: a short move each way, not a lap.
+  const last = route.length - 1;
+  assert.ok(Math.abs(travelBetween(route, last, last - 1) + 0.2) < 1e-9);
+  assert.equal(travelBetween(route, last, 0), 0);
 });
 
 test("malformed steps are refused", () => {
