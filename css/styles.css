@@ -3105,6 +3105,14 @@ code {
   background: var(--text-on-action);
 }
 
+/* The fill that marks today is dropped in a forced-colours mode. */
+@media (forced-colors: active) {
+  .sprint-days > li[data-current] {
+    outline: 2px solid;
+    outline-offset: -2px;
+  }
+}
+
 .sprint-days-key {
   margin: var(--space-2) 0 0;
   color: var(--text-subtle);

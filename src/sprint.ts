@@ -218,13 +218,20 @@ function mountSprint(figure: HTMLElement): void {
     items.forEach((el, at) => el.toggleAttribute("data-current", at === to));
     days.forEach((el, at) => {
       el.toggleAttribute("data-current", at + 1 === step.day);
+      if (at + 1 === step.day) el.setAttribute("aria-current", "step");
+      else el.removeAttribute("aria-current");
       el.toggleAttribute("data-past", at + 1 < step.day);
     });
     moveCards(step, !prefersReducedMotion());
 
     count.textContent = `Step ${to + 1} of ${steps.length} · day ${step.day}`;
+    // A disabled button drops focus to the page, so hand it to its neighbour,
+    // also when the figure reaches its last step by itself.
+    const focused = document.activeElement;
     back.disabled = to === 0;
     next.disabled = to === steps.length - 1;
+    if (focused === back && back.disabled) next.focus();
+    if (focused === next && next.disabled) back.focus();
     // Spoken only when the reader moved it; a playing figure must not talk over them.
     if (announce) {
       const words = Array.from(item.children, (part) => (part.textContent ?? "").replace(/\s+/g, " ").trim().replace(/\.$/, ""));
@@ -251,15 +258,8 @@ function mountSprint(figure: HTMLElement): void {
     show(Math.min(steps.length - 1, Math.max(0, index + by)), true);
     setPlaying(false);
   };
-  // A disabled button drops focus to the page, so hand it to its neighbour.
-  back.addEventListener("click", () => {
-    step(-1);
-    if (back.disabled) next.focus();
-  });
-  next.addEventListener("click", () => {
-    step(1);
-    if (next.disabled) back.focus();
-  });
+  back.addEventListener("click", () => step(-1));
+  next.addEventListener("click", () => step(1));
   play.addEventListener("click", () => {
     taken = true;
     if (playing) {

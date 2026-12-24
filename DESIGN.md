@@ -744,6 +744,17 @@ Chromium (Playwright), not read off the source:
   exits non-zero on any failing pair. Screenshots of the dark, paper and
   dark-high-contrast renderings were reviewed at 1280 and 390 px.
 
+- **Sprint pass (2026-12-24)**, on the branch's Cloudflare preview, in a browser with
+  the pages framed at 320 to 1295 px: the DevOps team page, home, the project index and
+  the 404 page in all four renderings, with the rendered audit's own contrast, target
+  size and overflow checks, and every one of the sprint's 15 steps. No overflow and no
+  small target. Text met its contrast ratio, except four readings of one day number taken
+  while its colour was still changing; the same step passed at the other widths. The
+  board keeps its height at every step, the send-back runs the loop backwards, a step
+  taken mid-move carries on from where the marker is, and the controls work from the
+  keyboard with a visible ring. The framed reduced-motion renderings showed Play and did
+  not start by themselves.
+
 Not verified, and not claimed anywhere on the site:
 
 - **The EMR has no screenshot, and cannot have one.** Its tree is not public, so
