@@ -756,6 +756,15 @@ Chromium (Playwright), not read off the source:
   keyboard with a visible ring. The framed reduced-motion renderings showed Play and did
   not start by themselves.
 
+- **"What if" pass (2026-12-24)**, on the branch's Cloudflare preview, in a browser at
+  500 and 1440 px, in paper and dark: public repositories read from GitHub, GitLab.com and
+  Bitbucket, a host it cannot read, the setup, and scripted sprints, one of them stepped from
+  the keyboard to its send-back. The folder button opened the browser's chooser. The day's
+  counter ran in Cloudflare's local runtime with a stand-in model: of twelve runs at once,
+  only the five the cap allowed went through.
+- **Not tried in that pass:** a real folder dropped or chosen in a browser (the reading is
+  covered by tests), the page with a model connected, the real model, and a screen reader.
+
 Not verified, and not claimed anywhere on the site:
 
 - **The EMR has no screenshot, and cannot have one.** Its tree is not public, so

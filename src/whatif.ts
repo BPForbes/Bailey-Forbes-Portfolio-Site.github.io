@@ -315,7 +315,7 @@ function start(section: HTMLElement): void {
     const mine = turn;
     running = true;
     run.disabled = script.disabled = true;
-    say(runStatus, "The Orchestrator is planning the sprint. This can take up to a minute.", "wait");
+    say(runStatus, "The Orchestrator is planning the sprint. If the check above asks for something, do that first.", "wait");
     const token = await verification.take();
     const answer = token === undefined || token === "" ? { why: "check" as const } : await runWithModel(now.snapshot, token);
     running = false;

@@ -280,7 +280,7 @@ function ideas(facts: ProjectFacts, languages: readonly DetectedLanguage[]): Ide
     found.push({
       title: facts.mainFolder === undefined || facts.mainFolder.length > 14 ? "Error-path tests" : `Error tests for ${facts.mainFolder}/`, caughtBy: "qa",
       done: `${passes}, with a test for each error path in ${where}.`,
-      brief: `The project already has ${facts.tests} test ${facts.tests === 1 ? "file" : "files"}, so the brief lists the error paths in ${where} that none of them reach.`,
+      brief: `The project already has tests, so the brief lists the error paths in ${where} that none of them reach.`,
       build: `The Coder adds the missing tests for ${where} in a separate worktree.`,
       fault: "QA tries an empty input and finds a case the new tests miss.",
       fixed: "The empty input has a test now, and the code handles it.",
