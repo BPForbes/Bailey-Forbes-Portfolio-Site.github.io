@@ -1,3 +1,4 @@
+import { folder as fakeFolder, standIn, standing } from "./whatif-standin.js";
 import { prefersReducedMotion } from "./display.js";
 import { icon } from "./icons.js";
 import { mountSprint } from "./sprint.js";
@@ -149,7 +150,9 @@ function start(section2) {
   let loaded;
   let reading = 0;
   let asked = 0;
-  const model = createModel();
+  const model = standing === "yes" ? createModel(standIn) : createModel();
+  if (standing) say(status, "TEST PAGE: the model's answers here are stand-ins, not a real model.", "error");
+  if (standing === "folder") void fakeFolder(drop).catch((e) => say(status, `folder test failed: ${String(e)}`, "error"));
   let kind;
   let ready;
   let doing = "idle";
@@ -480,6 +483,7 @@ ${piece.lines.join("\n")}`).join("\n\n");
   if (MODELS.some(({ id }) => id === kept.read())) size.value = kept.read();
   settle();
   void graphics().then((found) => {
+    found = standing ? "f16" : found;
     kind = found;
     modelBox.hidden = found === void 0;
     notice.textContent = found === void 0 ? "Code changes aren\u2019t available in this browser, because they need a model that runs on your own graphics card and this browser can\u2019t start one. Try a recent Chrome or Edge on a computer. You can still see which code a request would change." : "A model writes the change in this browser, on your own graphics card. Your code and your request stay on your computer. The model itself comes from Hugging Face, and the code that runs it from GitHub, only when you press the button. The change is made on a copy and shown here, never written to your project.";
