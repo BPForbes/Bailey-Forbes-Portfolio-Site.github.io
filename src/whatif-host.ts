@@ -16,7 +16,7 @@ export const MODEL_ID = "Qwen2.5-Coder-1.5B-Instruct-q4f32_1-MLC";
 
 /** In the order they are tried. Both hold the same files. */
 export const SOURCES: readonly Source[] = [
-  { id: `${MODEL_ID}-pages`, address: "https://bpforbes.github.io/webllm-model/resolve/main/" },
+  { id: `${MODEL_ID}-pages`, address: "https://bpforbes.github.io/WebLLM-Host/resolve/main/" },
   { id: MODEL_ID, address: `https://huggingface.co/mlc-ai/${MODEL_ID}/resolve/main/` },
 ];
 

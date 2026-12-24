@@ -1,6 +1,6 @@
 const MODEL_ID = "Qwen2.5-Coder-1.5B-Instruct-q4f32_1-MLC";
 const SOURCES = [
-  { id: `${MODEL_ID}-pages`, address: "https://bpforbes.github.io/webllm-model/resolve/main/" },
+  { id: `${MODEL_ID}-pages`, address: "https://bpforbes.github.io/WebLLM-Host/resolve/main/" },
   { id: MODEL_ID, address: `https://huggingface.co/mlc-ai/${MODEL_ID}/resolve/main/` }
 ];
 function troubleIn(said) {
