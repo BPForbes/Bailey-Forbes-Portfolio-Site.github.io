@@ -172,6 +172,9 @@ test("a failure is put in words a visitor can act on", () => {
     assert.match(whyFailed(new Error(error)), says);
   }
   assert.match(whyFailed(new Error("odd\nthing https://x")), /Try again\. \(The browser said: odd thing/);
+  // Hugging Face answers a page on workers.dev without the headers that let it read a model's files.
+  assert.match(whyFailed(new TypeError("Failed to fetch"), "a-branch.example.workers.dev"), /turns away preview addresses/);
+  assert.match(whyFailed(new TypeError("Failed to fetch"), "bailey-forbes.com"), /did not finish/);
 });
 
 test("a browser with no graphics adapter runs no model", async () => {

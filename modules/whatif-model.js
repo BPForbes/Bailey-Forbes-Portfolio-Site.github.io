@@ -19,13 +19,14 @@ async function room() {
     return void 0;
   }
 }
-function whyFailed(error) {
+function whyFailed(error, host = globalThis.location?.hostname ?? "") {
   const said = plainText(error instanceof Error ? error.message : String(error), 160);
-  return `${reason(String(error))}${said === "" ? "" : ` (The browser said: ${said})`}`;
+  return `${reason(String(error), host)}${said === "" ? "" : ` (The browser said: ${said})`}`;
 }
-function reason(said) {
+function reason(said, host) {
   if (/quota|storage is full/i.test(said)) return "This browser has no room left for the model. Free some space, or pick the smaller one.";
   if (/device ?lost|out ?of ?memory|OOM|maxBufferSize|maxStorageBufferBindingSize/i.test(said)) return "This computer\u2019s graphics memory is too small for that model. Close other tabs, or pick the smaller one.";
+  if (/fetch/i.test(said) && host.endsWith(".workers.dev")) return "Hugging Face, which hosts the model, turns away preview addresses like this one, so the model can\u2019t be downloaded here.";
   if (/fetch|network|load failed|did not load|cache/i.test(said)) return "The download did not finish. Check your connection and try again. What already came is kept.";
   return "The model stopped. Try again.";
 }
