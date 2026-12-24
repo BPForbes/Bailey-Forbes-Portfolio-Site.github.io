@@ -160,7 +160,8 @@ function start(section: HTMLElement): void {
     facts.replaceChildren();
 
     row("Files", [
-      `${plural(project.paths.length, "file")} read${project.partial ? ", the first part of a large project" : ""}.`,
+      `${plural(project.paths.length, "file")} found${project.partial ? " in the first part of a large project" : ""}.`,
+      "The page reads their names, the README and up to four manifests.",
       project.secrets > 0 ? `${plural(project.secrets, "file")} that may hold secrets ${project.secrets === 1 ? "was" : "were"} left out, unopened.` : "",
     ].join(" ").trim());
 
@@ -248,7 +249,9 @@ function start(section: HTMLElement): void {
   folder.addEventListener("change", () => {
     const { name, files } = filesFromInput(Array.from(folder.files ?? []));
     folder.value = "";
+    // A browser that cannot choose folders hands over loose files, and some hand over nothing for an empty one.
     if (files.length > 0) void read(name, () => readFiles(name, files));
+    else say(status, "No folder came through. This browser may not be able to choose one, so try a link instead.", "error");
   });
 
   // Entering a child fires before leaving its parent, so count both.

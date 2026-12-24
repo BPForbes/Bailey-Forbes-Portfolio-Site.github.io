@@ -157,7 +157,7 @@ function checkPlan(plan) {
     "learn",
     LAST_DAY,
     "Retrospective",
-    open.length === 0 ? "Each team records what went well and what held it up. All three goals are done, so the next sprint starts from an empty backlog." : `Each team records what went well and what held it up. ${names(open)} ${open.length === 1 ? "carries" : "carry"} into the next sprint.`
+    open.length === 0 ? "Each team records what went well and what held it up. All three goals are done, so the next sprint starts from an empty backlog." : `Each team records what went well and what held it up. Still open for the next sprint: ${names(open)}.`
   );
   return { goals, steps, refused };
 }
@@ -283,7 +283,7 @@ function scriptedPlan(facts, languages) {
   const test = testCommand(languages);
   const move = (goal, to) => ({ goal, to });
   const turns = [
-    { day: 1, title: "Sprint Planning", note: `Each team plans its sprint. ${first.title} and ${second.title} are picked. ${third} waits in the backlog.`, moves: [move("a", "ready"), move("b", "ready")] },
+    { day: 1, title: "Sprint Planning", note: `Each team plans its sprint. ${first.title} and ${second.title} are picked. The third goal, ${third}, waits in the backlog.`, moves: [move("a", "ready"), move("b", "ready")] },
     { day: 1, title: "Research first", note: `The Researcher reads the project and briefs the Coder. ${first.brief}`, moves: [move("a", "in_progress")] },
     { day: 2, title: "Two goals in progress", note: `${first.build} A second Coder starts on ${second.title}.`, moves: [move("b", "in_progress")] },
     { day: 3, title: "Another team reviews", note: `A Reviewer from the other team reads the change for ${first.title} like a pull request.`, moves: [move("a", "review")] },
@@ -291,8 +291,8 @@ function scriptedPlan(facts, languages) {
     ...first.caughtBy === "qa" ? [
       { day: 5, title: "Sent back, with a reason", note: `${first.fault} ${first.title} returns to the Coder.`, moves: [move("a", "in_progress")] },
       { day: 6, title: "Fixed and reviewed again", note: `${first.fixed} The fix takes the same route as the first try.`, moves: [move("a", "review"), move("b", "qa")] },
-      { day: 7, title: "QA passes it", note: `The change passes this time. ${second.title} moves on to Security.`, moves: [move("a", "qa"), move("b", "security")] },
-      { day: 8, title: "Security signs it off", note: `The Security Engineer scans both changes for unsafe code, risky dependencies and leaked secrets. ${second.title} is clear.`, moves: [move("a", "security"), move("b", "done")] }
+      { day: 7, title: "QA passes it", note: `The change passes this time. Security looks at ${second.title} next.`, moves: [move("a", "qa"), move("b", "security")] },
+      { day: 8, title: "Security signs it off", note: `The Security Engineer scans both changes for unsafe code, risky dependencies and leaked secrets, and clears ${second.title}.`, moves: [move("a", "security"), move("b", "done")] }
     ] : [
       { day: 5, title: "Security takes a look", note: `The Security Engineer scans the change for ${first.title} for unsafe code, risky dependencies and leaked secrets.`, moves: [move("a", "security"), move("b", "qa")] },
       { day: 6, title: "Sent back, with a reason", note: `${first.fault} ${first.title} returns to the Coder.`, moves: [move("a", "in_progress")] },

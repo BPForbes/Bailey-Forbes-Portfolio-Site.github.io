@@ -3275,6 +3275,7 @@ code {
 }
 
 .wi-goals strong {
+  display: block;
   color: var(--text);
 }
 
