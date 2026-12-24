@@ -1,14 +1,10 @@
 /**
- * The "What if" demo's sprints: the scripted one a project gets when it is
- * loaded, and the one that plays around a model while it writes a code change.
+ * The "What if" demo's scripted sprint, which a project gets when it is loaded.
  *
  * A plan is a list of turns, and `checkPlan` walks it across the DevOps tool's
  * own goal board: a goal moves one state forward or is sent back from a judging
  * state, and anything else is refused, as `board_move_goal` refuses it. The
  * result is a list of steps in the shape the sprint figure plays (src/sprint.ts).
- *
- * No test, review or scan runs on a model's code, so the change's sprint says
- * what each role would do, never that something passed.
  *
  * Pure functions.
  */
@@ -35,8 +31,7 @@ export interface Turn {
 export interface Plan {
   readonly goals: readonly Goal[];
   readonly turns: readonly Turn[];
-  /** What the sprint review and the client's decision say. */
-  readonly review?: string;
+  /** What the client's decision says. */
   readonly decision: string;
 }
 
@@ -129,7 +124,7 @@ export function checkPlan(plan: Plan): CheckedPlan {
 
   const done = inState("done");
   const open = goals.filter(({ id }) => board.get(id) !== "done").map(({ title }) => title);
-  add("approve", LAST_DAY, "Sprint Review", plan.review ?? `All the teams meet once and demo what is done: ${names(done)}.`);
+  add("approve", LAST_DAY, "Sprint Review", `All the teams meet once and demo what is done: ${names(done)}.`);
   add("approve", LAST_DAY, "You decide", `You are the client. ${plan.decision}`);
   add("learn", LAST_DAY, "Retrospective",
     open.length === 0
@@ -307,46 +302,5 @@ export function scriptedPlan(facts: ProjectFacts, languages: readonly DetectedLa
     goals,
     turns,
     decision: `The merge report: ${first.title} and ${second.title} are done. One was sent back once and passed every check on its second round. Nothing is pushed until you type /devops push-ok.`,
-  };
-}
-
-/** How many of a request's steps play before the model has written its change, and before it has reviewed it. */
-export const UNTIL_WRITTEN = 4;
-export const UNTIL_REVIEWED = 5;
-
-export interface RequestRun {
-  readonly goal: { readonly title: string; readonly done: string };
-  readonly files: readonly string[];
-  /** The Reviewer's question, once there is one. */
-  readonly question?: string;
-}
-
-/**
- * The sprint for a visitor's own request. The model really does the first half:
- * it sets the goal, writes the change and asks the Reviewer's question, so the
- * board holds at each until it is done. The rest is told as what a real sprint
- * would do, because nothing here can run a test or a scan.
- */
-export function requestPlan(facts: ProjectFacts, languages: readonly DetectedLanguage[], { goal, files, question = "" }: RequestRun): Plan {
-  const [second, third] = starterGoals(facts, languages).map(({ title, done }) => ({ title, done }));
-  const { title } = goal;
-  const test = testCommand(languages);
-  const both = (day: number, name: string, note: string, a: BoardState, b?: BoardState): Turn =>
-    ({ day, title: name, note, moves: [{ goal: "a", to: a }, ...(b === undefined ? [] : [{ goal: "b", to: b }])] });
-  return {
-    goals: [{ id: "a", ...goal }, { id: "b", title: second?.title ?? "", done: second?.done ?? "" }, { id: "c", title: third?.title ?? "", done: third?.done ?? "" }],
-    turns: [
-      both(1, "Sprint Planning", `The model, as the Orchestrator, made your request a goal. ${title} is done when: ${goal.done}`, "ready", "ready"),
-      both(1, "Research first", `The ${files.length === 1 ? "file that fits your request best is" : "files that fit your request best are"} ${names(files)}. The Coder gets the part your words point to.`, "in_progress"),
-      { day: 2, title: "The Coder writes it", note: "The model is writing the change now, on a copy in your browser. The board waits here until it has finished.", moves: [{ goal: "b", to: "in_progress" }] },
-      both(3, "Another team reviews", "The change is under the board. The model reads it again, as a Reviewer from the other team, and the board waits for its question.", "review"),
-      both(4, "Sent back, with a question", question === "" ? "The Reviewer had no clear question this time, so the card goes back for a second look." : `The Reviewer asks: ${question} The card goes back until that is answered.`, "in_progress", "review"),
-      both(5, "The second round", "From here the board shows what a real sprint would do. The Coder would answer the question, and the change would take the same route again.", "review", "qa"),
-      both(6, "QA would test it", `In a real sprint QA runs ${test ?? "the project’s tests"} and looks for what they miss. This demo runs nothing.`, "qa", "security"),
-      both(7, "Security would scan it", "In a real sprint the Security Engineer scans the change for unsafe code, risky dependencies and leaked secrets. This demo scans nothing.", "security", "done"),
-      both(9, "The sign-off chain", "In a real sprint a teammate checks the change, the team lead signs it done, and the Business Analyst confirms it does what you asked for.", "done"),
-    ],
-    review: "All the teams meet once. In a real sprint they demo what is done, your change included.",
-    decision: "What is under the board is a draft that nobody has run or tested. Read it, copy it if you want it, and test it yourself. Your project is unchanged.",
   };
 }

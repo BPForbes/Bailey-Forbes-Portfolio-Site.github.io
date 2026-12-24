@@ -3172,23 +3172,16 @@ code {
 
 .wi-picker[hidden],
 .wi-bar [hidden],
-.wi-setup[hidden],
-.wi-change[hidden],
-.wi-model[hidden],
-.wi-progress[hidden],
-.wi-result[hidden] {
+.wi-setup[hidden] {
   display: none;
 }
 
-.wi-picker p,
-.wi-change p {
+.wi-picker p {
   margin: 0;
 }
 
 .wi-link,
-.wi-folder,
-.wi-change,
-.wi-result {
+.wi-folder {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
@@ -3200,8 +3193,7 @@ code {
 }
 
 .wi-link label,
-.wi-folder p,
-.wi-change label {
+.wi-folder p {
   color: var(--text);
   font-weight: 600;
   overflow-wrap: anywhere;
@@ -3217,8 +3209,7 @@ code {
   flex: 1 1 12rem;
 }
 
-.wi-field input,
-.wi-change textarea {
+.wi-field input {
   box-sizing: border-box;
   min-width: 0;
   min-height: var(--tap-comfortable);
@@ -3230,45 +3221,11 @@ code {
   font: inherit;
 }
 
-.wi-model {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-}
-
-.wi-model p {
-  flex: 1 0 100%;
-}
-
-.wi-progress {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-}
-
-.wi-progress progress {
-  flex: 1 1 10rem;
-  accent-color: var(--action);
-}
-
-.wi-change textarea {
-  width: 100%;
-  resize: vertical;
-}
-
-.wi-field input[aria-invalid],
-.wi-change textarea[aria-invalid] {
+.wi-field input[aria-invalid] {
   border-color: var(--status-error);
 }
 
-.wi-picker .btn:disabled,
-.wi-model .btn:disabled,
-.wi-actions .btn:disabled {
+.wi-picker .btn:disabled {
   border-color: var(--border);
   background: transparent;
   color: var(--text-subtle);
@@ -3294,9 +3251,7 @@ code {
   margin: var(--space-5) 0 var(--space-3);
 }
 
-.wi-bar h3,
-.wi-result h3,
-.wi-file h4 {
+.wi-bar h3 {
   max-width: 100%;
   margin: 0;
   overflow-wrap: anywhere;
@@ -3312,8 +3267,7 @@ code {
   margin-bottom: var(--space-4);
 }
 
-.wi-setup summary,
-.wi-given summary {
+.wi-setup summary {
   min-height: var(--tap-comfortable);
   padding-block: var(--space-2);
   color: var(--text);
@@ -3337,98 +3291,6 @@ code {
 .wi-goals strong {
   display: block;
   color: var(--text);
-}
-
-.wi-change,
-.wi-result {
-  gap: var(--space-3);
-  margin-top: var(--space-5);
-}
-
-.wi-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
-
-.wi-given pre,
-.wi-diff {
-  max-height: 28rem;
-  margin: 0;
-  overflow: auto;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--surface-raised);
-  color: var(--text-muted);
-  font-size: 0.8rem;
-}
-
-.wi-given pre {
-  padding: var(--space-3);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.wi-result p {
-  margin: 0;
-  max-width: var(--measure-prose);
-}
-
-.wi-file {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-2);
-}
-
-/* Before and after, line by line. The sign carries the meaning; the bar repeats it. */
-.wi-diff {
-  padding-block: var(--space-2);
-  tab-size: 4;
-}
-
-.wi-line,
-.wi-gap {
-  display: block;
-  width: max-content;
-  min-width: 100%;
-  box-sizing: border-box;
-  padding-inline: var(--space-3);
-  border-left: 4px solid transparent;
-}
-
-.wi-line[data-kind="old"] {
-  border-left-color: var(--status-error);
-  background: var(--surface-page);
-}
-
-.wi-line[data-kind="new"] {
-  border-left-color: var(--status-ok);
-  background: var(--surface-sunken);
-  color: var(--text);
-}
-
-.wi-sign {
-  display: inline-block;
-  width: 1.5ch;
-}
-
-/* Selecting the code by hand takes the code alone. */
-.wi-sign,
-.wi-line .visually-hidden {
-  user-select: none;
-}
-
-.wi-line[data-kind="old"] .wi-sign {
-  color: var(--status-error);
-}
-
-.wi-line[data-kind="new"] .wi-sign {
-  color: var(--status-ok);
-}
-
-.wi-gap {
-  padding-block: var(--space-2);
-  color: var(--text-subtle);
 }
 
 /* A role's say in the work, after its description. */

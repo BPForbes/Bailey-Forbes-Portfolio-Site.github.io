@@ -125,7 +125,6 @@
 
         <div class="wi-bar">
           <h3 id="wi-title" tabindex="-1" data-wi-title>The sample sprint</h3>
-          <button class="btn btn-ghost" type="button" data-wi-see hidden>See the change</button>
           <button class="btn btn-ghost" type="button" data-wi-sample hidden>Back to the sample</button>
         </div>
         <details class="wi-setup" data-wi-setup hidden>
@@ -272,32 +271,6 @@
             <code>99a4647</code>. Every team also holds a Daily Scrum each day.
           </figcaption>
         </figure>
-
-        <form class="wi-change" data-wi-change novalidate hidden>
-          <label for="wi-request" data-wi-ask></label>
-          <textarea id="wi-request" name="request" rows="3" maxlength="400" aria-describedby="wi-notice wi-change-status" placeholder="For example: in src/reader.ts, tell the user why a file can’t be read"></textarea>
-          <p class="source-note" id="wi-notice" data-wi-notice></p>
-          <div class="wi-model" data-wi-model hidden>
-            <p class="source-note" data-wi-about></p>
-            <button class="btn btn-ghost" type="button" data-wi-get></button>
-            <button class="btn btn-ghost" type="button" data-wi-remove hidden>Remove the download</button>
-          </div>
-          <div class="wi-progress" data-wi-progress hidden>
-            <progress max="1" aria-label="Loading the model"></progress>
-            <span></span>
-          </div>
-          <div class="wi-actions">
-            <button class="btn btn-primary" type="submit" data-wi-send hidden>Write the change</button>
-            <button class="btn btn-ghost" type="button" data-wi-stop hidden>Stop</button>
-            <button class="btn btn-ghost" type="button" data-wi-preview>See which code it would change</button>
-          </div>
-          <p class="contact-status" id="wi-change-status" role="status" data-wi-change-status></p>
-          <details class="wi-given" data-wi-given hidden>
-            <summary data-wi-given-title></summary>
-            <pre tabindex="0" role="region" aria-label="The code the model gets" data-wi-given-text></pre>
-          </details>
-        </form>
-        <div class="wi-result" data-wi-result hidden></div>
       </section>
 
       <section aria-labelledby="dt-roles-title">

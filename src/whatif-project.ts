@@ -52,7 +52,7 @@ export function isWalked(path: string): boolean {
 export function plainText(value: unknown, max: number): string {
   let text = typeof value === "string" ? value.normalize("NFC") : "";
   text = text.replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/g, " ");
-  // Zero-width, bidirectional and tag characters: invisible to a reader, not to a model.
+  // Zero-width, bidirectional and tag characters: invisible to a reader, and able to disguise a name.
   text = text.replace(/[\u00ad\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]|[\u{e0000}-\u{e007f}]/gu, "");
   return Array.from(text.replace(/\s+/g, " ").trim()).slice(0, max).join("").trim();
 }

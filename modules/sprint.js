@@ -96,8 +96,6 @@ function mountSprint(figure) {
   let steps = writtenSteps;
   let cards = writtenCards;
   let index = 0;
-  let more = false;
-  let held = false;
   let target = LOOP_STOPS[steps[0]?.stop ?? "plan"];
   let drawn = target;
   let frame = 0;
@@ -147,13 +145,12 @@ function mountSprint(figure) {
   };
   const setPlaying = (on) => {
     playing = on;
-    held = false;
     window.clearTimeout(timer);
     play.dataset.state = on ? "playing" : "paused";
-    playLabel.textContent = on ? "Pause" : index === steps.length - 1 && !more ? "Replay" : "Play";
+    playLabel.textContent = on ? "Pause" : index === steps.length - 1 ? "Replay" : "Play";
     if (on) schedule();
   };
-  const placeOf = (at) => `Step ${at + 1}${more ? "" : ` of ${steps.length}`}`;
+  const placeOf = (at) => `Step ${at + 1} of ${steps.length}`;
   const show = (to, announce) => {
     const step2 = steps[to];
     const item = items[to];
@@ -186,12 +183,11 @@ function mountSprint(figure) {
     timer = window.setTimeout(() => {
       if (!playing) return;
       if (index >= steps.length - 1) {
-        if (more) held = true;
-        else setPlaying(false);
+        setPlaying(false);
         return;
       }
       show(index + 1, false);
-      if (index === steps.length - 1 && !more) setPlaying(false);
+      if (index === steps.length - 1) setPlaying(false);
       else schedule();
     }, readingTime(items[index]?.textContent ?? ""));
   }
@@ -209,7 +205,7 @@ function mountSprint(figure) {
       setPlaying(false);
       return;
     }
-    if (index === steps.length - 1 && !more) show(0, false);
+    if (index === steps.length - 1) show(0, false);
     setPlaying(true);
   });
   const itemFor = (told) => {
@@ -220,14 +216,13 @@ function mountSprint(figure) {
     item.append(el("strong", told.title), " ", el("span", told.note));
     return item;
   };
-  const open = (nextItems, nextSteps, nextCards, waits) => {
+  const open = (nextItems, nextSteps, nextCards) => {
     setPlaying(false);
     resume = false;
     for (const card of cards) card.remove();
     items = nextItems;
     steps = nextSteps;
     cards = nextCards;
-    more = waits;
     list.replaceChildren(...items);
     status.textContent = "";
     index = 0;
@@ -266,7 +261,7 @@ function mountSprint(figure) {
   figure.dataset.ready = "true";
   controls.hidden = false;
   count.hidden = false;
-  open(written, writtenSteps, writtenCards, false);
+  open(written, writtenSteps, writtenCards);
   const onMotionChange = () => {
     if (!prefersReducedMotion()) return;
     if (playing) setPlaying(false);
@@ -277,29 +272,16 @@ function mountSprint(figure) {
   document.addEventListener("display-change", onMotionChange);
   window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", onMotionChange);
   return {
-    load: (goals, told, waits = false) => {
+    load: (goals, told) => {
       open(told.map(itemFor), [...told], goals.map(({ id, title }) => {
         const card = el("li", title, "board-card");
         card.dataset.goal = id;
         return card;
-      }), waits);
+      }));
       begin();
     },
-    extend: (told, waits = false) => {
-      const waited = held;
-      const added = told.map(itemFor);
-      list.append(...added);
-      items = [...items, ...added];
-      steps = [...steps, ...told];
-      more = waits;
-      count.textContent = `${placeOf(index)} \xB7 day ${steps[index]?.day ?? 1}`;
-      next.disabled = index === steps.length - 1;
-      if (!waited || !playing) return;
-      show(Math.min(index + 1, steps.length - 1), false);
-      setPlaying(more || index < steps.length - 1);
-    },
     reset: () => {
-      open(written, writtenSteps, writtenCards, false);
+      open(written, writtenSteps, writtenCards);
       begin();
     }
   };

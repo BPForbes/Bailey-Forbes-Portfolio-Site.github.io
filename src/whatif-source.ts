@@ -4,10 +4,10 @@
  * A link is read straight from the git host's public API, so this site's server
  * fetches nothing and no address a visitor types ever reaches it. Only the hosts
  * below work: they let a web page read public projects. A dropped folder is read
- * in place. Loading a project reads its file names; a file is opened only when a
- * code change needs it. Nothing here writes, and nothing is stored.
+ * in place. Only file names are read: no file is opened, nothing here writes, and
+ * nothing is stored.
  */
-import { MAX_FILES, isSecretPath, isWalked, tidyPaths } from "./whatif-project.js";
+import { MAX_FILES, isWalked, tidyPaths } from "./whatif-project.js";
 
 export type HostId = "github" | "gitlab" | "bitbucket";
 
@@ -25,10 +25,6 @@ export interface Project {
   readonly secrets: number;
   /** The host or the folder had more than was read. */
   readonly partial: boolean;
-  /** One of its files, or its first part when it is very long. Empty when it cannot be read. */
-  readonly read: (path: string) => Promise<string>;
-  /** How many files a request may open. A git host is asked for each one, a folder is not. */
-  readonly opens: number;
 }
 
 /** A reading that failed, with words for the visitor. */
@@ -96,13 +92,11 @@ async function get(fetcher: Fetch, url: string, host: HostId): Promise<Response>
   throw new ReadError(`${HOST_NAMES[host]} could not read that project just now. Try again, or drop the project’s folder.`);
 }
 
-const encodePath = (path: string): string => path.split("/").map(encodeURIComponent).join("/");
 const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter((each): each is string => typeof each === "string") : []);
 
 interface Listing {
   readonly paths: string[];
   readonly partial: boolean;
-  readonly rawUrl: (path: string) => string;
 }
 
 async function listGitHub(fetcher: Fetch, path: string): Promise<Listing> {
@@ -111,7 +105,6 @@ async function listGitHub(fetcher: Fetch, path: string): Promise<Listing> {
   return {
     paths: strings((body.tree ?? []).filter(({ type }) => type === "blob").map((each) => each.path)),
     partial: body.truncated === true,
-    rawUrl: (file) => `https://raw.githubusercontent.com/${path}/HEAD/${encodePath(file)}`,
   };
 }
 
@@ -130,7 +123,7 @@ async function listGitLab(fetcher: Fetch, path: string): Promise<Listing> {
     page = response.headers.get("x-next-page") ?? "";
     read += 1;
   }
-  return { paths, partial: page !== "", rawUrl: (file) => `${base}/files/${encodeURIComponent(file)}/raw?ref=HEAD` };
+  return { paths, partial: page !== "" };
 }
 
 async function listBitbucket(fetcher: Fetch, path: string): Promise<Listing> {
@@ -146,75 +139,46 @@ async function listBitbucket(fetcher: Fetch, path: string): Promise<Listing> {
     next = typeof body.next === "string" && body.next.startsWith("https://api.bitbucket.org/2.0/") ? body.next : undefined;
     read += 1;
   }
-  return { paths, partial: next !== undefined, rawUrl: (file) => `${base}${encodePath(file)}` };
+  return { paths, partial: next !== undefined };
 }
 
 const LISTERS: Readonly<Record<HostId, (fetcher: Fetch, path: string) => Promise<Listing>>> = {
   github: listGitHub, gitlab: listGitLab, bitbucket: listBitbucket,
 };
 
-/** Code short enough to work on whole, or nothing: a cut file could not be given back complete. */
-const usable = (text: string): string => (text.length > TEXT_BYTES || text.includes("\0") ? "" : text);
-
-/** Open each file once, only when it is one of the project's own and holds no secret; one that will not open is empty. */
-function reader(paths: readonly string[], open: (path: string) => Promise<string>): Project["read"] {
-  const known = new Set(paths);
-  const opened = new Map<string, Promise<string>>();
-  return (path) => {
-    if (!known.has(path) || isSecretPath(path)) return Promise.resolve("");
-    const text = opened.get(path) ?? open(path).then(usable, () => "");
-    opened.set(path, text);
-    return text;
-  };
-}
-
 export async function readRepo(ref: RepoRef, fetcher: Fetch = (url, init) => fetch(url, init)): Promise<Project> {
   const listing = await LISTERS[ref.host](fetcher, ref.path);
   const { paths, secrets } = tidyPaths(listing.paths);
   if (paths.length === 0) throw new ReadError("That repository has no files to read.");
   return {
-    name: ref.name, paths, secrets, partial: listing.partial || listing.paths.length > MAX_FILES, opens: 12,
-    read: reader(paths, async (path) => (await get(fetcher, listing.rawUrl(path), ref.host)).text()),
+    name: ref.name, paths, secrets, partial: listing.partial || listing.paths.length > MAX_FILES,
   };
 }
 
-/** A file in a chosen or dropped folder, by its path from that folder. */
-export interface FolderFile {
-  readonly path: string;
-  readonly open: () => Promise<Blob>;
-}
-
-export function readFiles(name: string, files: readonly FolderFile[], partial = false): Project {
-  const byPath = new Map(files.map((file) => [file.path, file]));
-  const { paths, secrets } = tidyPaths(byPath.keys());
+export function readFolder(name: string, found: readonly string[], partial = false): Project {
+  const { paths, secrets } = tidyPaths(found);
   if (paths.length === 0) throw new ReadError("That folder has no project files in it.");
-  return {
-    name, paths, secrets, partial, opens: 200,
-    read: reader(paths, async (path) => {
-      const blob = await byPath.get(path)?.open();
-      return blob === undefined || blob.size > TEXT_BYTES ? "" : blob.text();
-    }),
-  };
+  return { name, paths, secrets, partial };
 }
 
-/** The files of an `<input webkitdirectory>`, with the folder's own name taken off each path. */
-export function filesFromInput(list: Iterable<File>): { name: string; files: FolderFile[] } {
+/** The file paths of an `<input webkitdirectory>`, with the folder's own name taken off each path. */
+export function filesFromInput(list: Iterable<File>): { name: string; paths: string[] } {
   let name = "";
-  const files: FolderFile[] = [];
+  const paths: string[] = [];
   for (const file of list) {
     const [folder, ...rest] = file.webkitRelativePath.split("/");
     if (folder === undefined || rest.length === 0) continue;
     name ||= folder;
-    files.push({ path: rest.join("/"), open: () => Promise.resolve(file) });
+    paths.push(rest.join("/"));
   }
-  return { name, files };
+  return { name, paths };
 }
 
 /** Walk a dropped folder, skipping what the tool's setup skips, so `node_modules` is never opened. */
-export async function filesFromEntry(root: FileSystemDirectoryEntry): Promise<{ files: FolderFile[]; partial: boolean }> {
-  const files: FolderFile[] = [];
+export async function filesFromEntry(root: FileSystemDirectoryEntry): Promise<{ paths: string[]; partial: boolean }> {
+  const paths: string[] = [];
   const queue: { entry: FileSystemDirectoryEntry; prefix: string }[] = [{ entry: root, prefix: "" }];
-  while (queue.length > 0 && files.length < MAX_FILES) {
+  while (queue.length > 0 && paths.length < MAX_FILES) {
     const next = queue.shift();
     if (next === undefined) break;
     const reader = next.entry.createReader();
@@ -227,10 +191,10 @@ export async function filesFromEntry(root: FileSystemDirectoryEntry): Promise<{ 
         if (entry.isDirectory) {
           if (isWalked(`${path}/x`)) queue.push({ entry: entry as FileSystemDirectoryEntry, prefix: `${path}/` });
         } else {
-          files.push({ path, open: () => new Promise((resolve, reject) => (entry as FileSystemFileEntry).file(resolve, reject)) });
+          paths.push(path);
         }
       }
     }
   }
-  return { files, partial: queue.length > 0 };
+  return { paths, partial: queue.length > 0 };
 }

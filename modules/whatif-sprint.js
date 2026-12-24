@@ -63,7 +63,7 @@ function checkPlan(plan) {
   }
   const done = inState("done");
   const open = goals.filter(({ id }) => board.get(id) !== "done").map(({ title }) => title);
-  add("approve", LAST_DAY, "Sprint Review", plan.review ?? `All the teams meet once and demo what is done: ${names(done)}.`);
+  add("approve", LAST_DAY, "Sprint Review", `All the teams meet once and demo what is done: ${names(done)}.`);
   add("approve", LAST_DAY, "You decide", `You are the client. ${plan.decision}`);
   add(
     "learn",
@@ -220,37 +220,10 @@ function scriptedPlan(facts, languages) {
     decision: `The merge report: ${first.title} and ${second.title} are done. One was sent back once and passed every check on its second round. Nothing is pushed until you type /devops push-ok.`
   };
 }
-const UNTIL_WRITTEN = 4;
-const UNTIL_REVIEWED = 5;
-function requestPlan(facts, languages, { goal, files, question = "" }) {
-  const [second, third] = starterGoals(facts, languages).map(({ title: title2, done }) => ({ title: title2, done }));
-  const { title } = goal;
-  const test = testCommand(languages);
-  const both = (day, name, note, a, b) => ({ day, title: name, note, moves: [{ goal: "a", to: a }, ...b === void 0 ? [] : [{ goal: "b", to: b }]] });
-  return {
-    goals: [{ id: "a", ...goal }, { id: "b", title: second?.title ?? "", done: second?.done ?? "" }, { id: "c", title: third?.title ?? "", done: third?.done ?? "" }],
-    turns: [
-      both(1, "Sprint Planning", `The model, as the Orchestrator, made your request a goal. ${title} is done when: ${goal.done}`, "ready", "ready"),
-      both(1, "Research first", `The ${files.length === 1 ? "file that fits your request best is" : "files that fit your request best are"} ${names(files)}. The Coder gets the part your words point to.`, "in_progress"),
-      { day: 2, title: "The Coder writes it", note: "The model is writing the change now, on a copy in your browser. The board waits here until it has finished.", moves: [{ goal: "b", to: "in_progress" }] },
-      both(3, "Another team reviews", "The change is under the board. The model reads it again, as a Reviewer from the other team, and the board waits for its question.", "review"),
-      both(4, "Sent back, with a question", question === "" ? "The Reviewer had no clear question this time, so the card goes back for a second look." : `The Reviewer asks: ${question} The card goes back until that is answered.`, "in_progress", "review"),
-      both(5, "The second round", "From here the board shows what a real sprint would do. The Coder would answer the question, and the change would take the same route again.", "review", "qa"),
-      both(6, "QA would test it", `In a real sprint QA runs ${test ?? "the project\u2019s tests"} and looks for what they miss. This demo runs nothing.`, "qa", "security"),
-      both(7, "Security would scan it", "In a real sprint the Security Engineer scans the change for unsafe code, risky dependencies and leaked secrets. This demo scans nothing.", "security", "done"),
-      both(9, "The sign-off chain", "In a real sprint a teammate checks the change, the team lead signs it done, and the Business Analyst confirms it does what you asked for.", "done")
-    ],
-    review: "All the teams meet once. In a real sprint they demo what is done, your change included.",
-    decision: "What is under the board is a draft that nobody has run or tested. Read it, copy it if you want it, and test it yourself. Your project is unchanged."
-  };
-}
 export {
   GOAL_IDS,
-  UNTIL_REVIEWED,
-  UNTIL_WRITTEN,
   checkPlan,
   commandsFor,
-  requestPlan,
   scriptedPlan,
   starterGoals
 };

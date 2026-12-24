@@ -81,8 +81,6 @@ const options = {
     resolve(root, "src", "contact.ts"),
     resolve(root, "src", "newsletter.ts"),
     resolve(root, "src", "whatif.ts"),
-    // Brings in WebLLM, several megabytes, so the page starts it only when a visitor asks for the model.
-    resolve(root, "src", "whatif-worker.ts"),
   ],
   outdir,
   bundle: true,

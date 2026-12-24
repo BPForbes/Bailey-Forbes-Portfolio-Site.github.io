@@ -31,7 +31,7 @@ reverse reference from B to A in the same change. `tests/instruction-links.test.
 
 A static site. Plain HTML in `home/` and `projects/`, one stylesheet in `css/styles.css`,
 TypeScript in `src/` compiled to `js/` and bundled by `tools/build.mjs`. There is no
-server, no analytics, no build step beyond `tsc` and esbuild, and runtime requests to third parties only for Google Fonts, the embedded project labs, the contact and newsletter forms (Cloudflare Turnstile and their two APIs), and the DevOps page's "What if" demo (the git host a visitor names, and the owner's `bpforbes.github.io/WebLLM-Host/`, Hugging Face as its fallback and raw.githubusercontent.com for a model, only when the visitor presses to download it). Every behaviour is
+server, no analytics, no build step beyond `tsc` and esbuild, and runtime requests to third parties only for Google Fonts, the embedded project labs, the contact and newsletter forms (Cloudflare Turnstile and their two APIs), and the DevOps page's "What if" demo (the git host a visitor names). Every behaviour is
 client-side and must work with scripting off, at least in its final state.
 
 The site presents Bailey's work in seven projects. Five have their own repositories; see
@@ -95,7 +95,7 @@ anything under `src/`.
 |---|---|
 | `home/index.html` | The home page: bento overview, story, the record, contact |
 | `projects/` | Project index, one folder per project (`devops-team`, `emr`, `flinstone`, `homework-central`, `keyquorum`, `mitm-lab`, `qpu`), plus the old `*.html` redirects. `projects/<id>/releases/` holds generated release articles |
-| `src/` | TypeScript sources. `site.ts`, `contact.ts`, `newsletter.ts` and `whatif.ts` are the entry points (`newsletter-api.ts` is the shared sign-up call); `turnstile.ts` loads Turnstile for the two forms. `display.ts` is the Display control. `story.ts` is the home page's motion and replays on every scroll entry. `sheet.ts` is the bottom and side sheet used by the menus. `topics.ts` is the topic list and filter. `sprint.ts` plays the animated sprint on the DevOps team page, and the `whatif*.ts` modules load a visitor's project into it and run a small model in the browser for code changes (`whatif-worker.ts` is a second script that holds WebLLM). `apps.ts` holds the lab URLs |
+| `src/` | TypeScript sources. `site.ts`, `contact.ts`, `newsletter.ts` and `whatif.ts` are the entry points (`newsletter-api.ts` is the shared sign-up call); `turnstile.ts` loads Turnstile for the two forms. `display.ts` is the Display control. `story.ts` is the home page's motion and replays on every scroll entry. `sheet.ts` is the bottom and side sheet used by the menus. `topics.ts` is the topic list and filter. `sprint.ts` plays the animated sprint on the DevOps team page, and the `whatif*.ts` modules load a visitor's project into it. `apps.ts` holds the lab URLs |
 | `css/styles.css` | The single stylesheet. Token layer at the top, then compact styles, then the wide layer at the foot |
 | `data/`, `src/generated/` | Generated project facts (do not edit) |
 | `scripts/` | The metadata sync and the project-to-repository mapping (`project-sources.mjs`); the newsletter notify step; the release articles (`release-pages.mjs`) and the scenes their pictures come from (`release-scenes.mjs`) |

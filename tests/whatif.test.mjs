@@ -1,11 +1,11 @@
-/** The "What if" demo's reading of a project and its scripted sprints. */
+/** The "What if" demo's reading of a project and its scripted sprint. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { isLegalMove } from "../modules/sprint.js";
 import { TOOL_LANGUAGES } from "../modules/whatif-languages.js";
 import { detectLanguages, isSecretPath, isWalked, plainText, projectFacts, tidyPaths } from "../modules/whatif-project.js";
-import { UNTIL_REVIEWED, UNTIL_WRITTEN, checkPlan, commandsFor, requestPlan, scriptedPlan, starterGoals } from "../modules/whatif-sprint.js";
-import { ReadError, filesFromEntry, filesFromInput, parseRepoLink, readFiles, readRepo } from "../modules/whatif-source.js";
+import { checkPlan, commandsFor, scriptedPlan, starterGoals } from "../modules/whatif-sprint.js";
+import { ReadError, filesFromEntry, filesFromInput, parseRepoLink, readFolder, readRepo } from "../modules/whatif-source.js";
 
 const NODE = ["package.json", "package-lock.json", "README.md", "src/index.ts", "src/app.ts", "tests/app.test.ts", ".github/workflows/ci.yml"];
 
@@ -101,21 +101,6 @@ test("the board refuses skipped states, unknown goals and repeated moves, and sa
   assert.deepEqual(checked.steps.map(({ stop }) => stop), ["plan", "plan", "research", "review", "qa", "code", "review", "approve", "approve", "learn"]);
 });
 
-test("a request's sprint holds while the model works, says what is not done, and ends like any other", () => {
-  const run = { goal: { title: "Clearer errors", done: "A bad file names its line." }, files: ["src/a.ts"] };
-  const plan = (question) => checkPlan(requestPlan(projectFacts(NODE), detectLanguages(NODE), question === undefined ? run : { ...run, question }));
-  const whole = plan("What if the file is empty?").steps;
-  isWholeSprint(plan("Why?"));
-  // What has played is never rewritten by what comes later.
-  assert.deepEqual(plan().steps.slice(0, UNTIL_REVIEWED), whole.slice(0, UNTIL_REVIEWED));
-  assert.equal(whole[UNTIL_WRITTEN - 1].goals.get("a"), "in_progress");
-  assert.equal(whole[UNTIL_REVIEWED - 1].goals.get("a"), "review");
-  assert.match(whole[UNTIL_REVIEWED].note, /What if the file is empty\?/);
-  assert.match(whole.find(({ stop }) => stop === "qa").note, /runs nothing/);
-  assert.match(whole.find(({ stop }) => stop === "security").note, /scans nothing/);
-  for (const { title, note } of whole) assert.doesNotMatch(`${title} ${note}`, /\bpass(es|ed)\b|undefined/);
-});
-
 test("links to the three hosts are understood in the forms people paste", () => {
   const github = { host: "github", path: "owner/project", name: "project" };
   for (const link of ["https://github.com/owner/project", "github.com/owner/project/", " https://www.github.com/owner/project.git ", "git@github.com:owner/project.git",
@@ -142,16 +127,12 @@ function host(answers) {
   return { fetcher, seen };
 }
 
-test("a GitHub project is listed by name, and a file is opened once, when asked for, and never a secret", async () => {
-  const { fetcher, seen } = host((url) => url.startsWith("https://api.github.com/")
-    ? { body: { truncated: true, tree: [{ path: "README.md", type: "blob" }, { path: "src", type: "tree" }, { path: ".env", type: "blob" }, { path: "package.json", type: "blob" }] } }
-    : url.endsWith("package.json") ? { status: 500 } : { body: "Hello" });
-  const { read, ...project } = await readRepo(parseRepoLink("github.com/o/p"), fetcher);
-  assert.deepEqual(project, { name: "p", paths: ["README.md", "package.json"], secrets: 1, partial: true, opens: 12 });
+test("a GitHub project is listed by name in one request, and no file is opened", async () => {
+  const { fetcher, seen } = host(() => (
+    { body: { truncated: true, tree: [{ path: "README.md", type: "blob" }, { path: "src", type: "tree" }, { path: ".env", type: "blob" }, { path: "package.json", type: "blob" }] } }));
+  assert.deepEqual(await readRepo(parseRepoLink("github.com/o/p"), fetcher), { name: "p", paths: ["README.md", "package.json"], secrets: 1, partial: true });
   assert.equal(seen.length, 1);
-  assert.deepEqual([await read("README.md"), await read("README.md"), await read("package.json"), await read(".env"), await read("../x")], ["Hello", "Hello", "", "", ""]);
-  assert.equal(seen.length, 3);
-  assert.equal(seen.some((url) => url.includes(".env")), false);
+  assert.ok(seen[0].startsWith("https://api.github.com/"));
 });
 
 test("GitLab and Bitbucket are read page by page, and never off their own API", async () => {
@@ -174,20 +155,14 @@ test("a host that says no gives the visitor a reason and a way on", async () => 
   }
 });
 
-const file = (path, text) => Object.assign(new Blob([text]), { webkitRelativePath: path });
-
-test("a chosen folder is read by its own paths, and secrets are not opened", async () => {
-  const secret = { path: ".env", open: () => assert.fail("opened a secret") };
-  const { name, files } = filesFromInput([file("proj/README.md", "Hi"), file("proj/src/a.go", "x")]);
+test("a chosen folder is read by its own paths, and secrets are left out", () => {
+  const { name, paths } = filesFromInput([{ webkitRelativePath: "proj/README.md" }, { webkitRelativePath: "proj/src/a.go" }]);
   assert.equal(name, "proj");
-  const { read, ...project } = readFiles(name, [...files, secret, { path: "big.go", open: async () => new Blob(["x".repeat(300_000)]) }]);
-  assert.deepEqual(project, { name: "proj", paths: ["README.md", "src/a.go", "big.go"], secrets: 1, partial: false, opens: 200 });
-  // A file too long to work on whole is not worked on.
-  assert.deepEqual([await read("README.md"), await read(".env"), await read("big.go")], ["Hi", "", ""]);
-  assert.throws(() => readFiles("x", [secret]), ReadError);
+  assert.deepEqual(readFolder(name, [...paths, ".env"]), { name: "proj", paths: ["README.md", "src/a.go"], secrets: 1, partial: false });
+  assert.throws(() => readFolder("x", [".env"]), ReadError);
 });
 
-const fileEntry = (name, text = "") => ({ name, isDirectory: false, file: (ok) => ok(new Blob([text])) });
+const fileEntry = (name) => ({ name, isDirectory: false, file: () => assert.fail("opened a file") });
 const folderEntry = (name, ...batches) => ({
   name, isDirectory: true,
   createReader: () => { const left = [...batches]; return { readEntries: (ok) => ok(left.shift() ?? []) }; },
@@ -195,8 +170,7 @@ const folderEntry = (name, ...batches) => ({
 
 test("a dropped folder is walked batch by batch, without opening node_modules", async () => {
   const modules = { name: "node_modules", isDirectory: true, createReader: () => assert.fail("walked node_modules") };
-  const { files, partial } = await filesFromEntry(folderEntry("p", [fileEntry("a.ts")], [folderEntry("src", [fileEntry("b.ts", "hey")]), modules]));
-  assert.deepEqual(files.map(({ path }) => path), ["a.ts", "src/b.ts"]);
+  const { paths, partial } = await filesFromEntry(folderEntry("p", [fileEntry("a.ts")], [folderEntry("src", [fileEntry("b.ts")]), modules]));
+  assert.deepEqual(paths, ["a.ts", "src/b.ts"]);
   assert.equal(partial, false);
-  assert.equal(await (await files[1].open()).text(), "hey");
 });

@@ -14,9 +14,8 @@
  * in_progress), so the figure cannot show a move the tool would refuse.
  *
  * The page starts with a made-up sample sprint. The "What if" demo (src/whatif.ts)
- * hands the same player another sprint when a visitor loads a project, and can
- * leave the last steps open while a model writes, so there is one board and one
- * set of rules for how it moves.
+ * hands the same player another sprint when a visitor loads a project, so there is
+ * one board and one set of rules for how it moves.
  *
  * Without scripting the figure is a finished picture: the loop, the board as
  * the last step leaves it, and all the steps as a numbered list. With reduced
@@ -134,12 +133,8 @@ export interface ToldStep extends SprintStep {
 }
 
 export interface SprintPlayer {
-  /**
-   * Put another sprint on the board, from its first step. With `more` the last
-   * step holds, playing, until `extend` brings the rest.
-   */
-  load: (cards: readonly { readonly id: string; readonly title: string }[], steps: readonly ToldStep[], more?: boolean) => void;
-  extend: (steps: readonly ToldStep[], more?: boolean) => void;
+  /** Put another sprint on the board, from its first step. */
+  load: (cards: readonly { readonly id: string; readonly title: string }[], steps: readonly ToldStep[]) => void;
   /** Back to the sprint the page was written with. */
   reset: () => void;
 }
@@ -191,9 +186,6 @@ export function mountSprint(figure: HTMLElement): SprintPlayer | undefined {
   let steps = writtenSteps;
   let cards = writtenCards;
   let index = 0;
-  // More steps are on their way, so the last one here holds instead of ending.
-  let more = false;
-  let held = false;
   // Both count laps, so 1.1 is "plan" on the second time round. The marker is
   // drawn at `drawn` and heads for `target`; a step taken mid-move carries on
   // from where the marker is.
@@ -252,14 +244,13 @@ export function mountSprint(figure: HTMLElement): SprintPlayer | undefined {
 
   const setPlaying = (on: boolean): void => {
     playing = on;
-    held = false;
     window.clearTimeout(timer);
     play.dataset.state = on ? "playing" : "paused";
-    playLabel.textContent = on ? "Pause" : index === steps.length - 1 && !more ? "Replay" : "Play";
+    playLabel.textContent = on ? "Pause" : index === steps.length - 1 ? "Replay" : "Play";
     if (on) schedule();
   };
 
-  const placeOf = (at: number): string => `Step ${at + 1}${more ? "" : ` of ${steps.length}`}`;
+  const placeOf = (at: number): string => `Step ${at + 1} of ${steps.length}`;
 
   const show = (to: number, announce: boolean): void => {
     const step = steps[to];
@@ -300,12 +291,11 @@ export function mountSprint(figure: HTMLElement): SprintPlayer | undefined {
     timer = window.setTimeout(() => {
       if (!playing) return;
       if (index >= steps.length - 1) {
-        if (more) held = true;
-        else setPlaying(false);
+        setPlaying(false);
         return;
       }
       show(index + 1, false);
-      if (index === steps.length - 1 && !more) setPlaying(false);
+      if (index === steps.length - 1) setPlaying(false);
       else schedule();
     }, readingTime(items[index]?.textContent ?? ""));
   }
@@ -324,7 +314,7 @@ export function mountSprint(figure: HTMLElement): SprintPlayer | undefined {
       setPlaying(false);
       return;
     }
-    if (index === steps.length - 1 && !more) show(0, false);
+    if (index === steps.length - 1) show(0, false);
     setPlaying(true);
   });
 
@@ -338,14 +328,13 @@ export function mountSprint(figure: HTMLElement): SprintPlayer | undefined {
   };
 
   /** Put a sprint on the board as its first step has it, before anything is seen to move. */
-  const open = (nextItems: HTMLElement[], nextSteps: SprintStep[], nextCards: HTMLElement[], waits: boolean): void => {
+  const open = (nextItems: HTMLElement[], nextSteps: SprintStep[], nextCards: HTMLElement[]): void => {
     setPlaying(false);
     resume = false;
     for (const card of cards) card.remove();
     items = nextItems;
     steps = nextSteps;
     cards = nextCards;
-    more = waits;
     list.replaceChildren(...items);
     status.textContent = "";
     index = 0;
@@ -389,7 +378,7 @@ export function mountSprint(figure: HTMLElement): SprintPlayer | undefined {
   figure.dataset.ready = "true";
   controls.hidden = false;
   count.hidden = false;
-  open(written, writtenSteps, writtenCards, false);
+  open(written, writtenSteps, writtenCards);
 
   // Choosing reduced motion stops everything at once, on the page or in the
   // operating system: the timer, a marker on its way, and cards mid-slide.
@@ -404,29 +393,16 @@ export function mountSprint(figure: HTMLElement): SprintPlayer | undefined {
   window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", onMotionChange);
 
   return {
-    load: (goals, told, waits = false) => {
+    load: (goals, told) => {
       open(told.map(itemFor), [...told], goals.map(({ id, title }) => {
         const card = el("li", title, "board-card");
         card.dataset.goal = id;
         return card;
-      }), waits);
+      }));
       begin();
     },
-    extend: (told, waits = false) => {
-      const waited = held;
-      const added = told.map(itemFor);
-      list.append(...added);
-      items = [...items, ...added];
-      steps = [...steps, ...told];
-      more = waits;
-      count.textContent = `${placeOf(index)} · day ${steps[index]?.day ?? 1}`;
-      next.disabled = index === steps.length - 1;
-      if (!waited || !playing) return;
-      show(Math.min(index + 1, steps.length - 1), false);
-      setPlaying(more || index < steps.length - 1);
-    },
     reset: () => {
-      open(written, writtenSteps, writtenCards, false);
+      open(written, writtenSteps, writtenCards);
       begin();
     },
   };
