@@ -8,9 +8,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
-import { prebuiltAppConfig } from "@mlc-ai/web-llm";
 import { MAX_PIECE, asPatch, changeFile, choosePieces, cleanCode, isEditable, rankPaths, readRewrite, wordsOf } from "../modules/whatif-change.js";
-import { MODELS, Stopped, createModel, graphics, whyFailed } from "../modules/whatif-model.js";
+import { Stopped, createModel, graphics, whyFailed } from "../modules/whatif-model.js";
 import { codePrompt, goalPrompt, readGoal, readQuestion, reviewPrompt } from "../modules/whatif-team.js";
 
 test("a request's words are found in names, and files nobody writes by hand are left out", () => {
@@ -144,19 +143,19 @@ test("the model's worker starts only when it is asked for, and each answer reach
   const model = createModel(spawn);
   assert.equal(made.length, 0);
   const shares = [];
-  await model.load("m", (share) => shares.push(share));
+  await model.load((share) => shares.push(share));
   assert.deepEqual(shares, [0.5, 1]);
   assert.deepEqual(await Promise.all([ask(model, "a"), ask(model, "b")]), ["a", "b"]);
   assert.equal(made.length, 1);
   await model.remove();
-  assert.equal(made[0].seen.at(-1).models.length, MODELS.length * 2);
+  assert.equal(made[0].seen.at(-1).kind, "remove");
   assert.equal(made[0].ended, true);
 });
 
 test("a model that fails or is stopped rejects what was asked, and the next question starts afresh", async () => {
   const { made, spawn } = fakeWorker(({ kind }) => kind === "load" ? [{ error: "DeviceLostError: lost" }] : []);
   const model = createModel(spawn);
-  await assert.rejects(model.load("m", () => {}), /DeviceLost/);
+  await assert.rejects(model.load(() => {}), /DeviceLost/);
   const asked = ask(model);
   model.stop();
   await assert.rejects(asked, Stopped);
@@ -178,19 +177,8 @@ test("a failure is put in words a visitor can act on", () => {
 });
 
 test("a browser with no graphics adapter runs no model", async () => {
-  const adapter = (has) => ({ gpu: { requestAdapter: async () => ({ features: { has: () => has } }) } });
   for (const none of [{}, { gpu: { requestAdapter: async () => null } }, { gpu: { requestAdapter: async () => { throw new Error("x"); } } }]) {
-    assert.equal(await graphics(none), undefined);
+    assert.equal(await graphics(none), false);
   }
-  assert.deepEqual([await graphics(adapter(true)), await graphics(adapter(false))], ["f16", "f32"]);
-});
-
-test("the models named are ones the installed WebLLM lists, within the memory the page says", () => {
-  for (const { f16, f32, memory } of MODELS) {
-    for (const id of [f16, f32]) {
-      const listed = prebuiltAppConfig.model_list.find(({ model_id }) => model_id === id);
-      assert.ok(listed, id);
-      assert.ok(listed.vram_required_MB <= memory * 1000, `${id}: ${listed.vram_required_MB}`);
-    }
-  }
+  assert.equal(await graphics({ gpu: { requestAdapter: async () => ({}) } }), true);
 });

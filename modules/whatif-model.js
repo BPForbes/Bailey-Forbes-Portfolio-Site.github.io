@@ -1,14 +1,18 @@
+import { troubleIn } from "./whatif-host.js";
 import { plainText } from "./whatif-project.js";
-const MODELS = [
-  { id: "small", f16: "Qwen2.5-Coder-1.5B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-Coder-1.5B-Instruct-q4f32_1-MLC", label: "Smaller: Qwen2.5-Coder 1.5B", download: 0.9, memory: 2, files: 1 },
-  { id: "large", f16: "Qwen2.5-Coder-7B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-Coder-7B-Instruct-q4f32_1-MLC", label: "Better at code: Qwen2.5-Coder 7B", download: 4.3, memory: 6, files: 3 }
-];
+const MODEL = {
+  label: "Qwen2.5-Coder 1.5B",
+  /** Gigabytes to fetch, and of graphics memory to run. */
+  download: 0.9,
+  memory: 2,
+  /** How many files one request may change. Each is its own question to the model. */
+  files: 1
+};
 async function graphics(nav = navigator) {
   try {
-    const adapter = await nav.gpu?.requestAdapter();
-    return adapter ? adapter.features.has("shader-f16") ? "f16" : "f32" : void 0;
+    return Boolean(await nav.gpu?.requestAdapter());
   } catch {
-    return void 0;
+    return false;
   }
 }
 async function room() {
@@ -24,11 +28,16 @@ function whyFailed(error, host = globalThis.location?.hostname ?? "") {
   return `${reason(String(error), host)}${said === "" ? "" : ` (The browser said: ${said})`}`;
 }
 function reason(said, host) {
-  if (/quota|storage is full/i.test(said)) return "This browser has no room left for the model. Free some space, or pick the smaller one.";
-  if (/device ?lost|out ?of ?memory|OOM|maxBufferSize|maxStorageBufferBindingSize/i.test(said)) return "This computer\u2019s graphics memory is too small for that model. Close other tabs, or pick the smaller one.";
-  if (/fetch/i.test(said) && host.endsWith(".workers.dev")) return "Hugging Face, which hosts the model, turns away preview addresses like this one, so the model can\u2019t be downloaded here.";
-  if (/fetch|network|load failed|did not load|cache/i.test(said)) return "The download did not finish. Check your connection and try again. What already came is kept.";
-  return "The model stopped. Try again.";
+  switch (troubleIn(said)) {
+    case "room":
+      return "This browser has no room left for the model. Free some space and try again.";
+    case "graphics":
+      return "This computer\u2019s graphics memory is too small for the model. Close other tabs and try again.";
+    case "download":
+      return host.endsWith(".workers.dev") && /fetch/i.test(said) ? "The model\u2019s own site did not answer, and Hugging Face, which is asked next, turns away preview addresses like this one." : "The download did not finish. Check your connection and try again. What already came is kept.";
+    default:
+      return "The model stopped. Try again.";
+  }
 }
 class Stopped extends Error {
 }
@@ -63,19 +72,19 @@ function createModel(spawn = () => new Worker("/js/whatif-worker.js", { type: "m
     running().postMessage(message(id));
   });
   return {
-    load: async (model, onProgress) => {
-      await send((id) => ({ id, kind: "load", model }), onProgress);
+    load: async (onProgress) => {
+      await send((id) => ({ id, kind: "load" }), onProgress);
     },
     ask: (prompt, onLength) => send((id) => ({ id, kind: "ask", prompt }), onLength),
     remove: async () => {
-      await send((id) => ({ id, kind: "remove", models: MODELS.flatMap(({ f16, f32 }) => [f16, f32]) }));
+      await send((id) => ({ id, kind: "remove" }));
       end(new Stopped());
     },
     stop: () => end(new Stopped())
   };
 }
 export {
-  MODELS,
+  MODEL,
   Stopped,
   createModel,
   graphics,

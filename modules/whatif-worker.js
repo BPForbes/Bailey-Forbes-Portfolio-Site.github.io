@@ -1,15 +1,25 @@
-import { MLCEngine, deleteModelAllInfoInCache } from "@mlc-ai/web-llm";
+import { MLCEngine, hasModelInCache, prebuiltAppConfig } from "@mlc-ai/web-llm";
+import { MODEL_ID, SOURCES, forget, loadFromFirst } from "./whatif-host.js";
 const scope = self;
-const engine = new MLCEngine();
+const appConfig = {
+  model_list: SOURCES.flatMap(({ id, address }) => prebuiltAppConfig.model_list.filter(({ model_id }) => model_id === MODEL_ID).map((listed) => ({ ...listed, model_id: id, model: address })))
+};
+const engine = new MLCEngine({ appConfig });
 async function answer(message) {
   if (message.kind === "load") {
     engine.setInitProgressCallback(({ progress }) => scope.postMessage({ id: message.id, progress }));
-    await engine.reload(message.model);
+    const from = await loadFromFirst(SOURCES, {
+      holds: ({ id }) => hasModelInCache(id, appConfig),
+      answers: async ({ address }) => (await fetch(`${address}mlc-chat-config.json`, { cache: "no-store", signal: AbortSignal.timeout(1e4) })).ok,
+      load: ({ id }) => engine.reload(id)
+    });
+    for (const { id, address } of SOURCES) if (id !== from.id) await forget(caches, address).catch(() => {
+    });
     return "";
   }
   if (message.kind === "remove") {
     await engine.unload();
-    for (const model of message.models) await deleteModelAllInfoInCache(model);
+    await forget(caches);
     return "";
   }
   const { system, user, most } = message.prompt;

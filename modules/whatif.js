@@ -2,7 +2,7 @@ import { prefersReducedMotion } from "./display.js";
 import { icon } from "./icons.js";
 import { mountSprint } from "./sprint.js";
 import { MAX_REQUEST, asPatch, changeFile, choosePieces, rankPaths, readRewrite } from "./whatif-change.js";
-import { MODELS, Stopped, createModel, graphics, room, whyFailed } from "./whatif-model.js";
+import { MODEL, Stopped, createModel, graphics, room, whyFailed } from "./whatif-model.js";
 import { MAX_NAME, detectLanguages, plainText, projectFacts } from "./whatif-project.js";
 import { ReadError, filesFromEntry, filesFromInput, parseRepoLink, readFiles, readRepo } from "./whatif-source.js";
 import { UNTIL_REVIEWED, UNTIL_WRITTEN, checkPlan, requestPlan, scriptedPlan } from "./whatif-sprint.js";
@@ -132,7 +132,7 @@ function start(section2) {
   const wanted = section2.querySelector("#wi-request");
   const notice = find("notice");
   const modelBox = find("model");
-  const size = find("size");
+  const about = find("about");
   const get = find("get");
   const remove = find("remove");
   const progress = find("progress");
@@ -146,38 +146,35 @@ function start(section2) {
   const givenTitle = find("given-title");
   const givenText = find("given-text");
   const result = find("result");
-  if (!player || !caption || !drop || !form || !url || !folder || !choose || !status || !title || !sample || !see || !setup || !setupTitle || !factList || !changeForm || !ask || !wanted || !notice || !modelBox || !size || !get || !remove || !progress || !bar || !barText || !send || !stop || !preview || !changeStatus || !given || !givenTitle || !givenText || !result) return;
+  if (!player || !caption || !drop || !form || !url || !folder || !choose || !status || !title || !sample || !see || !setup || !setupTitle || !factList || !changeForm || !ask || !wanted || !notice || !modelBox || !about || !get || !remove || !progress || !bar || !barText || !send || !stop || !preview || !changeStatus || !given || !givenTitle || !givenText || !result) return;
   const sampleTitle = title.textContent ?? "";
   const sampleCaption = Array.from(caption.childNodes);
   let loaded;
   let reading = 0;
   let asked = 0;
   const model = createModel();
-  let kind;
-  let ready;
+  let ready = false;
   let doing = "idle";
   const busy = (on) => {
     for (const button of [form.querySelector("button"), choose]) if (button) button.disabled = on;
   };
-  const chosen = () => MODELS.find(({ id }) => id === size.value);
   const settle = (state = "idle") => {
     const idle = state === "idle";
-    const pick = chosen();
     doing = state;
-    size.disabled = get.disabled = remove.disabled = preview.disabled = !idle;
-    send.hidden = ready === void 0;
+    get.disabled = remove.disabled = preview.disabled = !idle;
+    send.hidden = !ready;
     send.disabled = !idle;
     stop.hidden = idle;
     progress.hidden = state !== "loading";
-    get.hidden = pick !== void 0 && ready === pick;
-    get.textContent = pick === void 0 ? "" : kept.read() === pick.id ? "Start the model" : `Download the model (${pick.download} GB)`;
+    get.hidden = ready;
+    get.textContent = kept.read() === MODEL.label ? "Start the model" : `Download the model (${MODEL.download} GB)`;
     remove.hidden = kept.read() === "";
   };
   const clear = () => {
     asked += 1;
     if (doing === "writing") {
       model.stop();
-      ready = void 0;
+      ready = false;
     }
     if (doing !== "loading") {
       settle();
@@ -345,7 +342,7 @@ ${piece.lines.join("\n")}`).join("\n\n");
     if (!now) return;
     const mine = ++asked;
     preview.disabled = true;
-    const pieces = await prepare(now, (ready ?? chosen() ?? MODELS[0])?.files ?? 1);
+    const pieces = await prepare(now, MODEL.files);
     if (mine !== asked) return;
     preview.disabled = false;
     if (!pieces) return;
@@ -354,8 +351,6 @@ ${piece.lines.join("\n")}`).join("\n\n");
     showGiven(pieces);
   })());
   get.addEventListener("click", () => void (async () => {
-    const pick = chosen();
-    if (!pick || kind === void 0) return;
     settle("loading");
     const show = (share) => {
       bar.value = share;
@@ -363,20 +358,20 @@ ${piece.lines.join("\n")}`).join("\n\n");
     };
     show(0);
     const free = await room();
-    if (kept.read() !== pick.id && free !== void 0 && free < pick.download) {
+    if (kept.read() !== MODEL.label && free !== void 0 && free < MODEL.download) {
       settle();
-      say(changeStatus, `This browser has room for ${free.toFixed(1)} GB, and that model needs ${pick.download} GB. A private window has less room than an ordinary one.`, "error");
+      say(changeStatus, `This browser has room for ${free.toFixed(1)} GB, and the model needs ${MODEL.download} GB. A private window has less room than an ordinary one.`, "error");
       return;
     }
-    say(changeStatus, kept.read() === pick.id ? "Starting the model\u2026" : "Downloading the model. The board above still works.", "wait");
+    say(changeStatus, kept.read() === MODEL.label ? "Starting the model\u2026" : "Downloading the model. The board above still works.", "wait");
     try {
-      await model.load(pick[kind], show);
-      ready = pick;
-      kept.write(pick.id);
+      await model.load(show);
+      ready = true;
+      kept.write(MODEL.label);
       settle();
       say(changeStatus, "The model is ready. Say what should change, and it writes that.", "ok");
     } catch (error) {
-      ready = void 0;
+      ready = false;
       settle();
       if (error instanceof Stopped) say(changeStatus, "Stopped. What already came is kept, so starting again carries on from there.");
       else {
@@ -390,31 +385,29 @@ ${piece.lines.join("\n")}`).join("\n\n");
     progress.hidden = true;
     try {
       await model.remove();
-      ready = void 0;
+      ready = false;
       kept.write("");
       say(changeStatus, "The download is gone from this browser.", "ok");
     } catch {
       say(changeStatus, "The download could not be removed here. Clearing this site\u2019s data in your browser\u2019s settings removes it.", "error");
     }
     settle();
-    size.focus();
+    get.focus();
   })());
   see.addEventListener("click", () => {
     const heading = result.querySelector("h3");
     if (heading) goTo(heading);
   });
   stop.addEventListener("click", () => model.stop());
-  size.addEventListener("change", () => settle());
   changeForm.addEventListener("submit", (event) => {
     event.preventDefault();
     const now = loaded;
-    const using = ready;
-    if (!now || !using || doing !== "idle") return;
+    if (!now || !ready || doing !== "idle") return;
     void (async () => {
       const mine = ++asked;
       const request = plainText(wanted.value, MAX_REQUEST);
       settle("writing");
-      const pieces = await prepare(now, using.files);
+      const pieces = await prepare(now, MODEL.files);
       if (mine !== asked) return;
       if (!pieces || pieces.length === 0) {
         if (pieces) say(changeStatus, NOTHING_FITS, "error");
@@ -473,23 +466,17 @@ ${piece.lines.join("\n")}`).join("\n\n");
         say(changeStatus, "The change is ready below.", "ok");
       } catch (error) {
         if (mine !== asked) return;
-        ready = void 0;
+        ready = false;
         model.stop();
         giveUp(run, error instanceof Stopped ? "Stopped. Start the model again to ask for something else." : whyFailed(error), error instanceof Stopped ? void 0 : "error");
       }
     })();
   });
-  for (const { id, label, download, memory } of MODELS) {
-    const option = make("option", `${label} (${download} GB, for ${memory} GB of graphics memory)`);
-    option.value = id;
-    size.append(option);
-  }
-  if (MODELS.some(({ id }) => id === kept.read())) size.value = kept.read();
+  about.textContent = `The model is ${MODEL.label}: a ${MODEL.download} GB download, for ${MODEL.memory} GB of graphics memory.`;
   settle();
   void graphics().then((found) => {
-    kind = found;
-    modelBox.hidden = found === void 0;
-    notice.textContent = found === void 0 ? "Code changes aren\u2019t available in this browser, because they need a model that runs on your own graphics card and this browser can\u2019t start one. Try a recent Chrome or Edge on a computer. You can still see which code a request would change." : "A model writes the change in this browser, on your own graphics card. Your code and your request stay on your computer. The model itself comes from Hugging Face, and the code that runs it from GitHub, only when you press the button. The change is made on a copy and shown here, never written to your project.";
+    modelBox.hidden = !found;
+    notice.textContent = !found ? "Code changes aren\u2019t available in this browser, because they need a model that runs on your own graphics card and this browser can\u2019t start one. Try a recent Chrome or Edge on a computer. You can still see which code a request would change." : "A model writes the change in this browser, on your own graphics card. Your code and your request stay on your computer. The model itself comes from GitHub, or from Hugging Face if that fails, only when you press the button. The change is made on a copy and shown here, never written to your project.";
   });
   drop.hidden = false;
 }

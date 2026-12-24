@@ -31,7 +31,7 @@ reverse reference from B to A in the same change. `tests/instruction-links.test.
 
 A static site. Plain HTML in `home/` and `projects/`, one stylesheet in `css/styles.css`,
 TypeScript in `src/` compiled to `js/` and bundled by `tools/build.mjs`. There is no
-server, no analytics, no build step beyond `tsc` and esbuild, and runtime requests to third parties only for Google Fonts, the embedded project labs, the contact and newsletter forms (Cloudflare Turnstile and their two APIs), and the DevOps page's "What if" demo (the git host a visitor names, and Hugging Face and raw.githubusercontent.com for a model, only when the visitor presses to download it). Every behaviour is
+server, no analytics, no build step beyond `tsc` and esbuild, and runtime requests to third parties only for Google Fonts, the embedded project labs, the contact and newsletter forms (Cloudflare Turnstile and their two APIs), and the DevOps page's "What if" demo (the git host a visitor names, and the owner's `bpforbes.github.io/webllm-model/`, Hugging Face as its fallback and raw.githubusercontent.com for a model, only when the visitor presses to download it). Every behaviour is
 client-side and must work with scripting off, at least in its final state.
 
 The site presents Bailey's work in seven projects. Five have their own repositories; see

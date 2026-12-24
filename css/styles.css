@@ -3218,7 +3218,6 @@ code {
 }
 
 .wi-field input,
-.wi-model select,
 .wi-change textarea {
   box-sizing: border-box;
   min-width: 0;
@@ -3238,13 +3237,8 @@ code {
   gap: var(--space-2) var(--space-3);
 }
 
-.wi-model label,
-.wi-model select {
+.wi-model p {
   flex: 1 0 100%;
-}
-
-.wi-model select {
-  width: 100%;
 }
 
 .wi-progress {

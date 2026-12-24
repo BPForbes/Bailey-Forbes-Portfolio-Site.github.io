@@ -765,8 +765,9 @@ Chromium (Playwright), not read off the source:
   the page's own drop handler.
 - **Not tried in that pass:** the real model, because that browser has no graphics card, a
   folder of a visitor's own dragged from their computer, and a screen reader. The previews
-  also cannot download the model: Hugging Face does not serve model files to pages on
-  `workers.dev`. From the QPU site's `github.io` address the same library fetched its files
+  also could not download the model: Hugging Face does not serve model files to pages on
+  `workers.dev`. Since then the model comes from the owner's GitHub Pages site first; that
+  order was run only against a stand-in network, in the built worker and in the tests. From the QPU site's `github.io` address the same library fetched its files
   and stopped only at the missing graphics card.
 
 Not verified, and not claimed anywhere on the site:

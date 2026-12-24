@@ -1,53 +1,43 @@
 /**
- * The page's side of the "What if" demo's model: which models there are, whether
+ * The page's side of the "What if" demo's model: what it is, whether
  * this browser can run one, and a small interface to the worker that does
  * (src/whatif-worker.ts). The model runs on the visitor's own computer, so there
  * is no account, no key and no cost to anyone, and nothing they load leaves it.
  */
+import { troubleIn } from "./whatif-host.js";
 import { plainText } from "./whatif-project.js";
 import type { Prompt } from "./whatif-team.js";
 
-export interface BrowserModel {
-  readonly id: "small" | "large";
-  /** WebLLM's names for it, with 16-bit numbers and, for cards without them, 32-bit ones. */
-  readonly f16: string;
-  readonly f32: string;
-  readonly label: string;
-  /** Gigabytes to fetch, and of graphics memory to run. */
-  readonly download: number;
-  readonly memory: number;
-  /** How many files one request may change. Each is its own question to the model. */
-  readonly files: number;
-}
-
 /**
- * Both are Apache-2.0 (the 3B between them is not: its licence is for research).
- * Memory is WebLLM 0.2.89's own figure for the 32-bit kind, and the download is the
- * size of the model's files on Hugging Face, read 24 Dec 2026.
+ * The one model on offer (src/whatif-host.ts). It is Apache-2.0. Memory is WebLLM 0.2.89's
+ * own figure, and the download is the size of its files on Hugging Face, read 24 Dec 2026.
  */
-export const MODELS: readonly BrowserModel[] = [
-  { id: "small", f16: "Qwen2.5-Coder-1.5B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-Coder-1.5B-Instruct-q4f32_1-MLC", label: "Smaller: Qwen2.5-Coder 1.5B", download: 0.9, memory: 2, files: 1 },
-  { id: "large", f16: "Qwen2.5-Coder-7B-Instruct-q4f16_1-MLC", f32: "Qwen2.5-Coder-7B-Instruct-q4f32_1-MLC", label: "Better at code: Qwen2.5-Coder 7B", download: 4.3, memory: 6, files: 3 },
-];
+export const MODEL = {
+  label: "Qwen2.5-Coder 1.5B",
+  /** Gigabytes to fetch, and of graphics memory to run. */
+  download: 0.9,
+  memory: 2,
+  /** How many files one request may change. Each is its own question to the model. */
+  files: 1,
+} as const;
 
 export type ToWorker =
-  | { readonly id: number; readonly kind: "load"; readonly model: string }
+  | { readonly id: number; readonly kind: "load" }
   | { readonly id: number; readonly kind: "ask"; readonly prompt: Prompt }
-  | { readonly id: number; readonly kind: "remove"; readonly models: readonly string[] };
+  | { readonly id: number; readonly kind: "remove" };
 export type FromWorker = { readonly id: number } & ({ readonly progress: number } | { readonly text: string } | { readonly error: string });
 
 /** WebGPU as far as this page needs it; TypeScript's DOM library does not have it yet. */
 interface Gpu {
-  requestAdapter: () => Promise<{ readonly features: { has: (name: string) => boolean } } | null>;
+  requestAdapter: () => Promise<object | null>;
 }
 
-/** Whether a model can start here, and with which kind of number. */
-export async function graphics(nav: { readonly gpu?: Gpu } = navigator as unknown as { gpu?: Gpu }): Promise<"f16" | "f32" | undefined> {
+/** Whether a model can start here. */
+export async function graphics(nav: { readonly gpu?: Gpu } = navigator as unknown as { gpu?: Gpu }): Promise<boolean> {
   try {
-    const adapter = await nav.gpu?.requestAdapter();
-    return adapter ? (adapter.features.has("shader-f16") ? "f16" : "f32") : undefined;
+    return Boolean(await nav.gpu?.requestAdapter());
   } catch {
-    return undefined;
+    return false;
   }
 }
 
@@ -68,18 +58,22 @@ export function whyFailed(error: unknown, host = globalThis.location?.hostname ?
 }
 
 function reason(said: string, host: string): string {
-  if (/quota|storage is full/i.test(said)) return "This browser has no room left for the model. Free some space, or pick the smaller one.";
-  if (/device ?lost|out ?of ?memory|OOM|maxBufferSize|maxStorageBufferBindingSize/i.test(said)) return "This computer’s graphics memory is too small for that model. Close other tabs, or pick the smaller one.";
-  // The branch previews are on workers.dev, whose pages Hugging Face does not serve model files to.
-  if (/fetch/i.test(said) && host.endsWith(".workers.dev")) return "Hugging Face, which hosts the model, turns away preview addresses like this one, so the model can’t be downloaded here.";
-  if (/fetch|network|load failed|did not load|cache/i.test(said)) return "The download did not finish. Check your connection and try again. What already came is kept.";
-  return "The model stopped. Try again.";
+  switch (troubleIn(said)) {
+    case "room": return "This browser has no room left for the model. Free some space and try again.";
+    case "graphics": return "This computer’s graphics memory is too small for the model. Close other tabs and try again.";
+    case "download":
+      // The branch previews are on workers.dev, whose pages Hugging Face does not serve model files to.
+      return host.endsWith(".workers.dev") && /fetch/i.test(said)
+        ? "The model’s own site did not answer, and Hugging Face, which is asked next, turns away preview addresses like this one."
+        : "The download did not finish. Check your connection and try again. What already came is kept.";
+    default: return "The model stopped. Try again.";
+  }
 }
 
 export class Stopped extends Error {}
 
 export interface Model {
-  load: (model: string, onProgress: (share: number) => void) => Promise<void>;
+  load: (onProgress: (share: number) => void) => Promise<void>;
   ask: (prompt: Prompt, onLength?: (characters: number) => void) => Promise<string>;
   /** Take every download out of the browser's cache. */
   remove: () => Promise<void>;
@@ -134,10 +128,10 @@ export function createModel(spawn: () => WorkerLike = () => new Worker("/js/what
     });
 
   return {
-    load: async (model, onProgress) => { await send((id) => ({ id, kind: "load", model }), onProgress); },
+    load: async (onProgress) => { await send((id) => ({ id, kind: "load" }), onProgress); },
     ask: (prompt, onLength) => send((id) => ({ id, kind: "ask", prompt }), onLength),
     remove: async () => {
-      await send((id) => ({ id, kind: "remove", models: MODELS.flatMap(({ f16, f32 }) => [f16, f32]) }));
+      await send((id) => ({ id, kind: "remove" }));
       end(new Stopped());
     },
     stop: () => end(new Stopped()),

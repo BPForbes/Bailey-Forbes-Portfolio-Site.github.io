@@ -4,25 +4,40 @@
  * the model (src/whatif-model.ts), because it brings in the whole of WebLLM.
  *
  * WebLLM runs the model on the visitor's own graphics card through WebGPU, as the
- * QPU workbench does. It fetches the model from Hugging Face and its compiled code
- * from GitHub, and keeps both in the browser's cache. What is asked and answered
- * goes nowhere but between this worker and the page.
+ * QPU workbench does. It fetches the model from the owner's own GitHub Pages site, or
+ * from Hugging Face when that fails (src/whatif-host.ts), and its compiled code from
+ * GitHub, and keeps all of it in the browser's cache. What is asked and answered goes
+ * nowhere but between this worker and the page.
  */
-import { MLCEngine, deleteModelAllInfoInCache } from "@mlc-ai/web-llm";
+import { MLCEngine, hasModelInCache, prebuiltAppConfig } from "@mlc-ai/web-llm";
+import type { AppConfig } from "@mlc-ai/web-llm";
+import { MODEL_ID, SOURCES, forget, loadFromFirst } from "./whatif-host.js";
 import type { FromWorker, ToWorker } from "./whatif-model.js";
 
 const scope = self as unknown as { postMessage: (message: FromWorker) => void; onmessage: ((event: MessageEvent<ToWorker>) => void) | null };
-const engine = new MLCEngine();
+/** WebLLM's own settings for the model, once for each address it can come from. */
+const appConfig: AppConfig = {
+  model_list: SOURCES.flatMap(({ id, address }) => prebuiltAppConfig.model_list
+    .filter(({ model_id }) => model_id === MODEL_ID)
+    .map((listed) => ({ ...listed, model_id: id, model: address }))),
+};
+const engine = new MLCEngine({ appConfig });
 
 async function answer(message: ToWorker): Promise<string> {
   if (message.kind === "load") {
     engine.setInitProgressCallback(({ progress }) => scope.postMessage({ id: message.id, progress }));
-    await engine.reload(message.model);
+    const from = await loadFromFirst(SOURCES, {
+      holds: ({ id }) => hasModelInCache(id, appConfig),
+      answers: async ({ address }) => (await fetch(`${address}mlc-chat-config.json`, { cache: "no-store", signal: AbortSignal.timeout(10_000) })).ok,
+      load: ({ id }) => engine.reload(id),
+    });
+    // Whatever half a download left behind at the other address is only in the way now.
+    for (const { id, address } of SOURCES) if (id !== from.id) await forget(caches, address).catch(() => {});
     return "";
   }
   if (message.kind === "remove") {
     await engine.unload();
-    for (const model of message.models) await deleteModelAllInfoInCache(model);
+    await forget(caches);
     return "";
   }
   const { system, user, most } = message.prompt;

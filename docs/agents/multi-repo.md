@@ -24,6 +24,10 @@ project means one entry there, plus the project page. Nothing else needs editing
 An id that is not in `PORTFOLIO_PROJECT_IDS` in that file is rejected, so a typo
 cannot publish metadata for a project the site does not show.
 
+The DevOps page's in-browser model has a repository of its own, `BPForbes/webllm-model`. It holds no
+project, sends no notification and has no portfolio id. The page looks for the model's files at
+`bpforbes.github.io/webllm-model/` first, and at Hugging Face when that does not answer (`src/whatif-host.ts`).
+
 ## What flows from each repository into the portfolio
 
 Three kinds of data, with different owners:
