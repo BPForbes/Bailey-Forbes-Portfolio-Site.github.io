@@ -3145,7 +3145,8 @@ code {
   .board-column {
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
-    min-height: 8.25rem;
+    /* Room for all three goals, so a move never changes the board's height. */
+    min-height: 9rem;
     padding: var(--space-2);
   }
 
