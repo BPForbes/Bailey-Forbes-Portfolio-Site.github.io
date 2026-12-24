@@ -1,4 +1,4 @@
-import { folder as fakeFolder, probe, standIn, standing } from "./whatif-standin.js";
+import { folder as fakeFolder, standIn, standing } from "./whatif-standin.js";
 import { prefersReducedMotion } from "./display.js";
 import { icon } from "./icons.js";
 import { mountSprint } from "./sprint.js";
@@ -155,7 +155,6 @@ function start(section2) {
   let asked = 0;
   const model = standing === "yes" ? createModel(standIn) : createModel();
   if (standing) say(status, "TEST PAGE: the model's answers here are stand-ins, not a real model.", "error");
-  if (standing === "fetch") void probe((text) => say(status, text, "error"));
   if (standing === "folder") void fakeFolder(drop).catch((e) => say(status, `folder test failed: ${String(e)}`, "error"));
   let kind;
   let ready;

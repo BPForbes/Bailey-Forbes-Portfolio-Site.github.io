@@ -55,37 +55,8 @@ async function folder(drop) {
   Object.defineProperty(event, "dataTransfer", { value: { types: ["Files"], items: [{ webkitGetAsEntry: () => project }] } });
   drop.dispatchEvent(event);
 }
-async function probe(say) {
-  const base = "https://huggingface.co/mlc-ai/Qwen2.5-Coder-1.5B-Instruct-q4f16_1-MLC/resolve/main/";
-  const out = [];
-  const attempt = async (name, run) => {
-    try {
-      out.push(`${name}: ${String(await run())}`);
-    } catch (error) {
-      out.push(`${name}: FAILED ${String(error)}`);
-    }
-    say(out.join(" | "));
-  };
-  const get = (url, init = {}) => async () => {
-    const r = await fetch(url, init);
-    const size = init.mode === "no-cors" ? r.type : (await r.arrayBuffer()).byteLength;
-    return `${r.status} ${size} ${new URL(r.url || url).host}`;
-  };
-  await attempt("config", get(`${base}mlc-chat-config.json`));
-  await attempt("config-nocors", get(`${base}mlc-chat-config.json`, { mode: "no-cors" }));
-  await attempt("tokenizer", get(`${base}tokenizer.json`));
-  await attempt("list", get(`${base}ndarray-cache.json`));
-  await attempt("shard", get(`${base}params_shard_0.bin`, { headers: { Range: "bytes=0-99" } }));
-  await attempt("wasm", get("https://raw.githubusercontent.com/mlc-ai/binary-mlc-llm-libs/main/web-llm-models/v0_2_87/base/Qwen2-1.5B-Instruct-q4f16_1_cs1k-webgpu.wasm"));
-  await attempt("cache.add", async () => {
-    const c = await caches.open("probe");
-    await c.add(`${base}mlc-chat-config.json`);
-    return "ok";
-  });
-}
 export {
   folder,
-  probe,
   standIn,
   standing
 };
