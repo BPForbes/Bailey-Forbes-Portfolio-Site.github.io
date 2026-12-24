@@ -11,6 +11,7 @@ anything that decides what is published. Root instructions: [`AGENTS.md`](../../
 | The same tree as Workers static assets | `wrangler.jsonc` (root), `.assetsignore` | Cloudflare Workers, not yet the live domain | Cloudflare Workers Builds, connected to this repository |
 | Contact API | `contact-worker/wrangler.jsonc`, `contact-worker/index.mjs` | `portfolio-contact.<account>.workers.dev` only | Manual `wrangler deploy`, after secrets and sender are ready |
 | Newsletter API | `newsletter-worker/wrangler.jsonc`, `newsletter-worker/index.mjs`, a Resend segment | `portfolio-newsletter.<account>.workers.dev` only | Manual `wrangler deploy`, after the segment, secrets and sender are ready |
+| Demo API | `demo-worker/wrangler.jsonc`, `demo-worker/index.mjs` | `portfolio-demo.<account>.workers.dev` only; not deployed as of 24 Dec 2026 | Manual `wrangler deploy`, by the owner |
 | Typecheck | `.github/workflows/typecheck.yml` | Nothing; it gates pull requests and pushes | Pull request and push to `main` |
 | Metadata refresh | `.github/workflows/sync-project-metadata.yml` | Commits generated data and release articles, which then deploy; then posts migrations to the newsletter API when configured | Daily, manual, or `portfolio-project-updated` |
 
@@ -42,6 +43,7 @@ Root `wrangler.jsonc`:
 - `preview_urls: true`, so branch previews get their own URL.
 - `.assetsignore` keeps out of the Worker's assets: `.git`, `.github`, `.claude`,
   `node_modules`, `modules`, `src`, `tests`, `tools`, `scripts`, `contact-worker`, `newsletter-worker`,
+  `demo-worker`,
   the package files, and the `.env` and `.dev.vars` family. Add a path there when a
   new folder should never be served. Note that `.assetsignore` only affects this
   Worker; it does not change what GitHub Pages publishes.
@@ -126,6 +128,23 @@ repository. Do not change `CNAME` on your own.
 - Creating the Resend segment and topics (the four role topics included), setting
   secrets, publishing templates and deploying are owner steps.
 
+## The demo API
+
+`demo-worker/README.md` is the runbook. In short:
+
+- A third Worker, `portfolio-demo`, asks a Workers AI model to plan the "What if" sprint on
+  the DevOps team page. Until it is deployed and named in `WHATIF_API`
+  (`src/whatif-api.ts`), the page plays a scripted sprint and sends nothing.
+- It stays inside Cloudflare's free 10,000 Neurons a day: a Durable Object reserves each
+  run before the model is asked and stops at `DAILY_NEURONS` (5,000). It stores a date and
+  two numbers, and nothing from a visitor.
+- The only secret is `TURNSTILE_SECRET`, the same widget as the email forms, with its own
+  action, `what-if`.
+- Validate before deploy: `node --test "demo-worker/tests/*.test.mjs"`, then
+  `node node_modules/wrangler/bin/wrangler.js deploy --dry-run --config demo-worker/wrangler.jsonc`.
+- Deploying, the secret, and a trial against the real model (`demo-worker/trial.mjs`) are
+  owner steps.
+
 ## Flinstone's Cloudflare pieces (other repository, listed for linking)
 
 - A Worker `flintstone-lab` in `BPForbes/Bailey-Forbes-Flinstone/infra/cloudflare`,
@@ -151,6 +170,7 @@ npm run build                       # typecheck and bundle
 npm test                            # node:test suite, runs the build first
 node --test contact-worker/index.test.mjs
 node --test "newsletter-worker/tests/*.test.mjs"
+node --test "demo-worker/tests/*.test.mjs"
 python3 -m http.server 4173         # then open http://localhost:4173/home/
 ```
 
@@ -176,5 +196,6 @@ These files refer to each other. A change to one that affects another should upd
 - [`CLAUDE.md`](../../CLAUDE.md): the session hook and the skill install
 - [`contact-worker/AGENTS.md`](../../contact-worker/AGENTS.md): the contact API runbook and deploy rules
 - [`newsletter-worker/AGENTS.md`](../../newsletter-worker/AGENTS.md): the newsletter API runbook and deploy rules
+- [`demo-worker/AGENTS.md`](../../demo-worker/AGENTS.md): the demo API runbook and deploy rules
 - [`docs/agents/keyquorum.md`](keyquorum.md): KeyQuorum's Cloudflare pieces are deployed elsewhere
 - [`docs/agents/multi-repo.md`](multi-repo.md): notify and sync feed the deploy

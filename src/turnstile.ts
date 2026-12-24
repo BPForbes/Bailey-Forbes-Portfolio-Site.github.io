@@ -50,8 +50,8 @@ export function loadTurnstile(): Promise<Turnstile> {
   return loading;
 }
 
-/** Render one widget into `element` once `start` gives the Turnstile API, and hand out its tokens. */
-export function createVerification(start: Promise<Turnstile>, element: HTMLElement): Verification {
+/** Render one widget into `element` once `start` gives the Turnstile API, and hand out its tokens for `action`. */
+export function createVerification(start: Promise<Turnstile>, element: HTMLElement, action: string = EMAIL_ACTION): Verification {
   let state: VerificationState = 'loading';
   let token = '';
   let api: Turnstile | undefined;
@@ -69,7 +69,7 @@ export function createVerification(start: Promise<Turnstile>, element: HTMLEleme
   start.then(loaded => {
     api = loaded;
     widget = loaded.render(element, {
-      sitekey: TURNSTILE_SITE_KEY, action: EMAIL_ACTION, size: 'flexible', theme: 'auto',
+      sitekey: TURNSTILE_SITE_KEY, action, size: 'flexible', theme: 'auto',
       callback: (value: string) => {
         const waiter = waiters.shift();
         if (waiter) { waiter(value); renew(); set('pending'); return; }

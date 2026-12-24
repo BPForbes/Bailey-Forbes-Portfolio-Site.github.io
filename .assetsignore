@@ -19,6 +19,7 @@ CNAME
 tools
 contact-worker
 newsletter-worker
+demo-worker
 scripts
 tests
 .claude

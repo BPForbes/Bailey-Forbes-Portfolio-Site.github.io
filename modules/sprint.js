@@ -241,6 +241,7 @@ export {
   BOARD_STATES,
   LOOP_STOPS,
   isLegalMove,
+  mountSprint,
   mountSprints,
   parseGoals,
   parseStep,

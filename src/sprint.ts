@@ -121,7 +121,8 @@ export function readingTime(text: string): number {
 const TRAVEL_MS = 900;
 const easeInOut = (t: number): number => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 
-function mountSprint(figure: HTMLElement): void {
+/** Start the player in one figure. The "What if" demo (src/whatif.ts) calls it on a copy it has filled in. */
+export function mountSprint(figure: HTMLElement): void {
   const items = Array.from(figure.querySelectorAll<HTMLElement>("[data-sprint-steps] > li"));
   const steps: SprintStep[] = [];
   for (const item of items) {

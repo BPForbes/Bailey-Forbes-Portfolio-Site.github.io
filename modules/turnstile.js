@@ -16,7 +16,7 @@ function loadTurnstile() {
   });
   return loading;
 }
-function createVerification(start, element) {
+function createVerification(start, element, action = EMAIL_ACTION) {
   let state = "loading";
   let token = "";
   let api;
@@ -35,7 +35,7 @@ function createVerification(start, element) {
     api = loaded;
     widget = loaded.render(element, {
       sitekey: TURNSTILE_SITE_KEY,
-      action: EMAIL_ACTION,
+      action,
       size: "flexible",
       theme: "auto",
       callback: (value) => {

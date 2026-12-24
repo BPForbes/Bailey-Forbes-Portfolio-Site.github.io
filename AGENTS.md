@@ -16,8 +16,9 @@ file adds to these rules and points back here.
 | `projects/AGENTS.md` (+ `projects/CLAUDE.md`) | Project pages and their data | `projects/**`, `home/**` project copy |
 | `contact-worker/AGENTS.md` (+ `contact-worker/CLAUDE.md`) | The contact API | `contact-worker/**` |
 | `newsletter-worker/AGENTS.md` (+ `newsletter-worker/CLAUDE.md`) | The newsletter API (opt-in project updates) | `newsletter-worker/**`, `scripts/newsletter-notify.mjs`, `src/newsletter.ts` |
+| `demo-worker/AGENTS.md` (+ `demo-worker/CLAUDE.md`) | The demo API (the model behind the DevOps page's "What if") | `demo-worker/**`, `src/whatif*.ts` |
 | `docs/agents/multi-repo.md` | How the other project repositories connect | Project data, embeds, notify, sync |
-| `docs/agents/deployment.md` | GitHub Pages, Cloudflare Workers, the contact and newsletter APIs | Workflows, Wrangler config, `CNAME`, `.assetsignore` |
+| `docs/agents/deployment.md` | GitHub Pages, Cloudflare Workers, the contact, newsletter and demo APIs | Workflows, Wrangler config, `CNAME`, `.assetsignore` |
 | `docs/agents/keyquorum.md` | KeyQuorum's Cloudflare layout and kq file formats | Anything about KeyQuorum |
 | `tools/README.md` | The audit and contrast scripts | Layout or token changes |
 
@@ -31,7 +32,7 @@ reverse reference from B to A in the same change. `tests/instruction-links.test.
 
 A static site. Plain HTML in `home/` and `projects/`, one stylesheet in `css/styles.css`,
 TypeScript in `src/` compiled to `js/` and bundled by `tools/build.mjs`. There is no
-server, no analytics, no build step beyond `tsc` and esbuild, and runtime requests to third parties only for Google Fonts, the embedded project labs, and the contact and newsletter forms (Cloudflare Turnstile and their two APIs). Every behaviour is
+server, no analytics, no build step beyond `tsc` and esbuild, and runtime requests to third parties only for Google Fonts, the embedded project labs, the contact and newsletter forms (Cloudflare Turnstile and their two APIs), and the DevOps page's "What if" demo (the git host a visitor names; Turnstile and the demo API once it is connected). Every behaviour is
 client-side and must work with scripting off, at least in its final state.
 
 The site presents Bailey's work in seven projects. Five have their own repositories; see
@@ -80,6 +81,7 @@ npm run build                           # tsc --noEmit, then tools/build.mjs
 npm test                                # node:test suite; runs the build first
 node --test contact-worker/index.test.mjs
 node --test "newsletter-worker/tests/*.test.mjs"
+node --test "demo-worker/tests/*.test.mjs"
 python3 -m http.server 4173             # local preview at http://localhost:4173/home/
 python3 tools/contrast.py               # token contrast, all four renderings
 NODE_PATH=$(npm root -g) node tools/audit-a11y.mjs   # rendered audit; needs the server running
@@ -95,13 +97,14 @@ anything under `src/`.
 |---|---|
 | `home/index.html` | The home page: bento overview, story, the record, contact |
 | `projects/` | Project index, one folder per project (`devops-team`, `emr`, `flinstone`, `homework-central`, `keyquorum`, `mitm-lab`, `qpu`), plus the old `*.html` redirects. `projects/<id>/releases/` holds generated release articles |
-| `src/` | TypeScript sources. `site.ts`, `contact.ts` and `newsletter.ts` are the entry points (`newsletter-api.ts` is the shared sign-up call); `turnstile.ts` loads Turnstile for the two forms. `display.ts` is the Display control. `story.ts` is the home page's motion and replays on every scroll entry. `sheet.ts` is the bottom and side sheet used by the menus. `topics.ts` is the topic list and filter. `sprint.ts` plays the animated sprint on the DevOps team page. `apps.ts` holds the lab URLs |
+| `src/` | TypeScript sources. `site.ts`, `contact.ts`, `newsletter.ts` and `whatif.ts` are the entry points (`newsletter-api.ts` is the shared sign-up call); `turnstile.ts` loads Turnstile for the two forms. `display.ts` is the Display control. `story.ts` is the home page's motion and replays on every scroll entry. `sheet.ts` is the bottom and side sheet used by the menus. `topics.ts` is the topic list and filter. `sprint.ts` plays the animated sprint on the DevOps team page, and the `whatif*.ts` modules are its "What if" demo. `apps.ts` holds the lab URLs |
 | `css/styles.css` | The single stylesheet. Token layer at the top, then compact styles, then the wide layer at the foot |
 | `data/`, `src/generated/` | Generated project facts (do not edit) |
 | `scripts/` | The metadata sync and the project-to-repository mapping (`project-sources.mjs`); the newsletter notify step; the release articles (`release-pages.mjs`) and the scenes their pictures come from (`release-scenes.mjs`) |
 | `tools/` | The build, the icon extractor, the contrast check, the rendered audit |
 | `contact-worker/` | The contact API (separate Worker) |
 | `newsletter-worker/` | The newsletter API (separate Worker; subscribers are a Resend segment) |
+| `demo-worker/` | The demo API (separate Worker; a model on Workers AI's free allowance). Not deployed until the owner does it |
 | `.github/workflows/` | Pages deploy, typecheck, metadata sync, notify, Dependabot auto-merge |
 | `docs/agents/` | The multi-repo, deployment and KeyQuorum references |
 | `.claude/` | Claude Code hook and settings. `.claude/skills/` is gitignored and installed at session start |
@@ -177,6 +180,7 @@ These files refer to each other. A change to one that affects another should upd
 - [`DESIGN.md`](DESIGN.md): the design rule set this site is built to
 - [`contact-worker/AGENTS.md`](contact-worker/AGENTS.md): the contact API
 - [`newsletter-worker/AGENTS.md`](newsletter-worker/AGENTS.md): the newsletter API
+- [`demo-worker/AGENTS.md`](demo-worker/AGENTS.md): the demo API
 - [`docs/agents/deployment.md`](docs/agents/deployment.md): what is deployed and where
 - [`docs/agents/keyquorum.md`](docs/agents/keyquorum.md): KeyQuorum's Cloudflare layout and kq formats
 - [`docs/agents/multi-repo.md`](docs/agents/multi-repo.md): how the other project repositories connect
