@@ -8,78 +8,43 @@ import {
   timelineEvents,
   versionFor
 } from "./projectMetadata.js";
+import { holdPart } from "./address.js";
 import { publishedAt } from "./buildInfo.js";
-import { icon } from "./icons.js";
 import { mountDecks } from "./deck.js";
 import { mountDisplayControl } from "./display.js";
 import { createSheet } from "./sheet.js";
-import { mountStory } from "./story.js";
+import { mountRocket } from "./rocket.js";
+import { mountNavMarker } from "./nav-marker.js";
+import { mountPickers } from "./picker.js";
+import { mountContactDetails } from "./contact-details.js";
+import { formatDate } from "./dates.js";
+import { mountScrollers } from "./scrollers.js";
 import { mountCarriedFilter, mountTopicFilters } from "./topics.js";
 import { mountTopicCarry } from "./topics-carry.js";
 import { mountBuildSwitches } from "./buildSwitch.js";
 import { mountGuestWindows } from "./guestWindow.js";
 import { renderLanguageChart } from "./languageChart.js";
+import { whenNear } from "./near.js";
 import { mountNamedReleases } from "./releases.js";
-import { mountProjectMotifs } from "./projectMotif.js";
 import { mountTimelineWindow } from "./timeline.js";
 import { developmentFor } from "./development.js";
-import { ROUTES } from "./routes.js";
-const page = document.body.getAttribute("data-page") ?? "";
-const header = document.querySelector("[data-site-header]");
-if (header) {
-  header.innerHTML = `
-      <a class="skip-link" href="#main">Skip to content</a>
-      <div class="nav-wrap">
-        <a class="brand" href="${ROUTES.home}">
-          <span class="brand-mark" aria-hidden="true">BF</span>
-          <span class="brand-text">
-            <strong>Bailey Forbes</strong>
-            <span>Indiana</span>
-          </span>
-        </a>
-        <div class="nav-tools">
-          <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-sheet">
-            <span class="nav-toggle-icon" aria-hidden="true">${icon("bars")}${icon("xmark")}</span>
-            Menu
-          </button>
-          <ul class="nav-links" id="site-nav">
-            <li><a data-nav="home" href="${ROUTES.home}">Home</a></li>
-            <li><a data-nav="projects" href="${ROUTES.projects}">Projects</a></li>
-            <li><a data-nav="experience" href="${ROUTES.experience}">Experience</a></li>
-            <li><a data-nav="about" href="${ROUTES.about}">About</a></li>
-            <li><a data-nav="contact" href="${ROUTES.contact}">Contact</a></li>
-          </ul>
-          <div class="display" data-display></div>
-        </div>
-      </div>
-    `;
-  const displayMount = header.querySelector("[data-display]");
-  if (displayMount) {
-    mountDisplayControl(displayMount);
-  }
+const partIsHeld = holdPart();
+const displayToggle = document.querySelector("[data-site-header] .display-toggle");
+if (displayToggle) {
+  mountDisplayControl(displayToggle);
 }
 const footer = document.querySelector("[data-site-footer]");
 if (footer) {
   const published = publishedAt();
-  const synced = metadataSyncedAt();
-  const year = (published ?? synced).slice(0, 4);
-  footer.innerHTML = `
-      <div class="wrap footer-grid">
-        <p>
-          \xA9 ${year} Bailey P Forbes.${published === void 0 ? "" : `
-          Last published <time datetime="${published}">${formatEventDate(published.slice(0, 10))}</time>.`}
-          Project timelines are compiled from public git history on
-          <a href="https://github.com/BPForbes">github.com/BPForbes</a>,
-          <time datetime="${synced}">${formatEventDate(synced.slice(0, 10))}</time>.
-        </p>
-        <ul class="footer-links">
-          <li><a href="mailto:baileyforbes@rocketmail.com">${icon("envelope")}Email Bailey</a></li>
-          <li><a href="https://www.linkedin.com/in/bailey-preston-forbes">${icon("linkedin-in")}LinkedIn</a></li>
-          <li><a href="https://github.com/BPForbes">${icon("github")}GitHub</a></li>
-          <li><a href="/bailey-forbes-resume.pdf" download="Bailey-Forbes-Resume.pdf">${icon("file-lines")}R\xE9sum\xE9</a></li>
-        </ul>
-      </div>
-    `;
+  const year = footer.querySelector("[data-site-year]");
+  if (year) year.textContent = (published ?? metadataSyncedAt()).slice(0, 4);
+  const line = footer.querySelector("[data-site-published]");
+  const time = line?.querySelector("time");
+  if (line && time && published !== void 0) {
+    time.dateTime = published;
+    time.textContent = formatDate(published.slice(0, 10));
+    line.hidden = false;
+  }
 }
 mountTopicCarry();
 const toggle = document.querySelector(".nav-toggle");
@@ -99,7 +64,7 @@ if (toggle && links) {
   nav.appendChild(list);
   sheet.body.appendChild(nav);
   toggle.addEventListener("click", () => {
-    sheet.open(toggle, list.querySelector('[aria-current="page"]') ?? list.querySelector("a"));
+    sheet.open(toggle, list.querySelector("[aria-current]") ?? list.querySelector("a"));
   });
   list.addEventListener("click", (event) => {
     if (event.target instanceof Element && event.target.closest("a")) {
@@ -110,9 +75,7 @@ if (toggle && links) {
     if (event.matches) sheet.close();
   });
 }
-document.querySelectorAll(`[data-nav="${page}"]`).forEach((link) => {
-  link.setAttribute("aria-current", "page");
-});
+mountNavMarker();
 function isProjectId(value) {
   return Object.prototype.hasOwnProperty.call(PORTFOLIO.projects, value);
 }
@@ -127,37 +90,6 @@ document.querySelectorAll("[data-lang-bar]").forEach((el) => {
   }
   renderLanguageChart(el, langs);
 });
-function formatEventDate(iso) {
-  const months = [
-    "Jan",
-    "Feb",
-    "Mar",
-    "Apr",
-    "May",
-    "Jun",
-    "Jul",
-    "Aug",
-    "Sep",
-    "Oct",
-    "Nov",
-    "Dec"
-  ];
-  const full = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-  if (full !== null) {
-    const month = months[Number(full[2]) - 1];
-    if (month !== void 0) {
-      return `${Number(full[3])} ${month} ${full[1]}`;
-    }
-  }
-  const partial = /^(\d{4})-(\d{2})$/.exec(iso);
-  if (partial !== null) {
-    const month = months[Number(partial[2]) - 1];
-    if (month !== void 0) {
-      return `${month} ${partial[1]}`;
-    }
-  }
-  return iso;
-}
 function renderTimeline(mount) {
   const events = timelineEvents().map((event, index) => ({ event, index })).sort((a, b) => b.event.date.localeCompare(a.event.date) || b.index - a.index).map((row) => row.event);
   const allowed = (mount.getAttribute("data-project") ?? "").split(",").map((value) => value.trim()).filter(isProjectId);
@@ -176,14 +108,14 @@ function renderTimeline(mount) {
   const cards = visible.map((event) => {
     const facts = [
       ["Project", PORTFOLIO.projects[event.project]],
-      ["Date", formatEventDate(event.date)]
+      ["Date", formatDate(event.date)]
     ];
     if (event.href !== void 0) {
       facts.push(["Source", event.href]);
     }
     return {
       date: event.date,
-      dateLabel: formatEventDate(event.date),
+      dateLabel: formatDate(event.date),
       kind: event.kind,
       title: event.title,
       detail: event.detail,
@@ -206,12 +138,12 @@ function renderTimeline(mount) {
 function developmentCard(line, project) {
   const first = line.builds[0];
   const last = line.builds[line.builds.length - 1];
-  const span = first === void 0 || last === void 0 ? "" : `${formatEventDate(first.date)} to ${formatEventDate(last.date)}`;
-  const list = line.builds.map((build) => `- **Build ${build.build}** (${formatEventDate(build.date)}): ${build.title}`).join("\n");
+  const span = first === void 0 || last === void 0 ? "" : `${formatDate(first.date)} to ${formatDate(last.date)}`;
+  const list = line.builds.map((build) => `- **Build ${build.build}** (${formatDate(build.date)}): ${build.title}`).join("\n");
   const count = line.builds.length;
   return {
     date: last?.date ?? "",
-    dateLabel: last === void 0 ? "" : formatEventDate(last.date),
+    dateLabel: last === void 0 ? "" : formatDate(last.date),
     kind: "prerelease",
     title: `${line.versionLine} (in development)`,
     summary: `${count} development builds toward ${line.version}, shown as one layer. None is a release yet.`,
@@ -234,7 +166,11 @@ mountNamedReleases((mount) => {
 mountBuildSwitches();
 mountGuestWindows();
 mountDecks();
-mountProjectMotifs();
+document.querySelectorAll("[data-object]").forEach((place) => {
+  whenNear(place, "50% 0px", () => {
+    void import("./objects/index.js").then((objects) => objects.mountObject(place));
+  });
+});
 function mountRepositoryFacts() {
   const render = (attribute, value, label) => {
     document.querySelectorAll(`[${attribute}]`).forEach((el) => {
@@ -255,13 +191,18 @@ function mountRepositoryFacts() {
   render("data-project-prs", mergedPullRequestsFor, (text) => `${text} merged PRs`);
   const synced = metadataSyncedAt();
   document.querySelectorAll("[data-metadata-synced]").forEach((el) => {
-    el.textContent = formatEventDate(synced.slice(0, 10));
+    el.textContent = formatDate(synced.slice(0, 10));
     if (el instanceof HTMLTimeElement) {
       el.dateTime = synced;
     }
   });
 }
+document.addEventListener("touchstart", () => void 0, { passive: true });
 mountRepositoryFacts();
-mountStory();
+mountContactDetails();
+mountScrollers();
 mountTopicFilters();
 mountCarriedFilter();
+mountPickers();
+mountRocket();
+partIsHeld();

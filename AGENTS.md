@@ -31,7 +31,7 @@ reverse reference from B to A in the same change. `tests/instruction-links.test.
 
 A static site. Plain HTML in `home/` and `projects/`, one stylesheet in `css/styles.css`,
 TypeScript in `src/` compiled to `js/` and bundled by `tools/build.mjs`. There is no
-server, no analytics, no build step beyond `tsc` and esbuild, and runtime requests to third parties only for Google Fonts, the embedded project labs, the contact and newsletter forms (Cloudflare Turnstile and their two APIs), and the DevOps page's "What if" demo (the git host a visitor names). Every behaviour is
+server, no analytics, no build step beyond `tsc` and esbuild, and runtime requests to third parties only for the embedded project labs (once the visitor is near one), the contact and newsletter forms (Cloudflare Turnstile, once the visitor is near them, and their two APIs), and the DevOps page's "What if" demo (the git host a visitor names). The font is served from `fonts/`. Every behaviour is
 client-side and must work with scripting off, at least in its final state.
 
 The site presents Bailey's work in seven projects. Five have their own repositories; see
@@ -56,7 +56,7 @@ The site presents Bailey's work in seven projects. Five have their own repositor
    messages, and source attribution, unless he asks for more.
 4. **No secrets in the tree.** Not in source, not in `.env`, not in a comment, not in a
    test fixture. Worker secrets and the Resend key are set outside the repository. The
-   repository root is published by GitHub Pages (see Deployment below), so treat every
+   repository root is published by GitHub Pages (see `docs/agents/deployment.md`), so treat every
    file as public.
 5. **Work on a branch and open a pull request.** `main` is protected by a ruleset that
    requires a pull request. Do not push to `main`. The metadata job is the only automation
@@ -69,8 +69,9 @@ The site presents Bailey's work in seven projects. Five have their own repositor
    interactive element needs a visible focus ring, a name, and a 24 × 24 px target at least.
    Motion must collapse to its final state under reduced motion (the OS setting or the
    Display control). Nothing may depend on hover alone.
-8. **Keep the site readable with JavaScript off.** Reveal classes and counters are added
-   by script; their absence must hide nothing.
+8. **Keep the site readable with JavaScript off.** Radio-button panels and the rocket exist
+   only when the script class is on `<html>`; without it every panel shows. What script adds
+   must hide nothing by its absence.
 
 ## Commands
 
@@ -78,28 +79,30 @@ The site presents Bailey's work in seven projects. Five have their own repositor
 npm ci                                  # install (cached in the cloud hook)
 npm run build                           # tsc --noEmit, then tools/build.mjs
 npm test                                # node:test suite; runs the build first
+npm run pages                           # rewrite the shared head, header and footer of every page
 node --test contact-worker/index.test.mjs
 node --test "newsletter-worker/tests/*.test.mjs"
 python3 -m http.server 4173             # local preview at http://localhost:4173/home/
 python3 tools/contrast.py               # token contrast, all four renderings
-NODE_PATH=$(npm root -g) node tools/audit-a11y.mjs   # rendered audit; needs the server running
+node tools/audit-a11y.mjs               # rendered audit; needs the server running (see tools/README.md)
 npm run sync:metadata                   # refresh generated project facts (needs network)
 ```
 
-`npm test` expects `modules/` to be current. Run `npm run build` first if you changed
-anything under `src/`.
+`npm test` rebuilds `modules/` before it runs. That folder is tracked, so commit what a
+change under `src/` altered in it.
 
 ## Layout
 
 | Path | What it holds |
 |---|---|
-| `home/index.html` | The home page: bento overview, story, the record, contact |
+| `home/index.html` | The home page: who he is, projects, experience (the rocket), skills, off the clock, contact |
 | `projects/` | Project index, one folder per project (`devops-team`, `emr`, `flinstone`, `homework-central`, `keyquorum`, `mitm-lab`, `qpu`), plus the old `*.html` redirects. `projects/<id>/releases/` holds generated release articles |
-| `src/` | TypeScript sources. `site.ts`, `contact.ts`, `newsletter.ts` and `whatif.ts` are the entry points (`newsletter-api.ts` is the shared sign-up call); `turnstile.ts` loads Turnstile for the two forms. `display.ts` is the Display control. `story.ts` is the home page's motion and replays on every scroll entry. `sheet.ts` is the bottom and side sheet used by the menus. `topics.ts` is the topic list and filter. `sprint.ts` plays the animated sprint on the DevOps team page, and the `whatif*.ts` modules load a visitor's project into it. `apps.ts` holds the lab URLs |
-| `css/styles.css` | The single stylesheet. Token layer at the top, then compact styles, then the wide layer at the foot |
+| `src/` | TypeScript sources. `site.ts`, `contact.ts`, `newsletter.ts` and `whatif.ts` are the entry points (`newsletter-api.ts` is the shared sign-up call); `page-motion.ts` is a small classic script in every `<head>` that names what travels between pages. `turnstile.ts` loads Turnstile for the two forms. `display.ts` is the Display control. `objects/` holds the moving things that stand for the projects. `picker.ts` runs the radio buttons and their panels, and `rocket.ts` the career's rocket. `keep-open.ts` keeps what was open for Back and reload, and `address.ts` goes to the part of a page an address names. `near.ts` starts something heavy when the visitor is close to it. `sheet.ts` is the bottom and side sheet used by the menus. `topics.ts` is the topic list and filter. `sprint.ts` plays the animated sprint on the DevOps team page, and the `whatif*.ts` modules load a visitor's project into it. `apps.ts` holds the lab URLs |
+| `css/styles.css` | The single stylesheet, in parts: tokens, base, shell, pickers, home, rocket, decks, project pages, the sprint, page motion, then touch, print and reduced motion. Compact first; the wide rules sit beside what they change |
+| `fonts/`, `images/` | The site's own font, and its pictures |
 | `data/`, `src/generated/` | Generated project facts (do not edit) |
 | `scripts/` | The metadata sync and the project-to-repository mapping (`project-sources.mjs`); the newsletter notify step; the release articles (`release-pages.mjs`) and the scenes their pictures come from (`release-scenes.mjs`) |
-| `tools/` | The build, the icon extractor, the contrast check, the rendered audit |
+| `tools/` | The build, the shared page shell (`page-shell.mjs`), the picture for shared links (`share-picture.mjs`), the icon extractor, the contrast check, the rendered audit |
 | `contact-worker/` | The contact API (separate Worker) |
 | `newsletter-worker/` | The newsletter API (separate Worker; subscribers are a Resend segment) |
 | `.github/workflows/` | Pages deploy, typecheck, metadata sync, notify, Dependabot auto-merge |
@@ -109,8 +112,10 @@ anything under `src/`.
 ## Adding or changing a project
 
 1. Add the project's entry to `scripts/project-sources.mjs` and its id to
-   `PORTFOLIO_PROJECT_IDS` in the same file. An unknown id is rejected by design.
-2. Add the project page under `projects/<id>/index.html`, following the existing pages.
+   `PORTFOLIO_PROJECT_IDS` in the same file. An unknown id is rejected by design. Add the id to
+   `ProjectId` in `src/types.d.ts` too, and the project's name to `src/data.ts`.
+2. Add the project page under `projects/<id>/index.html`, following the existing pages. Add it to
+   `PAGES` in `tools/page-shell.mjs` and run `npm run pages`, which writes its head, header and footer.
 3. If it embeds a live build, add the origin to `src/apps.ts`.
 4. Ask the project's repository to notify the portfolio (see `docs/agents/multi-repo.md`).
 5. Run the sync once by hand, then the checks above. Confirm the generated data appears
@@ -119,9 +124,11 @@ anything under `src/`.
 ## Design
 
 [`DESIGN.md`](DESIGN.md) is the rule set this site is built to. Read Part A (R01–R30) before
-a visual change, and Part B for what this site actually does with them. The current
-direction is a commit-log theme: a bento overview, a story strip, and a trunk. Keep the
-Display control working. It exposes theme, contrast, motion, and text size. Surfaces use the glass tokens; any new text-bearing glass surface needs a case in `tools/contrast.py`.
+a visual change, and Part B for what this site actually does with them. The current look is
+clean and minimal: a white page, one typeface, one accent, and space instead of boxes. Repeated
+blocks sit behind radio buttons, the career is a rocket's flight, and pages travel into each other.
+Keep the Display control working. It exposes theme, contrast, motion, and text size; the button beside it switches light and dark. Components
+use the role tokens only; `tools/contrast.py` reads them from the stylesheet.
 
 The UI/UX Pro Max skill (below) is guidance. It does not override DESIGN.md.
 
@@ -154,6 +161,14 @@ The skill set is installed into `.claude/skills/` and is gitignored. Never commi
 
 - Pages publishes the entire repository root, so this file, `docs/`, and `CLAUDE.md` are
   public URLs. Keep them free of anything you would not publish.
+- The `<head>`, header and footer are in every page's HTML, so there are ten copies. Change them in
+  `tools/page-shell.mjs` and run `npm run pages`, never in one page. `tests/page-shell.test.mjs`
+  fails when a page differs.
+- A new text size fails `tests/styles.test.mjs`: use one of the `--type-*` steps. A `history.replaceState()`
+  must pass `history.state` on, or Back forgets which panel was open (`src/keep-open.ts`).
+- The Experience section is read by the newsletter job (`scripts/lib/experience-diff.mjs`): a changed
+  role can send a real e-mail. Run `node scripts/experience-notify.mjs --before <sha> --after <sha>
+  --dry-run` after touching it, and put `Newsletter: skip` in the commit message when nothing should go out.
 - `timeline/index.html` is a redirect to `/projects/`. The build copies it to `/timeline.html`
   (`tools/legacy-redirects.mjs`, gitignored), so old links to both addresses work. Edit only
   `timeline/index.html`.

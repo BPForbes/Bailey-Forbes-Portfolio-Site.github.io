@@ -20,7 +20,8 @@ links to them.
 | `emr` | none (private) | Write-up only, from curated copy | Not applicable; the client tree is not public |
 
 The mapping lives in exactly one file: `scripts/project-sources.mjs`. Adding a
-project means one entry there, plus the project page. Nothing else needs editing.
+project takes an entry there, its page, and the few other steps listed under
+"Adding or changing a project" in [`AGENTS.md`](../../AGENTS.md).
 An id that is not in `PORTFOLIO_PROJECT_IDS` in that file is rejected, so a typo
 cannot publish metadata for a project the site does not show.
 

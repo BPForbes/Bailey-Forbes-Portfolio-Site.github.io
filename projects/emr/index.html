@@ -3,12 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
   <title>Electronic medical record — Bailey Forbes</title>
   <meta name="description" content="Client-sponsored EMR for 26 hospital locations. Timeline: planning and PoC, front end, client stack, staff side, wiring, HIPAA hardening, and handoff." />
+  <link rel="canonical" href="https://bailey-forbes.com/projects/emr/" />
+  <meta property="og:title" content="Electronic medical record — Bailey Forbes" />
+  <meta property="og:description" content="Client-sponsored EMR for 26 hospital locations. Timeline: planning and PoC, front end, client stack, staff side, wiring, HIPAA hardening, and handoff." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://bailey-forbes.com/projects/emr/" />
+  <meta property="og:image" content="https://bailey-forbes.com/images/share.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Bailey Forbes, a security professional with experience in software development, smiling in a navy suit" />
+  <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,0..100,0..1&family=IBM+Plex+Mono:wght@400&family=Sora:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/css/styles.css" />
   <script>
     /* Display preferences (src/display.ts) applied before first paint, so a
@@ -24,14 +33,45 @@
       } catch (e) {}
     })();
   </script>
+  <script src="/js/page-motion.js"></script>
+  <link rel="expect" href="#page-top" blocking="render" />
+  <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/*.pdf","/*.mp4"]}}]},"eagerness":"moderate"}]}</script>
 </head>
 <body data-page="projects">
-  <div class="site-ground" aria-hidden="true"></div>
-  <header class="site-header" data-site-header></header>
+  <header class="site-header" data-site-header>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="nav-wrap">
+      <a class="brand" href="/home/">Bailey Forbes</a>
+      <div class="nav-tools">
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-sheet">
+          <span class="nav-toggle-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 448 512" aria-hidden="true" focusable="false"><path d="M0 96C0 78.3 14.3 64 32 64l384 0c17.7 0 32 14.3 32 32s-14.3 32-32 32L32 128C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32l384 0c17.7 0 32 14.3 32 32s-14.3 32-32 32L32 288c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32L32 448c-17.7 0-32-14.3-32-32s14.3-32 32-32l384 0c17.7 0 32 14.3 32 32z"/></svg><svg class="icon" viewBox="0 0 384 512" aria-hidden="true" focusable="false"><path d="M342.6 150.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192 210.7 86.6 105.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L146.7 256 41.4 361.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192 301.3 297.4 406.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.3 256 342.6 150.6z"/></svg></span>
+          Menu
+        </button>
+        <nav aria-label="Primary">
+          <ul class="nav-links" id="site-nav">
+            <li class="nav-home"><a data-nav="home" href="/home/">Home</a></li>
+            <li><a data-nav="projects" href="/projects/" aria-current="true">Projects</a></li>
+            <li><a data-nav="experience" href="/home/#experience">Experience</a></li>
+            <li><a data-nav="about" href="/home/#about">About</a></li>
+            <li><a data-nav="contact" href="/home/#contact">Contact</a></li>
+          </ul>
+        </nav>
+        <div class="display" data-display>
+          <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch between light and dark" title="Light or dark">
+            <svg class="icon" viewBox="0 0 384 512" aria-hidden="true" focusable="false"><path d="M223.5 32C100 32 0 132.3 0 256S100 480 223.5 480c60.6 0 115.5-24.2 155.8-63.4c5-4.9 6.3-12.5 3.1-18.7s-10.1-9.7-17-8.5c-9.8 1.7-19.8 2.6-30.1 2.6c-96.9 0-175.5-78.8-175.5-176c0-65.8 36-123.1 89.3-153.3c6.1-3.5 9.2-10.5 7.7-17.3s-7.3-11.9-14.3-12.5c-6.3-.5-12.6-.8-19-.8z"/></svg><svg class="icon" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path d="M361.5 1.2c5 2.1 8.6 6.6 9.6 11.9L391 121l107.9 19.8c5.3 1 9.8 4.6 11.9 9.6s1.5 10.7-1.6 15.2L446.9 256l62.3 90.3c3.1 4.5 3.7 10.2 1.6 15.2s-6.6 8.6-11.9 9.6L391 391 371.1 498.9c-1 5.3-4.6 9.8-9.6 11.9s-10.7 1.5-15.2-1.6L256 446.9l-90.3 62.3c-4.5 3.1-10.2 3.7-15.2 1.6s-8.6-6.6-9.6-11.9L121 391 13.1 371.1c-5.3-1-9.8-4.6-11.9-9.6s-1.5-10.7 1.6-15.2L65.1 256 2.8 165.7c-3.1-4.5-3.7-10.2-1.6-15.2s6.6-8.6 11.9-9.6L121 121 140.9 13.1c1-5.3 4.6-9.8 9.6-11.9s10.7-1.5 15.2 1.6L256 65.1 346.3 2.8c4.5-3.1 10.2-3.7 15.2-1.6zM160 256a96 96 0 1 1 192 0 96 96 0 1 1 -192 0zm224 0a128 128 0 1 0 -256 0 128 128 0 1 0 256 0z"/></svg>
+          </button>
+          <button class="display-toggle" type="button" aria-expanded="false" aria-controls="display-panel" aria-label="Display settings">
+            <svg class="icon" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path d="M0 416c0 17.7 14.3 32 32 32l54.7 0c12.3 28.3 40.5 48 73.3 48s61-19.7 73.3-48L480 448c17.7 0 32-14.3 32-32s-14.3-32-32-32l-246.7 0c-12.3-28.3-40.5-48-73.3-48s-61 19.7-73.3 48L32 384c-17.7 0-32 14.3-32 32zm128 0a32 32 0 1 1 64 0 32 32 0 1 1 -64 0zM320 256a32 32 0 1 1 64 0 32 32 0 1 1 -64 0zm32-80c-32.8 0-61 19.7-73.3 48L32 224c-17.7 0-32 14.3-32 32s14.3 32 32 32l246.7 0c12.3 28.3 40.5 48 73.3 48s61-19.7 73.3-48l54.7 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-54.7 0c-12.3-28.3-40.5-48-73.3-48zM192 128a32 32 0 1 1 0-64 32 32 0 1 1 0 64zm73.3-64C253 35.7 224.8 16 192 16s-61 19.7-73.3 48L32 64C14.3 64 0 78.3 0 96s14.3 32 32 32l86.7 0c12.3 28.3 40.5 48 73.3 48s61-19.7 73.3-48L480 128c17.7 0 32-14.3 32-32s-14.3-32-32-32L265.3 64z"/></svg>
+            <span class="display-toggle-label" aria-hidden="true">Display</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
   <main id="main">
     <div class="wrap">
-      <header class="page-hero">
-        <div data-project-motif="pulse"></div>
+      <header class="page-hero project-hero" id="page-top">
         <nav class="breadcrumb" aria-label="Breadcrumb">
           <ol>
             <li><a href="/home/">Home</a></li>
@@ -39,105 +79,138 @@
             <li><span aria-current="page">Electronic medical record</span></li>
           </ol>
         </nav>
-        <h1>Electronic medical record</h1>
-        <p class="page-meta">Software engineer · Aug 2021 – May 2022</p>
-        <p class="lede">
-          Client-sponsored healthcare system for an organization serving 26 hospital locations.
-          REST APIs, Firebase, Kotlin patient services, Java staff endpoints, and HIPAA-focused
-          testing — built to retire spreadsheet workflows.
-        </p>
-        <div class="hero-actions">
-          <a class="btn btn-primary" href="#timeline"><svg class="icon" viewBox="0 0 448 512" aria-hidden="true" focusable="false"><path d="M438.6 278.6c12.5-12.5 12.5-32.8 0-45.3l-160-160c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L338.8 224 32 224c-17.7 0-32 14.3-32 32s14.3 32 32 32l306.7 0L233.4 393.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0l160-160z"/></svg>Jump to the engagement timeline</a>
+        <div>
+          <h1>Electronic medical record</h1>
+          <p class="page-meta">Software engineer · Aug 2021 – May 2022</p>
+          <p class="lede">
+            Client-sponsored healthcare system for an organization serving 26 hospital locations.
+            REST APIs, Firebase, Kotlin patient services, Java staff endpoints, and HIPAA-focused
+            testing — built to retire spreadsheet workflows.
+          </p>
+          <div class="hero-actions">
+            <a class="more" href="#timeline">Jump to the engagement timeline</a>
+          </div>
+        </div>
+        <div class="cover">
+          <svg class="flow" viewBox="0 0 640 400" role="img" aria-labelledby="emr-flow-title">
+            <title id="emr-flow-title">Kotlin patient services and Java staff endpoints share one Firebase store, with the old Access records kept as a backup</title>
+            <path class="flow-line" d="M200 130 H250 V200 H262" /><path class="flow-line" d="M440 130 H390 V200 H378" /><path class="flow-line flow-line-dash" d="M320 240 V292" />
+            <g><rect x="24" y="92" width="176" height="76" rx="6" /><text x="112" y="126">Patients</text><text class="flow-note" x="112" y="148">Kotlin</text></g>
+            <g><rect x="440" y="92" width="176" height="76" rx="6" /><text x="528" y="126">Staff</text><text class="flow-note" x="528" y="148">Java</text></g>
+            <g class="flow-node-main"><rect x="262" y="164" width="116" height="76" rx="6" /><text x="320" y="207">Firebase</text></g>
+            <g class="flow-node-dash"><rect x="232" y="292" width="176" height="60" rx="6" /><text x="320" y="318">Access records</text><text class="flow-note" x="320" y="338">backup</text></g>
+          </svg>
         </div>
       </header>
 
-      <dl class="stat-list">
-        <div>
-          <dt>26</dt>
-          <dd>Hospital locations served</dd>
+      <div class="project-facts">
+        <div class="strength">
+          <p class="strength-label">Regulated systems delivery</p>
+          <p class="strength-evidence">
+            A five-person team shipping a HIPAA-focused patient and staff record system for 26
+            hospital locations — a measured 60% improvement in record-processing efficiency.
+          </p>
         </div>
-        <div>
-          <dt>5</dt>
-          <dd>Engineers on the team</dd>
-        </div>
-        <div>
-          <dt>60%</dt>
-          <dd>Measured improvement in record-processing efficiency</dd>
-        </div>
-        <div>
-          <dt>7</dt>
-          <dd>Phases from proof of concept to handoff</dd>
-        </div>
-      </dl>
-
-      <div class="strength">
-        <p class="strength-label">Regulated systems delivery</p>
-        <p class="strength-evidence">
-          A five-person team shipping a HIPAA-focused patient and staff record system for 26
-          hospital locations — a measured 60% improvement in record-processing efficiency.
-        </p>
+        <dl class="stat-list">
+          <div>
+            <dt>26</dt>
+            <dd>Hospital locations served</dd>
+          </div>
+          <div>
+            <dt>5</dt>
+            <dd>Engineers on the team</dd>
+          </div>
+          <div>
+            <dt>60%</dt>
+            <dd>Measured improvement in record-processing efficiency</dd>
+          </div>
+          <div>
+            <dt>7</dt>
+            <dd>Phases from proof of concept to handoff</dd>
+          </div>
+        </dl>
       </div>
 
       <div class="project-layout">
         <div class="project-main">
-      <section class="prose" aria-labelledby="emr-why-title">
-        <h2 id="emr-why-title">Why it exists</h2>
-        <p>
-          The client hospital's nutrition department was tracking patient information on paper
-          and in spreadsheets, which made it difficult to share records across staff or
-          communicate reliably with patients. This client-sponsored engagement replaced that
-          process with a Firebase-backed system built in Java and Kotlin for real-time data entry
-          and retrieval between patients and staff, with the previous Access-based records kept
-          as a backup during the transition.
-        </p>
-      </section>
+          <section class="prose" aria-labelledby="emr-why-title">
+            <h2 id="emr-why-title">Why it exists</h2>
+            <p>
+              The client hospital's nutrition department was tracking patient information on paper
+              and in spreadsheets, which made it difficult to share records across staff or
+              communicate reliably with patients. This client-sponsored engagement replaced that
+              process with a Firebase-backed system built in Java and Kotlin for real-time data entry
+              and retrieval between patients and staff, with the previous Access-based records kept
+              as a backup during the transition.
+            </p>
+          </section>
 
-      <div data-lang-bar="emr"></div>
-      <p class="note">
-        <svg class="icon icon-note" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path d="M256 32c14.2 0 27.3 7.5 34.5 19.8l216 368c7.3 12.4 7.3 27.7 .2 40.1S486.3 480 472 480L40 480c-14.3 0-27.6-7.7-34.7-20.1s-7-27.8 .2-40.1l216-368C228.7 39.5 241.8 32 256 32zm0 128c-13.3 0-24 10.7-24 24l0 112c0 13.3 10.7 24 24 24s24-10.7 24-24l0-112c0-13.3-10.7-24-24-24zm32 224a32 32 0 1 0 -64 0 32 32 0 1 0 64 0z"/></svg><strong>Estimate, not a measurement.</strong> The client tree is not public, so this
-        split is recalled from the engagement rather than computed by GitHub linguist. Treat the
-        percentages as approximate.
-      </p>
+          <div data-lang-bar="emr"></div>
+          <p class="note">
+            <strong>Estimate, not a measurement.</strong> The client tree is not public, so this
+            split is recalled from the engagement rather than computed by GitHub linguist. Treat the
+            percentages as approximate.
+          </p>
 
-      <details class="disclosure">
-        <summary><span class="disclosure-toggle" aria-hidden="true"></span>Read the technical write-up</summary>
-        <div class="disclosure-body">
-          <div class="disclosure-body-inner">
-
-      <section class="prose">
-        <h2><svg class="icon icon-head" viewBox="0 0 640 512" aria-hidden="true" focusable="false"><path d="M192 48c0-26.5 21.5-48 48-48L400 0c26.5 0 48 21.5 48 48l0 464-80 0 0-80c0-26.5-21.5-48-48-48s-48 21.5-48 48l0 80-80 0 0-464zM48 96l112 0 0 416L48 512c-26.5 0-48-21.5-48-48L0 320l80 0c8.8 0 16-7.2 16-16s-7.2-16-16-16L0 288l0-64 80 0c8.8 0 16-7.2 16-16s-7.2-16-16-16L0 192l0-48c0-26.5 21.5-48 48-48zm544 0c26.5 0 48 21.5 48 48l0 48-80 0c-8.8 0-16 7.2-16 16s7.2 16 16 16l80 0 0 64-80 0c-8.8 0-16 7.2-16 16s7.2 16 16 16l80 0 0 144c0 26.5-21.5 48-48 48l-112 0 0-416 112 0zM312 64c-8.8 0-16 7.2-16 16l0 24-24 0c-8.8 0-16 7.2-16 16l0 16c0 8.8 7.2 16 16 16l24 0 0 24c0 8.8 7.2 16 16 16l16 0c8.8 0 16-7.2 16-16l0-24 24 0c8.8 0 16-7.2 16-16l0-16c0-8.8-7.2-16-16-16l-24 0 0-24c0-8.8-7.2-16-16-16l-16 0z"/></svg>What it is</h2>
-        <p>
-          A five-person engagement: document the architecture, implement patient and staff
-          services, prove backups match the live store, and walk the sponsor up to administrative
-          ownership. Dietary and patient workflow tracking moved off spreadsheets into structured
-          records. The team measured about 60% improvement in record-processing efficiency.
-        </p>
-        <p>
-          The year ran in phases: August planning and a proof of concept, September–October
-          for the first front end, the rest of 2021 on the client full stack, January–February
-          on staff services, March–April wiring those two sides, then April–May on securing
-          (HIPAA was reviewed throughout, and drilled hard in April) and a May handoff.
-          Documentation and security work sat beside every phase. There is no public git
-          history for this tree.
-        </p>
-      </section>
-
-          </div>
-        </div>
-      </details>
+          <details class="disclosure">
+            <summary><span class="disclosure-toggle" aria-hidden="true"></span>Read the technical write-up</summary>
+            <div class="disclosure-body">
+              <div class="disclosure-body-inner">
+          <section class="prose">
+            <h2>What it is</h2>
+            <p>
+              A five-person engagement: document the architecture, implement patient and staff
+              services, prove backups match the live store, and walk the sponsor up to administrative
+              ownership. Dietary and patient workflow tracking moved off spreadsheets into structured
+              records. The team measured about 60% improvement in record-processing efficiency.
+            </p>
+            <p>
+              The year ran in phases: August planning and a proof of concept, September–October
+              for the first front end, the rest of 2021 on the client full stack, January–February
+              on staff services, March–April wiring those two sides, then April–May on securing
+              (HIPAA was reviewed throughout, and drilled hard in April) and a May handoff.
+              Documentation and security work sat beside every phase. There is no public git
+              history for this tree.
+            </p>
+          </section>
+              </div>
+            </div>
+          </details>
         </div>
 
         <aside class="project-rail" id="timeline" aria-labelledby="tl-emr-title">
           <div class="section-head">
-            <h2 id="tl-emr-title"><svg class="icon icon-head" viewBox="0 0 448 512" aria-hidden="true" focusable="false"><path d="M80 104a24 24 0 1 0 0-48 24 24 0 1 0 0 48zm80-24c0 32.8-19.7 61-48 73.3l0 87.8c18.8-10.9 40.7-17.1 64-17.1l96 0c35.3 0 64-28.7 64-64l0-6.7C307.7 141 288 112.8 288 80c0-44.2 35.8-80 80-80s80 35.8 80 80c0 32.8-19.7 61-48 73.3l0 6.7c0 70.7-57.3 128-128 128l-96 0c-35.3 0-64 28.7-64 64l0 6.7c28.3 12.3 48 40.5 48 73.3c0 44.2-35.8 80-80 80s-80-35.8-80-80c0-32.8 19.7-61 48-73.3l0-6.7 0-198.7C19.7 141 0 112.8 0 80C0 35.8 35.8 0 80 0s80 35.8 80 80zm232 0a24 24 0 1 0 -48 0 24 24 0 1 0 48 0zM80 456a24 24 0 1 0 0-48 24 24 0 1 0 0 48z"/></svg>Project timeline</h2>
-            <p>Compiled from public git history. An entry opens as you reach it; follow it to the commit.</p>
+            <h2 id="tl-emr-title">Project timeline</h2>
+            <p>There is no public repository for this work; the entries below follow the phases of the engagement.</p>
           </div>
           <div data-timeline data-project="emr" data-hide-project-chip></div>
+          <noscript><p class="note">The timeline needs JavaScript.</p></noscript>
         </aside>
       </div>
+
+      <nav class="onward" aria-label="More projects">
+        <a class="onward-back" href="/projects/mitm-lab/"><span>Previous project</span><strong>Extending MiTM via reverse shells</strong></a>
+        <a class="onward-next" href="/projects/"><span>Back to</span><strong>All projects</strong></a>
+      </nav>
     </div>
   </main>
-  <footer class="site-footer" data-site-footer></footer>
+
+  <footer class="site-footer" id="page-end" data-site-footer>
+    <div class="wrap footer-grid">
+      <p>
+        © <span data-site-year>2026</span> Bailey P Forbes.<span data-site-published hidden> Last published <time></time>.</span>
+        Most project timelines are compiled from public git history on
+        <a href="https://github.com/BPForbes">github.com/BPForbes</a>,
+        <time data-metadata-synced datetime="2026-12-24">24 Dec 2026</time>.
+      </p>
+      <ul class="footer-links">
+        <li><a href="mailto:baileyforbes@rocketmail.com">Email Bailey</a></li>
+        <li><a href="https://www.linkedin.com/in/bailey-preston-forbes">LinkedIn</a></li>
+        <li><a href="https://github.com/BPForbes">GitHub</a></li>
+        <li><a href="/bailey-forbes-resume.pdf" download="Bailey-Forbes-Resume.pdf">Résumé</a></li>
+      </ul>
+    </div>
+  </footer>
   <script type="module" src="/js/site.js"></script>
 </body>
 </html>

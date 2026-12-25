@@ -1,4 +1,3 @@
-import { icon } from "./icons.js";
 import { createSheet } from "./sheet.js";
 const STORAGE_KEY = "bf-display";
 const DEFAULTS = { theme: "system", contrast: "system", motion: "system", text: "default" };
@@ -17,7 +16,7 @@ const LABELS = {
 const OPTION_LABELS = {
   system: "System",
   dark: "Dark",
-  light: "Paper",
+  light: "Light",
   standard: "Standard",
   high: "High",
   full: "Full",
@@ -91,8 +90,8 @@ function optionId(key, value) {
 function renderGroup(key, current) {
   const options = OPTIONS[key].map(
     (value) => `
-        <label class="display-option" for="${optionId(key, value)}">
-          <input type="radio" name="${key}" value="${value}" id="${optionId(key, value)}"${value === current ? " checked" : ""} />
+        <label class="choice" for="${optionId(key, value)}">
+          <input class="radio" type="radio" name="${key}" value="${value}" id="${optionId(key, value)}"${value === current ? " checked" : ""} />
           ${OPTION_LABELS[value] ?? value}
         </label>`
   ).join("");
@@ -102,16 +101,8 @@ function renderGroup(key, current) {
       <div class="display-options">${options}</div>
     </fieldset>`;
 }
-function mountDisplayControl(mount) {
+function mountDisplayControl(toggle) {
   let prefs = readPrefs();
-  mount.innerHTML = `
-    <button class="display-toggle" type="button" aria-expanded="false" aria-controls="display-panel" aria-label="Display settings">
-      ${icon("sliders")}<span class="display-toggle-label" aria-hidden="true">Display</span>
-    </button>`;
-  const toggle = mount.querySelector(".display-toggle");
-  if (!toggle) {
-    return;
-  }
   const sheet = createSheet({ id: "display-panel", title: "Display" });
   sheet.body.innerHTML = `
     <p class="display-hint">Kept on this device.</p>
@@ -130,6 +121,26 @@ function mountDisplayControl(mount) {
   const announce = () => {
     document.dispatchEvent(new Event("display-change"));
   };
+  const refresh = () => {
+    prefs = readPrefs();
+    for (const key of Object.keys(DEFAULTS)) {
+      const input = form.querySelector(`#${optionId(key, prefs[key])}`);
+      if (input) input.checked = true;
+    }
+    applyPrefs(prefs);
+    announce();
+  };
+  window.addEventListener("storage", (event) => {
+    if (event.key === STORAGE_KEY || event.key === null) refresh();
+  });
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) refresh();
+  });
+  toggle.parentElement?.querySelector("[data-theme-toggle]")?.addEventListener("click", () => {
+    const dark = prefs.theme === "system" ? window.matchMedia("(prefers-color-scheme: dark)").matches : prefs.theme === "dark";
+    savePrefs({ ...prefs, theme: dark ? "light" : "dark" });
+    refresh();
+  });
   toggle.addEventListener("click", () => {
     sheet.open(toggle, form.querySelector('input[name="theme"]:checked'));
   });
@@ -145,14 +156,8 @@ function mountDisplayControl(mount) {
     announce();
   });
   reset.addEventListener("click", () => {
-    prefs = { ...DEFAULTS };
-    for (const key of Object.keys(DEFAULTS)) {
-      const input = form.querySelector(`#${optionId(key, DEFAULTS[key])}`);
-      if (input) input.checked = true;
-    }
-    applyPrefs(prefs);
-    savePrefs(prefs);
-    announce();
+    savePrefs(DEFAULTS);
+    refresh();
   });
 }
 export {

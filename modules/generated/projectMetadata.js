@@ -1,7 +1,114 @@
 const GENERATED_PROJECT_METADATA = {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-24T12:29:26.847Z",
+  "generatedAt": "2026-12-25T12:15:30.251Z",
   "projects": {
+    "devops-team": {
+      "repository": "BPForbes/Devops-Multi-Agent-Team-Skill",
+      "repositoryUrl": "https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill",
+      "owner": "BPForbes",
+      "name": "Devops-Multi-Agent-Team-Skill",
+      "defaultBranch": "main",
+      "createdAt": "2026-11-05T14:37:35Z",
+      "pushedAt": "2026-12-24T14:37:17Z",
+      "commitCount": 646,
+      "mergedPullRequestCount": 29,
+      "pullRequestCount": 56,
+      "latestVersion": "0.3.0",
+      "latestVersionSource": "git-tag",
+      "languages": [
+        {
+          "name": "JavaScript",
+          "bytes": 2285050,
+          "pct": 86.9
+        },
+        {
+          "name": "TypeScript",
+          "bytes": 341734,
+          "pct": 13
+        },
+        {
+          "name": "Shell",
+          "bytes": 108,
+          "pct": 0.1
+        }
+      ],
+      "generatedTimelineEvents": [
+        {
+          "date": "2026-12-08",
+          "kind": "feature",
+          "project": "devops-team",
+          "title": "Fire seats that ignore the person, imply prerequisites, add strictness levels",
+          "detail": "Stacked on #37 (`claude/adoring-babbage-clvrg5-sprint1`).",
+          "href": "https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/pull/40",
+          "identity": "pr:BPForbes/Devops-Multi-Agent-Team-Skill#40"
+        },
+        {
+          "date": "2026-12-08",
+          "kind": "feature",
+          "project": "devops-team",
+          "title": "Discover roles from agents/, make non-standard roles non-authoritative, migrate inline comments to docs (stacked on #34)",
+          "detail": "Stacked on #34 (`claude/adoring-babbage-clvrg5-pod`). Roles now come from `agents/` instead of a hand-written list, a non-standard role found there can take work but has no authority, the research-to-sign-off flow names every standard role, and inline comments in the plugin source move to `docs/orchestrator-design.md`.",
+          "href": "https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/pull/35",
+          "identity": "pr:BPForbes/Devops-Multi-Agent-Team-Skill#35"
+        },
+        {
+          "date": "2026-12-02",
+          "kind": "feature",
+          "project": "devops-team",
+          "title": "Sprint 1: QA and Security fixes, Node 18 test fix (stacked on #37)",
+          "detail": "This PR is stacked on #37 (`claude/adoring-babbage-clvrg5-sprint1`, head `41b996c`). It carries the rest of sprint 1: `41b996c..a8787cd`, the QA and Security fixes merged on top of the feature work, plus the Node 18 test fix `ae49607`. 29 files.",
+          "href": "https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/pull/38",
+          "identity": "pr:BPForbes/Devops-Multi-Agent-Team-Skill#38"
+        },
+        {
+          "date": "2026-11-25",
+          "kind": "feature",
+          "project": "devops-team",
+          "title": "Persist /devops off via enabledPlugins; add skill on|off controls",
+          "detail": "Agents were ignoring `/devops off` because that switch only flipped session state (and older plugin builds did not even list it). This PR makes the skill-wide switch also write project `.claude/settings.json`, and adds per-skill `skillOverrides` helpers.",
+          "href": "https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/pull/28",
+          "identity": "pr:BPForbes/Devops-Multi-Agent-Team-Skill#28"
+        },
+        {
+          "date": "2026-11-25",
+          "kind": "feature",
+          "project": "devops-team",
+          "title": "Add development bypass and /devops on|off skill switch",
+          "detail": "Role contingencies in the DevOps multi-agent skill could deadlock development (no coding or pushing) even when the human ordered the work. This change makes **explicit human development orders win over this skill\u2019s process rules**, and adds a master switch to turn the whole skill on or off.",
+          "href": "https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/pull/27",
+          "identity": "pr:BPForbes/Devops-Multi-Agent-Team-Skill#27"
+        },
+        {
+          "date": "2026-11-24",
+          "kind": "feature",
+          "project": "devops-team",
+          "title": "Phase 12: security sign-off gate, per-team boards, needs_attention",
+          "detail": "Stacked on the phase 11 end-to-end PR (#23).",
+          "href": "https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/pull/24",
+          "identity": "pr:BPForbes/Devops-Multi-Agent-Team-Skill#24"
+        },
+        {
+          "date": "2026-11-20",
+          "kind": "feature",
+          "project": "devops-team",
+          "title": "Add a comment gate, a comment-or-docs rule and per-language comment style guides",
+          "detail": "Coders, Cleaners and Reviewers now ask three questions before a comment (needed? more than the executed code? the design choice, not the implementation?), decide whether the text belongs in the docs instead, and follow the language's standard comment style guide (languages.json docs.guide, shown in the profile).",
+          "href": "https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/pull/2",
+          "identity": "pr:BPForbes/Devops-Multi-Agent-Team-Skill#2"
+        },
+        {
+          "date": "2026-11-20",
+          "kind": "feature",
+          "project": "devops-team",
+          "title": "Add a repository mind map that seats read before opening files",
+          "detail": "New scripts/devops-mindmap.mjs and MCP tools mindmap_build, mindmap_status and mindmap_query. The map records documentation (title, summary, headings, links), modules (dependencies both ways, libraries, exports), file imports and importers, functions and classes with signatures and line ranges, call links, libraries de\u2026",
+          "href": "https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/pull/1",
+          "identity": "pr:BPForbes/Devops-Multi-Agent-Team-Skill#1"
+        }
+      ],
+      "source": "github",
+      "fetchedAt": "2026-12-25T12:15:30.251Z"
+    },
     "flinstone": {
       "repository": "BPForbes/Bailey-Forbes-Flinstone",
       "repositoryUrl": "https://github.com/BPForbes/Bailey-Forbes-Flinstone",
@@ -262,7 +369,7 @@ const GENERATED_PROJECT_METADATA = {
         }
       ],
       "source": "contract",
-      "fetchedAt": "2026-12-24T12:29:24.093Z"
+      "fetchedAt": "2026-12-25T12:15:26.871Z"
     },
     "homework-central": {
       "repository": "BPForbes/Homework-Central",
@@ -434,7 +541,7 @@ const GENERATED_PROJECT_METADATA = {
         }
       ],
       "source": "github",
-      "fetchedAt": "2026-12-24T12:29:25.642Z"
+      "fetchedAt": "2026-12-25T12:15:28.490Z"
     },
     "keyquorum": {
       "repository": "BPForbes/KeyQuorum",
@@ -444,10 +551,10 @@ const GENERATED_PROJECT_METADATA = {
       "defaultBranch": "main",
       "description": "KeyQuorum is a secure file-sharing system centered on hardware key sharing. Files are encrypted and bound to registered physical tokens, such as USB devices. Access requires the necessary hardware keys to be presented before a protected file can be unlocked, providing layered, hardware-backed access control.",
       "createdAt": "2026-08-24T17:17:46Z",
-      "pushedAt": "2026-12-22T18:59:27Z",
+      "pushedAt": "2026-12-25T00:54:06Z",
       "commitCount": 170,
       "mergedPullRequestCount": 117,
-      "pullRequestCount": 179,
+      "pullRequestCount": 182,
       "languages": [
         {
           "name": "Rust",
@@ -601,7 +708,7 @@ const GENERATED_PROJECT_METADATA = {
         }
       ],
       "source": "github",
-      "fetchedAt": "2026-12-24T12:29:26.847Z"
+      "fetchedAt": "2026-12-25T12:15:29.580Z"
     },
     "qpu": {
       "repository": "BPForbes/BPForbes.QPU.github.io",
@@ -638,7 +745,7 @@ const GENERATED_PROJECT_METADATA = {
       ],
       "generatedTimelineEvents": [],
       "source": "contract",
-      "fetchedAt": "2026-12-24T12:29:24.838Z"
+      "fetchedAt": "2026-12-25T12:15:27.716Z"
     }
   }
 };

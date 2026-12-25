@@ -3,12 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
   <title>Flinstone Kernel — Bailey Forbes</title>
   <meta name="description" content="Flinstone: portable C/Assembly kernel with versioned contracts and a documented 2.2–5.2 release train from git history." />
+  <link rel="canonical" href="https://bailey-forbes.com/projects/flinstone/" />
+  <meta property="og:title" content="Flinstone Kernel — Bailey Forbes" />
+  <meta property="og:description" content="Flinstone: portable C/Assembly kernel with versioned contracts and a documented 2.2–5.2 release train from git history." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://bailey-forbes.com/projects/flinstone/" />
+  <meta property="og:image" content="https://bailey-forbes.com/images/share.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Bailey Forbes, a security professional with experience in software development, smiling in a navy suit" />
+  <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,0..100,0..1&family=IBM+Plex+Mono:wght@400&family=Sora:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/css/styles.css" />
   <script>
     /* Display preferences (src/display.ts) applied before first paint, so a
@@ -24,14 +33,45 @@
       } catch (e) {}
     })();
   </script>
+  <script src="/js/page-motion.js"></script>
+  <link rel="expect" href="#page-top" blocking="render" />
+  <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/*.pdf","/*.mp4"]}}]},"eagerness":"moderate"}]}</script>
 </head>
 <body data-page="projects">
-  <div class="site-ground" aria-hidden="true"></div>
-  <header class="site-header" data-site-header></header>
+  <header class="site-header" data-site-header>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="nav-wrap">
+      <a class="brand" href="/home/">Bailey Forbes</a>
+      <div class="nav-tools">
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-sheet">
+          <span class="nav-toggle-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 448 512" aria-hidden="true" focusable="false"><path d="M0 96C0 78.3 14.3 64 32 64l384 0c17.7 0 32 14.3 32 32s-14.3 32-32 32L32 128C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32l384 0c17.7 0 32 14.3 32 32s-14.3 32-32 32L32 288c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32L32 448c-17.7 0-32-14.3-32-32s14.3-32 32-32l384 0c17.7 0 32 14.3 32 32z"/></svg><svg class="icon" viewBox="0 0 384 512" aria-hidden="true" focusable="false"><path d="M342.6 150.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192 210.7 86.6 105.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L146.7 256 41.4 361.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192 301.3 297.4 406.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.3 256 342.6 150.6z"/></svg></span>
+          Menu
+        </button>
+        <nav aria-label="Primary">
+          <ul class="nav-links" id="site-nav">
+            <li class="nav-home"><a data-nav="home" href="/home/">Home</a></li>
+            <li><a data-nav="projects" href="/projects/" aria-current="true">Projects</a></li>
+            <li><a data-nav="experience" href="/home/#experience">Experience</a></li>
+            <li><a data-nav="about" href="/home/#about">About</a></li>
+            <li><a data-nav="contact" href="/home/#contact">Contact</a></li>
+          </ul>
+        </nav>
+        <div class="display" data-display>
+          <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch between light and dark" title="Light or dark">
+            <svg class="icon" viewBox="0 0 384 512" aria-hidden="true" focusable="false"><path d="M223.5 32C100 32 0 132.3 0 256S100 480 223.5 480c60.6 0 115.5-24.2 155.8-63.4c5-4.9 6.3-12.5 3.1-18.7s-10.1-9.7-17-8.5c-9.8 1.7-19.8 2.6-30.1 2.6c-96.9 0-175.5-78.8-175.5-176c0-65.8 36-123.1 89.3-153.3c6.1-3.5 9.2-10.5 7.7-17.3s-7.3-11.9-14.3-12.5c-6.3-.5-12.6-.8-19-.8z"/></svg><svg class="icon" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path d="M361.5 1.2c5 2.1 8.6 6.6 9.6 11.9L391 121l107.9 19.8c5.3 1 9.8 4.6 11.9 9.6s1.5 10.7-1.6 15.2L446.9 256l62.3 90.3c3.1 4.5 3.7 10.2 1.6 15.2s-6.6 8.6-11.9 9.6L391 391 371.1 498.9c-1 5.3-4.6 9.8-9.6 11.9s-10.7 1.5-15.2-1.6L256 446.9l-90.3 62.3c-4.5 3.1-10.2 3.7-15.2 1.6s-8.6-6.6-9.6-11.9L121 391 13.1 371.1c-5.3-1-9.8-4.6-11.9-9.6s-1.5-10.7 1.6-15.2L65.1 256 2.8 165.7c-3.1-4.5-3.7-10.2-1.6-15.2s6.6-8.6 11.9-9.6L121 121 140.9 13.1c1-5.3 4.6-9.8 9.6-11.9s10.7-1.5 15.2 1.6L256 65.1 346.3 2.8c4.5-3.1 10.2-3.7 15.2-1.6zM160 256a96 96 0 1 1 192 0 96 96 0 1 1 -192 0zm224 0a128 128 0 1 0 -256 0 128 128 0 1 0 256 0z"/></svg>
+          </button>
+          <button class="display-toggle" type="button" aria-expanded="false" aria-controls="display-panel" aria-label="Display settings">
+            <svg class="icon" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path d="M0 416c0 17.7 14.3 32 32 32l54.7 0c12.3 28.3 40.5 48 73.3 48s61-19.7 73.3-48L480 448c17.7 0 32-14.3 32-32s-14.3-32-32-32l-246.7 0c-12.3-28.3-40.5-48-73.3-48s-61 19.7-73.3 48L32 384c-17.7 0-32 14.3-32 32zm128 0a32 32 0 1 1 64 0 32 32 0 1 1 -64 0zM320 256a32 32 0 1 1 64 0 32 32 0 1 1 -64 0zm32-80c-32.8 0-61 19.7-73.3 48L32 224c-17.7 0-32 14.3-32 32s14.3 32 32 32l246.7 0c12.3 28.3 40.5 48 73.3 48s61-19.7 73.3-48l54.7 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-54.7 0c-12.3-28.3-40.5-48-73.3-48zM192 128a32 32 0 1 1 0-64 32 32 0 1 1 0 64zm73.3-64C253 35.7 224.8 16 192 16s-61 19.7-73.3 48L32 64C14.3 64 0 78.3 0 96s14.3 32 32 32l86.7 0c12.3 28.3 40.5 48 73.3 48s61-19.7 73.3-48L480 128c17.7 0 32-14.3 32-32s-14.3-32-32-32L265.3 64z"/></svg>
+            <span class="display-toggle-label" aria-hidden="true">Display</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
   <main id="main">
     <div class="wrap">
-      <header class="page-hero">
-        <div data-project-motif="circuit"></div>
+      <header class="page-hero project-hero" id="page-top">
         <nav class="breadcrumb" aria-label="Breadcrumb">
           <ol>
             <li><a href="/home/">Home</a></li>
@@ -39,124 +79,205 @@
             <li><span aria-current="page">Flinstone Kernel</span></li>
           </ol>
         </nav>
-        <h1>Flinstone Kernel</h1>
-        <p class="page-meta">Creator · 2023 – present</p>
-        <p class="lede">
-          A portable kernel built from first principles in C and Assembly. Hardware abstraction,
-          filesystems, process control, and device I/O sit behind versioned subsystem contracts
-          so a release can move without silently breaking the last one.
-        </p>
-        <div class="hero-actions">
-          <a class="btn btn-primary" href="#live-lab"><svg class="icon" viewBox="0 0 384 512" aria-hidden="true" focusable="false"><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80L0 432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg>Run the kernel lab</a>
-          <a class="btn btn-ghost" href="https://github.com/BPForbes/Bailey-Forbes-Flinstone"><svg class="icon" viewBox="0 0 496 512" aria-hidden="true" focusable="false"><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg>Source on GitHub</a>
+        <div>
+          <h1>Flinstone Kernel</h1>
+          <p class="page-meta">Creator · 2023 – present</p>
+          <p class="lede">
+            A portable kernel built from first principles in C and Assembly. Hardware abstraction,
+            filesystems, process control, and device I/O sit behind versioned subsystem contracts
+            so a release can move without silently breaking the last one.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#live-lab">Run the kernel lab</a>
+            <a class="btn btn-ghost" href="https://github.com/BPForbes/Bailey-Forbes-Flinstone">Source on GitHub</a>
+            <a class="more" href="#timeline">Jump to the timeline</a>
+          </div>
+          <fieldset class="choices build-switch" data-build-switch hidden
+                    data-lab="live-lab-window"
+                    data-guest-released="flinstone"
+                    data-guest-develop="flinstone-develop"
+                    data-status-released="Showing the released build, 5.2.2: its timeline and its lab."
+                    data-status-develop="Showing the in-development build, PRE 5.3.0 build 13: its timeline, its lab and what changes.">
+            <legend class="visually-hidden">Build</legend>
+            <label class="choice"><input class="radio" type="radio" name="build" value="released" checked autocomplete="off" /><span>Released, <span data-project-version="flinstone">5.2.2</span></span></label>
+            <label class="choice"><input class="radio" type="radio" name="build" value="develop" autocomplete="off" /><span>In development, PRE 5.3.0</span></label>
+            <p class="build-switch-status" data-build-switch-status aria-live="polite">Showing the released build, 5.2.2: its timeline and its lab.</p>
+          </fieldset>
         </div>
-        <div class="build-switch" data-build-switch hidden
-             data-lab="live-lab-window"
-             data-guest-released="flinstone"
-             data-guest-develop="flinstone-develop"
-             data-status-released="Showing the released build, 5.2.2: its timeline and its lab."
-             data-status-develop="Showing the in-development build, PRE 5.3.0 build 13: its timeline, its lab and what changes.">
-          <button type="button" class="btn btn-ghost build-switch-btn" data-build-switch-button>Switch to in development</button>
-          <p class="build-switch-status" data-build-switch-status aria-live="polite">Showing the released build, 5.2.2: its timeline and its lab.</p>
+        <div class="object" data-object="disk">
+          <div class="cover" data-object-stage>
+            <noscript><img src="/images/projects/flinstone-shell.webp" alt="The Flinstone shell in the browser: whoami, version, dir, cat and ping typed at the prompt" width="1280" height="800" fetchpriority="high" /></noscript>
+          </div>
+          <div class="object-controls" data-object-controls></div>
+          <p class="object-note" data-object-note role="status">Point at a cluster to send the arm there. Drag the arm, or spin the disk.</p>
         </div>
       </header>
 
-      <dl class="stat-list">
-        <div>
-          <dt data-project-commits="flinstone" data-project-label="false">525</dt>
-          <dd>Commits on the public kernel repo</dd>
+      <div class="project-facts">
+        <div class="strength">
+          <p class="strength-label">Systems programming from the metal up</p>
+          <p class="strength-evidence">
+            A C/Assembly kernel with 100 versioned subsystem contracts, a first-principles
+            TCP/IP and Wi-Fi stack, and 17 backward-compatible releases since 4.0.0.
+          </p>
         </div>
-        <div>
-          <dt>100</dt>
-          <dd>Versioned subsystem contracts kept backward compatible</dd>
-        </div>
-        <div>
-          <dt data-project-version="flinstone">5.2.2</dt>
-          <dd>Current release, on the 5.x contract train</dd>
-        </div>
-        <div>
-          <dt>17</dt>
-          <dd>Core releases since 4.0.0, each with migration notes</dd>
-        </div>
-      </dl>
-
-      <div class="strength">
-        <p class="strength-label">Systems programming from the metal up</p>
-        <p class="strength-evidence">
-          A C/Assembly kernel with 100 versioned subsystem contracts, a first-principles
-          TCP/IP and Wi-Fi stack, and 17 backward-compatible releases since 4.0.0.
-        </p>
+        <dl class="stat-list">
+          <div>
+            <dt data-project-commits="flinstone" data-project-label="false">525</dt>
+            <dd>Commits on the public kernel repo</dd>
+          </div>
+          <div>
+            <dt>100</dt>
+            <dd>Versioned subsystem contracts kept backward compatible</dd>
+          </div>
+          <div>
+            <dt data-project-version="flinstone">5.2.2</dt>
+            <dd>Current release, on the 5.x contract train</dd>
+          </div>
+          <div>
+            <dt>17</dt>
+            <dd>Core releases since 4.0.0, each with migration notes</dd>
+          </div>
+        </dl>
       </div>
 
       <div class="project-layout">
         <div class="project-main">
-      <section class="prose" aria-labelledby="fl-why-title">
-        <h2 id="fl-why-title">Why it exists</h2>
-        <p>
-          Flinstone began as a disk-operations exercise for a school assignment — a simple drive
-          simulator meant to run against real hardware rather than an emulator. It was revisited
-          later as a way to learn computer architecture, Linux internals, and low-level systems in
-          support of infrastructure work, which is what turned that exercise into an actual
-          kernel: hardware abstraction, a scheduler, and a network stack built from first
-          principles, one subsystem at a time.
-        </p>
-        <p>
-          A few terms this page uses, for anyone who hasn't worked at this level before: a
-          <strong>kernel</strong> is the core program an operating system is built around — it
-          decides what runs, when, and what each program is allowed to touch. A
-          <strong>driver</strong> is the small piece of software that lets the kernel talk to one
-          specific piece of hardware — a disk, a keyboard, a network card — so the rest of the
-          system never has to know that hardware's specifics. A <strong>scheduler</strong> decides
-          which program gets the processor next. A <strong>contract</strong>, below, just means a
-          written, versioned description of what one piece of the kernel promises to do, so a
-          later version can change what's inside without breaking whatever already depends on it.
-        </p>
-      </section>
+          <section class="prose" aria-labelledby="fl-why-title">
+            <h2 id="fl-why-title">Why it exists</h2>
+            <p>
+              Flinstone began as a disk-operations exercise for a school assignment — a simple drive
+              simulator meant to run against real hardware rather than an emulator. It was revisited
+              later as a way to learn computer architecture, Linux internals, and low-level systems in
+              support of infrastructure work, which is what turned that exercise into an actual
+              kernel: hardware abstraction, a scheduler, and a network stack built from first
+              principles, one subsystem at a time.
+            </p>
+            <p>
+              A few terms this page uses, for anyone who hasn't worked at this level before: a
+              <strong>kernel</strong> is the core program an operating system is built around — it
+              decides what runs, when, and what each program is allowed to touch. A
+              <strong>driver</strong> is the small piece of software that lets the kernel talk to one
+              specific piece of hardware — a disk, a keyboard, a network card — so the rest of the
+              system never has to know that hardware's specifics. A <strong>scheduler</strong> decides
+              which program gets the processor next. A <strong>contract</strong>, below, just means a
+              written, versioned description of what one piece of the kernel promises to do, so a
+              later version can change what's inside without breaking whatever already depends on it.
+            </p>
+          </section>
 
-      <section id="live-lab">
-        <div class="section-head">
-          <h2><svg class="icon icon-head" viewBox="0 0 384 512" aria-hidden="true" focusable="false"><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80L0 432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg>Run the kernel lab</h2>
-          <p>
-            The freestanding x86 kernel lab is published from
-            <a href="https://github.com/BPForbes/Bailey-Forbes-Flinstone">Bailey-Forbes-Flinstone</a>
-            to GitHub Pages and boots below as a guest window.
-          </p>
-        </div>
-        <div data-guest-window data-guest="flinstone" data-guest-solo id="live-lab-window"></div>
-        <p class="note">
-          <svg class="icon icon-note" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path d="M256 32c14.2 0 27.3 7.5 34.5 19.8l216 368c7.3 12.4 7.3 27.7 .2 40.1S486.3 480 472 480L40 480c-14.3 0-27.6-7.7-34.7-20.1s-7-27.8 .2-40.1l216-368C228.7 39.5 241.8 32 256 32zm0 128c-13.3 0-24 10.7-24 24l0 112c0 13.3 10.7 24 24 24s24-10.7 24-24l0-112c0-13.3-10.7-24-24-24zm32 224a32 32 0 1 0 -64 0 32 32 0 1 0 64 0z"/></svg><strong>Known limitation.</strong> The lab needs cross-origin isolation, which some
-          browsers only grant after the page has been visited on its own origin. If the window
-          above reports that it could not attach, open
-          <a href="https://bpforbes.github.io/Bailey-Forbes-Flinstone/">the lab top-level</a>
-          once and come back — the window has a reload button for exactly this.
-        </p>
-        <p class="note">
-          <svg class="icon icon-note" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path d="M352 256c0 22.2-1.2 43.6-3.3 64l-185.3 0c-2.2-20.4-3.3-41.8-3.3-64s1.2-43.6 3.3-64l185.3 0c2.2 20.4 3.3 41.8 3.3 64zm28.8-64l123.1 0c5.3 20.5 8.1 41.9 8.1 64s-2.8 43.5-8.1 64l-123.1 0c2.1-20.6 3.2-42 3.2-64s-1.1-43.4-3.2-64zm112.6-32l-116.7 0c-10-63.9-29.8-117.4-55.3-151.6c78.3 20.7 142 77.5 171.9 151.6zm-149.1 0l-176.6 0c6.1-36.4 15.5-68.6 27-94.7c10.5-23.6 22.2-40.7 33.5-51.5C239.4 3.2 248.7 0 256 0s16.6 3.2 27.8 13.8c11.3 10.8 23 27.9 33.5 51.5c11.6 26 20.9 58.2 27 94.7zm-209 0L18.6 160C48.6 85.9 112.2 29.1 190.6 8.4C165.1 42.6 145.3 96.1 135.3 160zM8.1 192l123.1 0c-2.1 20.6-3.2 42-3.2 64s1.1 43.4 3.2 64L8.1 320C2.8 299.5 0 278.1 0 256s2.8-43.5 8.1-64zM194.7 446.6c-11.6-26-20.9-58.2-27-94.6l176.6 0c-6.1 36.4-15.5 68.6-27 94.6c-10.5 23.6-22.2 40.7-33.5 51.5C272.6 508.8 263.3 512 256 512s-16.6-3.2-27.8-13.8c-11.3-10.8-23-27.9-33.5-51.5zM135.3 352c10 63.9 29.8 117.4 55.3 151.6C112.2 482.9 48.6 426.1 18.6 352l116.7 0zm358.1 0c-30 74.1-93.6 130.9-171.9 151.6c25.5-34.2 45.2-87.7 55.3-151.6l116.7 0z"/></svg><strong>How it is served.</strong> The lab is published over HTTPS and
-          boots from a Cloudflare Worker on first visit; visitors share a chat room backed by a
-          Cloudflare Durable Object, and the guest falls back to a same-origin BroadcastChannel
-          if that hub is unreachable. Guest DNS resolves through same-origin <code>/lab-dns</code>
-          first and only then Cloudflare DoH.
-        </p>
-      </section>
+          <section id="live-lab">
+            <div class="section-head">
+              <h2>Run the kernel lab</h2>
+              <p>
+                The freestanding x86 kernel lab is published from
+                <a href="https://github.com/BPForbes/Bailey-Forbes-Flinstone">Bailey-Forbes-Flinstone</a>
+                to GitHub Pages and boots below as a guest window.
+              </p>
+            </div>
+            <div data-guest-window data-guest="flinstone" data-guest-solo id="live-lab-window"></div>
+            <noscript><p class="note">The lab needs JavaScript.</p></noscript>
+            <p class="note">
+              <strong>Known limitation.</strong> The lab needs cross-origin isolation, which some
+              browsers only grant after the page has been visited on its own origin. If the window
+              above reports that it could not attach, open
+              <a href="https://bpforbes.github.io/Bailey-Forbes-Flinstone/">the lab top-level</a>
+              once and come back — the window has a reload button for exactly this.
+            </p>
+            <p class="note">
+              <strong>How it is served.</strong> The lab is published over HTTPS and
+              boots from a Cloudflare Worker on first visit; visitors share a chat room backed by a
+              Cloudflare Durable Object, and the guest falls back to a same-origin BroadcastChannel
+              if that hub is unreachable. Guest DNS resolves through same-origin <code>/lab-dns</code>
+              first and only then Cloudflare DoH.
+            </p>
+          </section>
 
-      <div data-lang-bar="flinstone"></div>
+          <section class="prose" aria-labelledby="fl-machine-title">
+            <h2 id="fl-machine-title">Inside the machine</h2>
+            <p>
+              A kernel sits between a computer’s parts and the work it has to do. It reaches each part through
+              a driver, a small piece of code that knows that one part. A key you press goes through the
+              keyboard’s driver to the kernel. The kernel then uses the screen’s driver to show the letter.
+              A disk is read when the kernel asks for it, in blocks of 512 bytes.
+            </p>
+            <p>
+              Work waits in four lanes: urgent, normal, background and idle. The kernel takes the most urgent
+              work first. In each lane, the work that has waited longest goes first. Work moved to another
+              lane joins the end of it.
+            </p>
+            <div class="object object-live" data-object="machine">
+              <p class="object-about">
+                This is an illustration. It puts parts of different builds of Flinstone in one picture, and it
+                runs far slower than the real thing: the real clock ticks about 100 times a second. The network
+                card stands for a simulated one, and some of the work on the cards is still only planned.
+                Pulling a driver out just shows what it does. The real kernel sets up its drivers when it starts.
+              </p>
+              <div class="cover" data-object-stage></div>
+              <p class="object-note" data-object-note role="status">Press a key, the disk, the network card or the clock. Pull out a driver, or move a card to another lane.</p>
+            </div>
+          </section>
 
-      <details class="disclosure">
-        <summary><span class="disclosure-toggle" aria-hidden="true"></span>Read the technical write-up</summary>
-        <div class="disclosure-body">
-          <div class="disclosure-body-inner">
+          <section class="prose" aria-labelledby="fl-room-title">
+            <h2 id="fl-room-title">Messages and files between computers</h2>
+            <p>
+              Flinstone’s shell can also carry messages and files. One computer hosts a session, others join
+              it, and everything they send passes through the host. A private message reaches one person. A
+              public one reaches everybody except its sender.
+            </p>
+            <p>
+              A file arrives as an offer, followed by pieces of up to 384 bytes that are put together again
+              on the other side. The receiver then accepts or declines it. The live lab on this page runs the
+              real shell.
+            </p>
+            <div class="object object-live" data-object="room">
+              <p class="object-about">
+                This is an illustration with made-up people. The commands in it are the shell’s own.
+              </p>
+              <div class="cover" data-object-stage></div>
+              <div class="object-controls" data-object-controls></div>
+              <p class="object-note" data-object-note role="status">You are at Oksana’s computer. Press another computer to send it the message, or press the host to reach everyone.</p>
+            </div>
+          </section>
 
-      <section class="prose" aria-labelledby="fl-run-title">
-        <h2 id="fl-run-title"><svg class="icon icon-head" viewBox="0 0 576 512" aria-hidden="true" focusable="false"><path d="M9.4 86.6C-3.1 74.1-3.1 53.9 9.4 41.4s32.8-12.5 45.3 0l192 192c12.5 12.5 12.5 32.8 0 45.3l-192 192c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L178.7 256 9.4 86.6zM256 416l288 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-288 0c-17.7 0-32-14.3-32-32s14.3-32 32-32z"/></svg>Running it</h2>
-        <p>
-          The kernel builds and runs on a Linux host as well as in the browser lab.
-          <code>make all</code> produces <code>BPForbes_Flinstone_Shell</code>; the session below
-          is that binary reporting its version and dumping the contract bundle — the versioned
-          P0–P9 surfaces this page describes, with their revisions.
-        </p>
-        <div class="transcript">
-          <p class="transcript-bar">BPForbes_Flinstone_Shell · x86-64 host build</p>
-          <pre><code><b>$ make all &amp;&amp; ./BPForbes_Flinstone_Shell</b>
+          <section class="prose" aria-labelledby="files-title">
+            <h2 id="files-title">Files on the disk</h2>
+            <p>
+              Flinstone works with two kinds of storage. One is ordinary files in folders. The other is a FAT32
+              disk volume. Storing a file on the volume makes a copy, and the original stays in its folder.
+            </p>
+            <p>
+              The volume is cut into blocks of equal size, called clusters. With blocks of 512 bytes, a file of 1,900 bytes
+              needs four. A new file takes the first free blocks, so its parts need not lie side by side. A table on
+              the volume links each block to the next. When the file is deleted, its blocks are free again.
+            </p>
+            <div class="object object-live" data-object="files">
+              <p class="object-about">
+                This is an illustration, and the files in it are made up. It shows 32 blocks of 512 bytes. A real volume
+                has many more, and they can be larger.
+              </p>
+              <div class="cover" data-object-stage></div>
+              <p class="object-note" data-object-note role="status">Press a paper to put a copy on the volume, or to take its copy off. You can also drag the papers and the blocks.</p>
+            </div>
+          </section>
+
+          <div data-lang-bar="flinstone"></div>
+
+          <details class="disclosure">
+            <summary><span class="disclosure-toggle" aria-hidden="true"></span>Read the technical write-up</summary>
+            <div class="disclosure-body">
+              <div class="disclosure-body-inner">
+          <section class="prose" aria-labelledby="fl-run-title">
+            <h2 id="fl-run-title">Running it</h2>
+            <p>
+              The kernel builds and runs on a Linux host as well as in the browser lab.
+              <code>make all</code> produces <code>BPForbes_Flinstone_Shell</code>; the session below
+              is that binary reporting its version and dumping the contract bundle — the versioned
+              P0–P9 surfaces this page describes, with their revisions.
+            </p>
+            <div class="transcript">
+              <p class="transcript-bar">BPForbes_Flinstone_Shell · x86-64 host build</p>
+              <pre><code><b>$ make all &amp;&amp; ./BPForbes_Flinstone_Shell</b>
 user_db: refusing known default passwords; set FL_USERS_LAB_DEFAULTS=1 for lab seeds
 Loaded disk (FAT32 image FLINT.DAT): drive.img | Clusters: 32 | Cluster Size: 512 bytes
 [drivers] block: REAL | kbd: REAL | display: REAL | timer: REAL | pic: REAL | pci: REAL
@@ -179,135 +300,141 @@ contracts: bundle rev 9, P0 foundations rev 5
   shell authz: FL_PRINCIPAL=guest denies destructive builtins and
     foreign execvp before dispatch
 </code></pre>
+            </div>
+            <p class="evidence-note">
+              Real output, captured 16 Sep 2026 from a host build at commit <code>da46784</code>.
+              The surface list is reflowed onto two lines to fit; nothing else is edited.
+            </p>
+          </section>
+
+          <section class="prose">
+            <h2>What it is</h2>
+            <p>
+              The public kernel repo opens 28 May 2025 as a C filesystem and shell. The résumé dates the project
+              to 2023. The C line grew a versioning machine: <code>version/entries</code>, locked files, and
+              GM=1 promotes onto main.
+            </p>
+            <p>
+              100 versioned contracts cover networking, storage, drivers, diagnostics, and
+              identity. Backward compatibility is explicit — metadata and migration notes, not
+              “we’ll fix the callers.” The 4.x train on that policy runs 4.0.0, 4.0.1, 4.1.x, 4.2.0, 4.3.0, 4.4.0 and
+              4.5.0 through 4.5.4, after a 2.x/3.x train that installed the versioning itself.
+            </p>
+          </section>
+
+          <section class="prose">
+            <h2>How the system grew</h2>
+            <p>
+              <strong>Hosted filesystem, then a machine.</strong> February 2026 turns the shell into
+              an OS sketch: ASM memory primitives, Facade/Strategy/Command file management, port I/O
+              drivers, a thread-safe allocator, an embedded x86 VM (disk, timer, paging, snapshots),
+              and an MLQ scheduler with real vs stub driver capabilities on x86-64 and AArch64.
+            </p>
+            <p>
+              <strong>Contracts before more surface.</strong> 3.3.0 (12 May) splits audit from
+              command history and documents fs_jail — the boundary that confines a session, like the
+              one running in the browser lab above, to the directory tree it was given, the same way
+              a shipping container keeps its contents from reaching anything outside the box. 4.0.0
+              (18 May) is the major bump: inheritable P0–P9 bundles (foundations through hardening) —
+              the versioned contracts described above, one per subsystem, numbered so a later one can
+              build on an earlier one without redefining it. 4.1.0 wires identity — SQLite users,
+              PBKDF2, login/su/sudo, elevation. 4.1.1 is a 50-issue hardening sweep. 4.2.0 (19 Jun) is the networking
+              milestone, and the September 4.3–4.5 train takes it to production Wi-Fi, a
+              browser-kernel contract, and a freestanding boot path.
+            </p>
+            <p>
+              <strong>Networking from the metal up.</strong> The 4.2.0 <code>.ver</code> file lists
+              netdev, software loopback, Linux TAP, ARP, IPv4 LPM, ICMP, UDP, TCP shims, DNS,
+              DHCPv4, IPv6/NDP, a Wi-Fi station contract, a multi-device chat/file server, and WSL
+              portproxy hosting. Later PRs add 802.11ax, home-SSID join, macvlan LAN identity, and
+              Dragonfly SAE for WPA3.
+            </p>
+            <p>
+              <strong>Where that leaves it.</strong> Seventeen core releases since 4.0.0, each shipping
+              with migration notes rather than a break, and a kernel that now speaks TCP/IP and Wi-Fi
+              it implemented itself, down to the driver.
+            </p>
+            <p>
+              <strong>Turning outward.</strong> The 5.0 releases point away from the
+              hardware rather than deeper into it. 5.0.0 adds a project-metadata contract, so this
+              page reads Flinstone's own version and release history directly from the repository
+              instead of a person copying numbers over by hand. 5.1.0 adds a notify-on-publish
+              workflow, so a shipped change reaches this page the same day rather than waiting on
+              the next scheduled check. 5.2.0 adds netlab, a simulated network-security teaching lab
+              that opens no sockets and sits behind a build flag that is off by default, and 5.2.1
+              and 5.2.2 keep the main and In development labs published side by side.
+            </p>
+          </section>
+              </div>
+            </div>
+          </details>
+
+          <section class="prose" id="in-development" aria-labelledby="fl-dev-title" data-build-panel="develop">
+            <h2 id="fl-dev-title">In development: PRE 5.3.0</h2>
+            <p>
+              Main is at 5.2.2. The <code>develop</code> branch is thirteen builds past 5.2.0 on the
+              way to 5.3.0, and its shell reports <code>PRE 5.3.0, BUILD 13</code>; choosing In development at
+              the top of this page runs that build in the lab. Each build is stamped as one change lands, and
+              none is a release: they reach main together, as 5.3.0, when that version is promoted. The timeline
+              beside this page shows them the same way, as one layer.
+            </p>
+            <p>
+              <strong>KeyQuorum moves into the kernel.</strong> Accounts take KeyQuorum-shaped key ids
+              (Root, Root.Flinstone, Root.Flinstone.Bob) in build 1, and in build 2 each account gets
+              its own Ed25519 signing key, sealed under its password, with signed bridges between
+              accounts. Build 12 pins the KeyQuorum library at its ABI 7, which adds co-signed sudo.
+            </p>
+            <p>
+              <strong>Files both sides sign.</strong> In build 5 a tracked file sent with
+              <code>server file send -t</code> reaches its recipient only after the sender signs it
+              and the recipient co-signs it; the host holds a sealed letter it cannot open and
+              releases it once. Build 6 brings the same delivery to users connected in the browser
+              lab, and build 7 gives every share an append-only history.
+            </p>
+            <p>
+              <strong>Fewer copies, fewer findings.</strong> Builds 8 and 9 replace duplicated helpers
+              (a hex codec, SQLite execution, a wire codec, file staging) with one shared version
+              each, and build 10 fixes what the first full CodeQL scan of <code>develop</code> found.
+              Build 11 gives the kernel workqueue delayed, periodic and durable work.
+            </p>
+            <p>
+              <strong>The bare-metal build.</strong> Build 13 makes the freestanding VGA console wrap long
+              lines instead of overwriting them, and <code>make baremetal</code> now builds a bootable
+              image rather than the hosted program.
+            </p>
+            <p>
+              Builds 3 and 4, the lab's own version line and the side-by-side main and develop labs,
+              have already reached main as 5.2.1 and 5.2.2. As of build 13, stamped
+              <time datetime="2026-11-18">18 Nov 2026</time>. The full notes are the
+              <a href="https://github.com/BPForbes/Bailey-Forbes-Flinstone/tree/develop/version/entries/preproduction%205.3.0">preproduction 5.3.0 entries</a>
+              on <code>develop</code>.
+            </p>
+          </section>
+
+          <details class="disclosure">
+            <summary><span class="disclosure-toggle" aria-hidden="true"></span>Read the release notes</summary>
+            <div class="disclosure-body">
+              <div class="disclosure-body-inner">
+                <section>
+                  <div class="section-head">
+                    <h2>Named releases</h2>
+                    <p>Promoted releases only, from <code>version/entries</code> in the Flinstone repository. Pick one for the full note.</p>
+                  </div>
+                  <div data-named-releases="flinstone"></div>
+                </section>
+              </div>
+            </div>
+          </details>
+
+          <p class="source-note">
+            <a href="https://github.com/BPForbes/Bailey-Forbes-Flinstone">Bailey-Forbes-Flinstone on GitHub</a> — the full commit history and contract files.
+          </p>
         </div>
-        <p class="evidence-note">
-          Real output, captured 16 Sep 2026 from a host build at commit <code>da46784</code>.
-          The surface list is reflowed onto two lines to fit; nothing else is edited.
-        </p>
-      </section>
 
-      <section class="prose">
-        <h2><svg class="icon icon-head" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path d="M176 24c0-13.3-10.7-24-24-24s-24 10.7-24 24l0 40c-35.3 0-64 28.7-64 64l-40 0c-13.3 0-24 10.7-24 24s10.7 24 24 24l40 0 0 56-40 0c-13.3 0-24 10.7-24 24s10.7 24 24 24l40 0 0 56-40 0c-13.3 0-24 10.7-24 24s10.7 24 24 24l40 0c0 35.3 28.7 64 64 64l0 40c0 13.3 10.7 24 24 24s24-10.7 24-24l0-40 56 0 0 40c0 13.3 10.7 24 24 24s24-10.7 24-24l0-40 56 0 0 40c0 13.3 10.7 24 24 24s24-10.7 24-24l0-40c35.3 0 64-28.7 64-64l40 0c13.3 0 24-10.7 24-24s-10.7-24-24-24l-40 0 0-56 40 0c13.3 0 24-10.7 24-24s-10.7-24-24-24l-40 0 0-56 40 0c13.3 0 24-10.7 24-24s-10.7-24-24-24l-40 0c0-35.3-28.7-64-64-64l0-40c0-13.3-10.7-24-24-24s-24 10.7-24 24l0 40-56 0 0-40c0-13.3-10.7-24-24-24s-24 10.7-24 24l0 40-56 0 0-40zM160 128l192 0c17.7 0 32 14.3 32 32l0 192c0 17.7-14.3 32-32 32l-192 0c-17.7 0-32-14.3-32-32l0-192c0-17.7 14.3-32 32-32zm192 32l-192 0 0 192 192 0 0-192z"/></svg>What it is</h2>
-        <p>
-          The public kernel repo opens 28 May 2025 as a C filesystem and shell. The resume dates
-          the project to 2023. The C line grew a versioning machine:
-          <code>version/entries</code>, locked files, and GM=1 promotes onto main.
-        </p>
-        <p>
-          100 versioned contracts cover networking, storage, drivers, diagnostics, and
-          identity. Backward compatibility is explicit — metadata and migration notes, not
-          “we’ll fix the callers.” The 4.x train on that policy runs 4.0.0, 4.0.1, 4.1.x, 4.2.0, 4.3.0, 4.4.0 and
-          4.5.0 through 4.5.4, after a 2.x/3.x train that installed the versioning itself.
-        </p>
-      </section>
-
-      <section class="prose">
-        <h2><svg class="icon icon-head" viewBox="0 0 448 512" aria-hidden="true" focusable="false"><path d="M80 104a24 24 0 1 0 0-48 24 24 0 1 0 0 48zm80-24c0 32.8-19.7 61-48 73.3l0 87.8c18.8-10.9 40.7-17.1 64-17.1l96 0c35.3 0 64-28.7 64-64l0-6.7C307.7 141 288 112.8 288 80c0-44.2 35.8-80 80-80s80 35.8 80 80c0 32.8-19.7 61-48 73.3l0 6.7c0 70.7-57.3 128-128 128l-96 0c-35.3 0-64 28.7-64 64l0 6.7c28.3 12.3 48 40.5 48 73.3c0 44.2-35.8 80-80 80s-80-35.8-80-80c0-32.8 19.7-61 48-73.3l0-6.7 0-198.7C19.7 141 0 112.8 0 80C0 35.8 35.8 0 80 0s80 35.8 80 80zm232 0a24 24 0 1 0 -48 0 24 24 0 1 0 48 0zM80 456a24 24 0 1 0 0-48 24 24 0 1 0 0 48z"/></svg>How the system grew</h2>
-        <p>
-          <strong>Hosted filesystem, then a machine.</strong> February 2026 turns the shell into
-          an OS sketch: ASM memory primitives, Facade/Strategy/Command file management, port I/O
-          drivers, a thread-safe allocator, an embedded x86 VM (disk, timer, paging, snapshots),
-          and an MLQ scheduler with real vs stub driver capabilities on x86-64 and AArch64.
-        </p>
-        <p>
-          <strong>Contracts before more surface.</strong> 3.3.0 (12 May) splits audit from
-          command history and documents fs_jail — the boundary that confines a session, like the
-          one running in the browser lab above, to the directory tree it was given, the same way
-          a shipping container keeps its contents from reaching anything outside the box. 4.0.0
-          (18 May) is the major bump: inheritable P0–P9 bundles (foundations through hardening) —
-          the versioned contracts described above, one per subsystem, numbered so a later one can
-          build on an earlier one without redefining it. 4.1.0 wires identity — SQLite users,
-          PBKDF2, login/su/sudo, elevation. 4.1.1 is a 50-issue hardening sweep. 4.2.0 (19 Jun) is the networking
-          milestone, and the September 4.3–4.5 train takes it to production Wi-Fi, a
-          browser-kernel contract, and a freestanding boot path.
-        </p>
-        <p>
-          <strong>Networking from the metal up.</strong> The 4.2.0 <code>.ver</code> file lists
-          netdev, software loopback, Linux TAP, ARP, IPv4 LPM, ICMP, UDP, TCP shims, DNS,
-          DHCPv4, IPv6/NDP, a Wi-Fi station contract, a multi-device chat/file server, and WSL
-          portproxy hosting. Later PRs add 802.11ax, home-SSID join, macvlan LAN identity, and
-          Dragonfly SAE for WPA3.
-        </p>
-        <p>
-          <strong>Where that leaves it.</strong> Seventeen core releases since 4.0.0, each shipping
-          with migration notes rather than a break, and a kernel that now speaks TCP/IP and Wi-Fi
-          it implemented itself, down to the driver.
-        </p>
-        <p>
-          <strong>Turning outward.</strong> The 5.0 releases point away from the
-          hardware rather than deeper into it. 5.0.0 adds a project-metadata contract, so this
-          page reads Flinstone's own version and release history directly from the repository
-          instead of a person copying numbers over by hand. 5.1.0 adds a notify-on-publish
-          workflow, so a shipped change reaches this page the same day rather than waiting on
-          the next scheduled check. 5.2.0 adds netlab, a simulated network-security teaching lab
-          that opens no sockets and sits behind a build flag that is off by default, and 5.2.1
-          and 5.2.2 keep the main and In development labs published side by side.
-        </p>
-      </section>
-
-          </div>
-        </div>
-      </details>
-
-      <section class="prose" id="in-development" aria-labelledby="fl-dev-title" data-build-panel="develop">
-        <h2 id="fl-dev-title">In development: PRE 5.3.0</h2>
-        <p>
-          Main is at 5.2.2. The <code>develop</code> branch is thirteen builds past 5.2.0 on the
-          way to 5.3.0, and its shell reports <code>PRE 5.3.0, BUILD 13</code>; the In development
-          switch on the lab above runs that build. Each build is stamped as one change lands, and
-          none is a release: they reach main together, as 5.3.0, when that version is promoted.
-          The timeline beside this page shows them the same way, as one layer.
-        </p>
-        <p>
-          <strong>KeyQuorum moves into the kernel.</strong> Accounts take KeyQuorum-shaped key ids
-          (Root, Root.Flinstone, Root.Flinstone.Bob) in build 1, and in build 2 each account gets
-          its own Ed25519 signing key, sealed under its password, with signed bridges between
-          accounts. Build 12 pins the KeyQuorum library at its ABI 7, which adds co-signed sudo.
-        </p>
-        <p>
-          <strong>Files both sides sign.</strong> In build 5 a tracked file sent with
-          <code>server file send -t</code> reaches its recipient only after the sender signs it
-          and the recipient co-signs it; the host holds a sealed letter it cannot open and
-          releases it once. Build 6 brings the same delivery to users connected in the browser
-          lab, and build 7 gives every share an append-only history.
-        </p>
-        <p>
-          <strong>Fewer copies, fewer findings.</strong> Builds 8 and 9 replace duplicated helpers
-          (a hex codec, SQLite execution, a wire codec, file staging) with one shared version
-          each, and build 10 fixes what the first full CodeQL scan of <code>develop</code> found.
-          Build 11 gives the kernel workqueue delayed, periodic and durable work.
-        </p>
-        <p>
-          <strong>The bare-metal build.</strong> Build 13 makes the freestanding VGA console wrap long
-          lines instead of overwriting them, and <code>make baremetal</code> now builds a bootable
-          image rather than the hosted program.
-        </p>
-        <p>
-          Builds 3 and 4, the lab's own version line and the side-by-side main and develop labs,
-          have already reached main as 5.2.1 and 5.2.2. As of build 13, stamped
-          <time datetime="2026-11-18">18 Nov 2026</time>. The full notes are the
-          <a href="https://github.com/BPForbes/Bailey-Forbes-Flinstone/tree/develop/version/entries/preproduction%205.3.0">preproduction 5.3.0 entries</a>
-          on <code>develop</code>.
-        </p>
-      </section>
-
-      <section>
-        <div class="section-head">
-          <h2><svg class="icon icon-head" viewBox="0 0 448 512" aria-hidden="true" focusable="false"><path d="M0 80L0 229.5c0 17 6.7 33.3 18.7 45.3l176 176c25 25 65.5 25 90.5 0L418.7 317.3c25-25 25-65.5 0-90.5l-176-176c-12-12-28.3-18.7-45.3-18.7L48 32C21.5 32 0 53.5 0 80zm112 32a32 32 0 1 1 0 64 32 32 0 1 1 0-64z"/></svg>Named releases</h2>
-          <p>From <code>version/entries</code> on Bailey-Forbes-Flinstone, GM=1 promotes only. Tap a release for the full note.</p>
-        </div>
-        <div data-named-releases="flinstone"></div>
-      </section>
-
-      <p class="source-note">
-        <a href="https://github.com/BPForbes/Bailey-Forbes-Flinstone"><svg class="icon" viewBox="0 0 496 512" aria-hidden="true" focusable="false"><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg>Bailey-Forbes-Flinstone on GitHub</a> — the full commit history and contract files.
-      </p>
-        </div>
-
-        <aside class="project-rail" aria-labelledby="tl-flinstone-title">
+        <aside class="project-rail" id="timeline" aria-labelledby="tl-flinstone-title">
           <div class="section-head">
-            <h2 id="tl-flinstone-title"><svg class="icon icon-head" viewBox="0 0 448 512" aria-hidden="true" focusable="false"><path d="M80 104a24 24 0 1 0 0-48 24 24 0 1 0 0 48zm80-24c0 32.8-19.7 61-48 73.3l0 87.8c18.8-10.9 40.7-17.1 64-17.1l96 0c35.3 0 64-28.7 64-64l0-6.7C307.7 141 288 112.8 288 80c0-44.2 35.8-80 80-80s80 35.8 80 80c0 32.8-19.7 61-48 73.3l0 6.7c0 70.7-57.3 128-128 128l-96 0c-35.3 0-64 28.7-64 64l0 6.7c28.3 12.3 48 40.5 48 73.3c0 44.2-35.8 80-80 80s-80-35.8-80-80c0-32.8 19.7-61 48-73.3l0-6.7 0-198.7C19.7 141 0 112.8 0 80C0 35.8 35.8 0 80 0s80 35.8 80 80zm232 0a24 24 0 1 0 -48 0 24 24 0 1 0 48 0zM80 456a24 24 0 1 0 0-48 24 24 0 1 0 0 48z"/></svg>Kernel timeline</h2>
-            <p>Compiled from public git history. An entry opens as you reach it; follow it to the commit.</p>
+            <h2 id="tl-flinstone-title">Kernel timeline</h2>
+            <p>Compiled from public git history. Pick an entry to open it.</p>
           </div>
           <div data-build-panel="released">
             <div data-timeline data-project="flinstone" data-timeline-id="flinstone-main" data-hide-project-chip></div>
@@ -316,11 +443,33 @@ contracts: bundle rev 9, P0 foundations rev 5
             <p class="tl-branch-note">The released timeline, plus the builds on <code>develop</code> since 5.2.0, folded into one <a href="#in-development">PRE 5.3.0</a> layer.</p>
             <div data-timeline data-project="flinstone" data-timeline-id="flinstone-develop" data-timeline-branch="develop" data-hide-project-chip></div>
           </div>
+          <noscript><p class="note">The timeline needs JavaScript. The same history is <a href="https://github.com/BPForbes/Bailey-Forbes-Flinstone/commits/">on GitHub</a>.</p></noscript>
         </aside>
       </div>
+
+      <nav class="onward" aria-label="More projects">
+        <a class="onward-back" href="/projects/keyquorum/"><span>Previous project</span><strong>KeyQuorum</strong></a>
+        <a class="onward-next" href="/projects/qpu/"><span>Next project</span><strong>QPU</strong></a>
+      </nav>
     </div>
   </main>
-  <footer class="site-footer" data-site-footer></footer>
+
+  <footer class="site-footer" id="page-end" data-site-footer>
+    <div class="wrap footer-grid">
+      <p>
+        © <span data-site-year>2026</span> Bailey P Forbes.<span data-site-published hidden> Last published <time></time>.</span>
+        Most project timelines are compiled from public git history on
+        <a href="https://github.com/BPForbes">github.com/BPForbes</a>,
+        <time data-metadata-synced datetime="2026-12-24">24 Dec 2026</time>.
+      </p>
+      <ul class="footer-links">
+        <li><a href="mailto:baileyforbes@rocketmail.com">Email Bailey</a></li>
+        <li><a href="https://www.linkedin.com/in/bailey-preston-forbes">LinkedIn</a></li>
+        <li><a href="https://github.com/BPForbes">GitHub</a></li>
+        <li><a href="/bailey-forbes-resume.pdf" download="Bailey-Forbes-Resume.pdf">Résumé</a></li>
+      </ul>
+    </div>
+  </footer>
   <script type="module" src="/js/site.js"></script>
 </body>
 </html>

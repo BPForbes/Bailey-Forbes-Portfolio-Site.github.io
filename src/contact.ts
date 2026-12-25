@@ -1,5 +1,5 @@
 import { icon } from './icons.js';
-import { sharedVerification } from './turnstile.js';
+import { setOff, sharedVerification } from './turnstile.js';
 import { NEWSLETTER_API, subscribe } from './newsletter-api.js';
 
 const form = document.querySelector<HTMLFormElement>('#contact-form');
@@ -26,7 +26,7 @@ if (form && status) {
   const optIn = form.querySelector<HTMLElement>('[data-newsletter-optin]');
   const optInBox = optIn?.querySelector<HTMLInputElement>('input[type="checkbox"]');
   const wantsUpdates = () => Boolean(NEWSLETTER_API && optInBox?.checked);
-  const refresh = () => { button.disabled = sending || verification?.state !== 'ready'; };
+  const refresh = () => { setOff(button, sending || verification?.state !== 'ready'); };
   /*
    * Peak-End Rule: this line is the last thing a visitor sees for the task
    * the page most wants completed, so "sent", "failed" and "still working"
@@ -52,7 +52,7 @@ if (form && status) {
     refresh();
     if (sending) return;
     if (state === 'ready' && /^(Loading verification|Verification expired)/.test(status.textContent ?? '')) notice('Ready to send.');
-    if (state === 'expired') notice('Verification expired. Please verify again.', 'error');
+    if (state === 'expired') notice('Verification expired. Please do the robot check again.', 'error');
     if (state === 'unavailable') notice('Verification unavailable. Please use the email link.', 'error');
   });
   if (!verification) notice('Verification could not load. Please use the email link.', 'error');
@@ -67,7 +67,7 @@ if (form && status) {
     notice('Sending your message…', 'wait');
     try {
       const token = await verification.take();
-      if (!token) { notice('Verification expired. Please verify again.', 'error'); return; }
+      if (!token) { notice('Verification expired. Please do the robot check again.', 'error'); return; }
       const response = await fetch('https://portfolio-contact.dx8tsbf5gq.workers.dev/api/contact', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: fields.get('name'), email: fields.get('email'), message: fields.get('message'), token }),
@@ -80,7 +80,7 @@ if (form && status) {
         const updatesToken = await verification.take();
         const signUp = updatesToken
           ? await subscribe(String(fields.get('email') ?? ''), updatesToken)
-          : { ok: false, message: 'Verification ran out. Please use the Email updates form below.' };
+          : { ok: false, message: 'Verification ran out. Choose “Get email updates” to sign up on its own.' };
         text = `${text} ${signUp.ok ? signUp.message : `Email updates: ${signUp.message}`}`;
         ok = signUp.ok;
       }

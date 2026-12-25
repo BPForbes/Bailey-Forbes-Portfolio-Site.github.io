@@ -6,7 +6,24 @@ import {
   isLiveGuest
 } from "./apps.js";
 import { icon } from "./icons.js";
+import { whenNear } from "./near.js";
 const ATTACH_TIMEOUT_MS = 12e3;
+const NEAR = "50% 0px";
+const NO_STOLEN_FOCUS = "focus-without-user-activation 'none'";
+const SETTLES_MS = 1e3;
+function keepPlace(frame) {
+  let place = window.scrollY;
+  const hold = () => {
+    if (document.activeElement !== frame) {
+      place = window.scrollY;
+      return;
+    }
+    frame.blur();
+    window.scrollTo({ top: place, behavior: "instant" });
+  };
+  window.addEventListener("scroll", hold, { passive: true });
+  return () => window.removeEventListener("scroll", hold);
+}
 function isExpanded(shell) {
   return document.fullscreenElement === shell || shell.classList.contains("is-overlay");
 }
@@ -23,6 +40,9 @@ function createGuestWindow(mount) {
   let attachTimer = 0;
   let guestReady = false;
   let frameLoaded = false;
+  let near = false;
+  let letGo = () => {
+  };
   const shell = document.createElement("article");
   shell.className = "guest-window";
   shell.innerHTML = `
@@ -69,7 +89,6 @@ function createGuestWindow(mount) {
         </div>
       </div>
       <div class="guest-panel guest-boot" data-guest-boot hidden>
-        <p class="guest-panel-label">Attaching</p>
         <p data-guest-boot-text>Connecting\u2026</p>
       </div>
     </div>
@@ -161,8 +180,11 @@ function createGuestWindow(mount) {
   }
   function syncChrome() {
     const expanded = isExpanded(shell);
+    const used = document.activeElement;
     fullscreenBtn.hidden = expanded;
     restoreBtn.hidden = !expanded;
+    if (expanded && used === fullscreenBtn) restoreBtn.focus();
+    else if (!expanded && used === restoreBtn) fullscreenBtn.focus();
     shell.classList.toggle("is-expanded", expanded);
     document.body.classList.toggle("guest-overlay-open", shell.classList.contains("is-overlay"));
   }
@@ -197,6 +219,7 @@ function createGuestWindow(mount) {
   }
   function failAttach(guest) {
     clearAttachTimer();
+    letGo();
     bootEl.hidden = true;
     iframe.hidden = true;
     errorTitleEl.textContent = `${guest.name} did not respond`;
@@ -214,8 +237,11 @@ function createGuestWindow(mount) {
     errorEl.hidden = true;
     retryBtn.hidden = true;
     iframe.hidden = false;
+    iframe.inert = true;
+    letGo();
+    letGo = keepPlace(iframe);
     iframe.title = `${guest.name} \u2014 ${guest.subtitle}`;
-    iframe.setAttribute("allow", guest.iframeAllow);
+    iframe.setAttribute("allow", `${guest.iframeAllow}; ${NO_STOLEN_FOCUS}`);
     iframe.referrerPolicy = guest.id === "flinstone" || guest.id === "flinstone-security" || guest.id === "flinstone-develop" ? "strict-origin" : "strict-origin-when-cross-origin";
     bootTextEl.textContent = `Attaching ${guest.name} from ${guest.origin}\u2026`;
     bootEl.hidden = false;
@@ -224,7 +250,21 @@ function createGuestWindow(mount) {
     attachTimer = window.setTimeout(() => {
       failAttach(guest);
     }, ATTACH_TIMEOUT_MS);
-    iframe.src = guest.src;
+    load(guest.src);
+  }
+  function load(src) {
+    const after = iframe.nextSibling;
+    const place = iframe.parentNode;
+    iframe.remove();
+    if (src === null) iframe.removeAttribute("src");
+    else iframe.src = src;
+    place?.insertBefore(iframe, after);
+  }
+  function holdLive(guest) {
+    offlineEl.hidden = true;
+    bootTextEl.textContent = `${guest.name} starts when you reach it.`;
+    bootEl.hidden = false;
+    setStatus("Not started", "off");
   }
   function detachLive() {
     guestReady = false;
@@ -233,8 +273,8 @@ function createGuestWindow(mount) {
     bootEl.hidden = true;
     errorEl.hidden = true;
     retryBtn.hidden = true;
-    iframe.src = "about:blank";
     iframe.hidden = true;
+    load(null);
   }
   function showOffline(guest) {
     if (isLiveGuest(guest)) {
@@ -275,6 +315,10 @@ function createGuestWindow(mount) {
       setStatus("Attached \xB7 live", "live");
       return;
     }
+    if (!near) {
+      setStatus("Not started", "off");
+      return;
+    }
     setStatus(frameLoaded ? "Loaded \xB7 no handshake" : "Connecting\u2026", "wait");
   }
   function setGuest(id, force = false) {
@@ -302,7 +346,8 @@ function createGuestWindow(mount) {
       detachLive();
     }
     if (isLiveGuest(guest)) {
-      attachLive(guest);
+      if (near) attachLive(guest);
+      else holdLive(guest);
       return;
     }
     showOffline(guest);
@@ -312,12 +357,13 @@ function createGuestWindow(mount) {
     if (!isLiveGuest(guest)) {
       return;
     }
+    if (document.activeElement === retryBtn || document.activeElement === errorRetryEl) minBtn.focus();
     showStage();
     detachLive();
     attachLive(guest);
   }
   iframe.addEventListener("load", () => {
-    if (iframe.src === "about:blank" || iframe.hidden) {
+    if (iframe.hidden) {
       return;
     }
     frameLoaded = true;
@@ -341,6 +387,8 @@ function createGuestWindow(mount) {
       return;
     }
     guestReady = true;
+    iframe.inert = false;
+    window.setTimeout(letGo, SETTLES_MS);
     clearAttachTimer();
     bootEl.hidden = true;
     errorEl.hidden = true;
@@ -391,6 +439,10 @@ function createGuestWindow(mount) {
   errorRetryEl.addEventListener("click", retry);
   setGuest(initialId, true);
   syncChrome();
+  whenNear(mount, NEAR, () => {
+    near = true;
+    setGuest(currentId, true);
+  });
 }
 function mustQuery(root, selector, ctor) {
   const node = root.querySelector(selector);

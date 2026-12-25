@@ -1,5 +1,7 @@
 import { isGuestId } from "./apps.js";
+import { prefersReducedMotion } from "./display.js";
 import { GUEST_SELECT_EVENT } from "./guestWindow.js";
+import { SLIDE } from "./slide.js";
 const PARAM = "build";
 function buildFromSearch(search) {
   return new URLSearchParams(search).get(PARAM) === "develop" ? "develop" : "released";
@@ -14,15 +16,12 @@ function searchForBuild(search, build) {
   const text = params.toString();
   return text === "" ? "" : `?${text}`;
 }
-function switchLabel(build) {
-  return build === "develop" ? "Switch to released" : "Switch to in development";
-}
 function mountBuildSwitches() {
   document.querySelectorAll("[data-build-switch]").forEach(mountBuildSwitch);
 }
 function mountBuildSwitch(root) {
-  const button = root.querySelector("[data-build-switch-button]");
-  if (button === null) {
+  const radios = Array.from(root.querySelectorAll('input[type="radio"]'));
+  if (radios.length === 0) {
     return;
   }
   const status = root.querySelector("[data-build-switch-status]");
@@ -40,13 +39,19 @@ function mountBuildSwitch(root) {
   let current = buildFromSearch(window.location.search);
   const apply = (build, reloadLab) => {
     current = build;
-    button.textContent = switchLabel(build);
+    for (const radio of radios) {
+      radio.checked = radio.value === build;
+    }
     if (status !== null) {
       status.textContent = statuses[build];
     }
     document.documentElement.dataset.build = build;
     for (const panel of panels) {
+      const opens = panel.hidden && panel.dataset.buildPanel === build;
       panel.hidden = panel.dataset.buildPanel !== build;
+      if (opens && reloadLab && !prefersReducedMotion()) {
+        panel.animate([{ opacity: 0 }, { opacity: 1 }], SLIDE);
+      }
     }
     const guest = guests[build];
     if (lab === null || guest === void 0) {
@@ -58,8 +63,8 @@ function mountBuildSwitch(root) {
       lab.setAttribute("data-guest", guest);
     }
   };
-  button.addEventListener("click", () => {
-    const next = current === "develop" ? "released" : "develop";
+  root.addEventListener("change", () => {
+    const next = radios.find((radio) => radio.checked)?.value === "develop" ? "develop" : "released";
     const url = `${window.location.pathname}${searchForBuild(window.location.search, next)}${window.location.hash}`;
     window.history.pushState({ build: next }, "", url);
     apply(next, true);
@@ -79,6 +84,5 @@ function guestAttribute(value) {
 export {
   buildFromSearch,
   mountBuildSwitches,
-  searchForBuild,
-  switchLabel
+  searchForBuild
 };

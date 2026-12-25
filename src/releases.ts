@@ -11,57 +11,10 @@
  * separate release page).
  */
 
+import { formatSpan } from "./dates.js";
 import { icon } from "./icons.js";
 import { attachScrollFade } from "./timeline.js";
 import type { NamedRelease } from "./types.js";
-
-const MONTHS = [
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-] as const;
-
-interface IsoDate {
-  year: number;
-  month: number; // 1-12
-  day: number;
-}
-
-function parseIsoDate(value: string): IsoDate | undefined {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!match) {
-    return undefined;
-  }
-  const [, year, month, day] = match;
-  return { year: Number(year), month: Number(month), day: Number(day) };
-}
-
-/**
- * The collapsed row's date, e.g. "May 18–19, 2026" for a two-day release or
- * "May 12, 2026" for a single day. Falls back to the raw ISO string for a
- * date this parser does not recognise, rather than hiding it.
- */
-function formatReleaseDate(startDate: string, endDate: string | null): string {
-  const start = parseIsoDate(startDate);
-  if (!start) {
-    return startDate;
-  }
-  const startMonth = MONTHS[start.month - 1] ?? String(start.month);
-  if (endDate === null) {
-    return `${startMonth} ${start.day}, ${start.year}`;
-  }
-  const end = parseIsoDate(endDate);
-  if (!end) {
-    return `${startMonth} ${start.day}, ${start.year}`;
-  }
-  const endMonth = MONTHS[end.month - 1] ?? String(end.month);
-  if (start.year === end.year && start.month === end.month) {
-    return `${startMonth} ${start.day}–${end.day}, ${start.year}`;
-  }
-  if (start.year === end.year) {
-    return `${startMonth} ${start.day} – ${endMonth} ${end.day}, ${start.year}`;
-  }
-  return `${startMonth} ${start.day}, ${start.year} – ${endMonth} ${end.day}, ${end.year}`;
-}
 
 function renderRow(release: NamedRelease): HTMLLIElement {
   const item = document.createElement("li");
@@ -89,7 +42,7 @@ function renderRow(release: NamedRelease): HTMLLIElement {
 
   const date = document.createElement("span");
   date.className = "release-date";
-  date.textContent = formatReleaseDate(release.startDate, release.endDate);
+  date.textContent = formatSpan(release.startDate, release.endDate);
 
   versionDate.append(version, date);
 
@@ -120,8 +73,8 @@ function renderRow(release: NamedRelease): HTMLLIElement {
   body.setAttribute("role", "region");
   body.setAttribute("aria-label", `${release.version}, full description`);
 
-  // Shown immediately; the loaded renderer replaces it in place once it
-  // resolves, so there is no empty box while React/react-markdown/KaTeX load.
+  // Shown immediately. React clears it away in the frame it first draws the
+  // full text, so there is no empty box while the renderer loads or starts.
   const placeholder = document.createElement("p");
   placeholder.className = "release-loading";
   placeholder.textContent = release.summary;
@@ -131,12 +84,12 @@ function renderRow(release: NamedRelease): HTMLLIElement {
   const link = document.createElement("a");
   link.className = "release-link";
   link.href = release.url;
-  link.innerHTML = `View release ${icon("arrow-right")}`;
+  link.innerHTML = `View on GitHub ${icon("arrow-up-right-from-square")}`;
 
   details.append(summary, scroller, link);
   item.append(details);
 
-  // Rendered on first expand, not eagerly for all eleven rows: a visitor who
+  // Rendered on first expand, not eagerly for every row: a visitor who
   // never opens one should never fetch the renderer chunk at all.
   let rendered = false;
   details.addEventListener("toggle", () => {
@@ -168,7 +121,6 @@ async function fillReleaseBody(
     if (!body.isConnected) {
       return;
     }
-    placeholder.remove();
     renderCommitBody(body, markdown);
   } catch (error) {
     console.warn("Release body renderer failed to load", error);
