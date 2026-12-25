@@ -4838,26 +4838,6 @@ body.guest-overlay-open {
   fill: #ff4d42;
 }
 
-/* Red, and a cross: the colour is not the only sign. */
-.lamp-no {
-  opacity: 0;
-}
-
-.lamp-no.is-shown {
-  opacity: 1;
-}
-
-.lamp-no circle {
-  fill: #cf2318;
-}
-
-.lamp-no path {
-  fill: none;
-  stroke: #ffffff;
-  stroke-width: 2.8;
-  stroke-linecap: round;
-}
-
 [data-object="keys"] .object-controls {
   height: auto;
   min-height: 2.75rem;

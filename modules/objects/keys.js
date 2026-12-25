@@ -66,7 +66,7 @@ ${layer(DEPARTMENTS.map((department, i) => `
     <rect x="-95" y="5" width="200" height="60" rx="10" fill="#0a1222" opacity=".45"/>
     <rect x="-100" width="200" height="60" rx="10" fill="url(#o-steel)"/><rect x="-100" width="200" height="60" rx="10" fill="none" stroke="url(#o-edge)" stroke-width="2"/>
     <text y="25" font-size="23" font-weight="600" text-anchor="middle" fill="#10151c">${department.name}</text>
-    ${department.people.map((_, person) => `<g transform="translate(${(person - 1) * GAP} 0)"><circle cy="40" r="6.2" fill="#0a1222" opacity=".6"/><circle class="usb-light" data-lamp cy="40" r="4.4"/><g class="lamp-no" data-no><circle cy="40" r="9.5"/><path d="M-4 36L4 44M4 36L-4 44"/></g><path d="M-22 60V56Q-22 51-17 51H17Q22 51 22 56V60Z" fill="#0a1222"/></g>`).join("")}
+    ${department.people.map((_, person) => `<g transform="translate(${(person - 1) * GAP} 0)"><circle cy="40" r="6.2" fill="#0a1222" opacity=".6"/><circle class="usb-light" data-lamp cy="40" r="4.4"/><path d="M-22 60V56Q-22 51-17 51H17Q22 51 22 56V60Z" fill="#0a1222"/></g>`).join("")}
   </g>`).join(""))}
 ${PEOPLE.map((person, key) => `<button type="button" class="usb-button" data-key aria-pressed="false" style="--x: ${placeOf(key)}"><span class="visually-hidden">${person.name}\u2019s USB key, ${DEPARTMENTS[person.home]?.name}</span></button>`).join("")}`;
 const keys = {
@@ -81,7 +81,6 @@ const keys = {
     const sticks = stage.findAll("[data-usb]");
     const lights = stage.findAll("[data-usb] .usb-light");
     const lamps = stage.findAll("[data-lamp]");
-    const crosses = stage.findAll("[data-no]");
     const locks = stage.findAll("[data-lock]");
     const wires = stage.findAll("[data-wire]");
     const cords = PEOPLE.map((_, key) => stage.findAll(`[data-cord="${key}"]`));
@@ -355,10 +354,9 @@ const keys = {
           cords[key]?.forEach((cord) => cord.setAttribute("d", path));
           const [port, there] = [portOf(key), !held && seated(key)];
           lights[key]?.classList.toggle("is-on", there && port === null);
-          lights[key]?.classList.toggle("is-wrong", there && port !== null);
           lamps[key]?.classList.toggle("is-on", there && port === null);
           const guest = guestIn(key);
-          crosses[key]?.classList.toggle("is-shown", guest >= 0 && seated(guest));
+          lamps[key]?.classList.toggle("is-wrong", guest >= 0 && seated(guest));
         });
         locks.forEach((lock, i) => {
           const much = stage.calm ? 0 : rattle[i] ?? 0;

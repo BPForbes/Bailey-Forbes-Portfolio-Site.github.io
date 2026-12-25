@@ -4,11 +4,13 @@
  * departments open the master lock. The departments and the 2-of-3 are the ones
  * in the project's own example, further down its page.
  *
- * A key can be dragged into any port. In another department its light turns red,
- * the lock there rattles and stays shut, and the port pushes the key out again.
+ * A key can be dragged into any port. In another department the light at the
+ * port turns red, the lock there rattles and stays shut, and the port pushes the
+ * key out again.
  *
  * Left alone, the keys drift on their cords, and now and then a few people plug
- * theirs in, or somebody tries the wrong department. As soon as a visitor takes part, only the visitor's keys count.
+ * theirs in, or somebody tries the wrong department. As soon as a visitor takes
+ * part, only the visitor's keys count.
  */
 import { createRing, departmentOf, DEPARTMENTS, LINGER, openDepartments, opens, refusal, standing } from "./quorum.js";
 import { between, clamp, ease, Spring, type ObjectKind } from "./stage.js";
@@ -100,7 +102,7 @@ ${layer(DEPARTMENTS.map((department, i) => `
     <rect x="-95" y="5" width="200" height="60" rx="10" fill="#0a1222" opacity=".45"/>
     <rect x="-100" width="200" height="60" rx="10" fill="url(#o-steel)"/><rect x="-100" width="200" height="60" rx="10" fill="none" stroke="url(#o-edge)" stroke-width="2"/>
     <text y="25" font-size="23" font-weight="600" text-anchor="middle" fill="#10151c">${department.name}</text>
-    ${department.people.map((_, person) => `<g transform="translate(${(person - 1) * GAP} 0)"><circle cy="40" r="6.2" fill="#0a1222" opacity=".6"/><circle class="usb-light" data-lamp cy="40" r="4.4"/><g class="lamp-no" data-no><circle cy="40" r="9.5"/><path d="M-4 36L4 44M4 36L-4 44"/></g><path d="M-22 60V56Q-22 51-17 51H17Q22 51 22 56V60Z" fill="#0a1222"/></g>`).join("")}
+    ${department.people.map((_, person) => `<g transform="translate(${(person - 1) * GAP} 0)"><circle cy="40" r="6.2" fill="#0a1222" opacity=".6"/><circle class="usb-light" data-lamp cy="40" r="4.4"/><path d="M-22 60V56Q-22 51-17 51H17Q22 51 22 56V60Z" fill="#0a1222"/></g>`).join("")}
   </g>`).join(""))}
 ${PEOPLE.map((person, key) => `<button type="button" class="usb-button" data-key aria-pressed="false" style="--x: ${placeOf(key)}"><span class="visually-hidden">${person.name}’s USB key, ${DEPARTMENTS[person.home]?.name}</span></button>`).join("")}`;
 
@@ -121,7 +123,6 @@ export const keys: ObjectKind = {
     const sticks = stage.findAll<SVGElement>("[data-usb]");
     const lights = stage.findAll<SVGElement>("[data-usb] .usb-light");
     const lamps = stage.findAll<SVGElement>("[data-lamp]");
-    const crosses = stage.findAll<SVGElement>("[data-no]");
     const locks = stage.findAll<SVGElement>("[data-lock]");
     const wires = stage.findAll<SVGPathElement>("[data-wire]");
     const cords = PEOPLE.map((_, key) => stage.findAll<SVGPathElement>(`[data-cord="${key}"]`));
@@ -430,10 +431,9 @@ export const keys: ObjectKind = {
           cords[key]?.forEach((cord) => cord.setAttribute("d", path));
           const [port, there] = [portOf(key), !held && seated(key)];
           lights[key]?.classList.toggle("is-on", there && port === null);
-          lights[key]?.classList.toggle("is-wrong", there && port !== null);
           lamps[key]?.classList.toggle("is-on", there && port === null);
           const guest = guestIn(key);
-          crosses[key]?.classList.toggle("is-shown", guest >= 0 && seated(guest));
+          lamps[key]?.classList.toggle("is-wrong", guest >= 0 && seated(guest));
         });
         locks.forEach((lock, i) => {
           const much = stage.calm ? 0 : (rattle[i] ?? 0);
