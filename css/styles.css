@@ -1608,7 +1608,7 @@ section {
 }
 
 .project-picture img,
-.project-picture svg {
+.project-picture > svg {
   display: block;
   width: 100%;
   height: 100%;
@@ -4525,16 +4525,20 @@ body.guest-overlay-open {
   min-width: 0;
 }
 
-.object .cover {
+.object :is(.cover, .project-picture) {
   position: relative;
 }
 
-.object[data-object="disk"] .cover {
+.object[data-object="disk"] :is(.cover, .project-picture) {
   aspect-ratio: 10 / 7;
 }
 
-.object[data-object="keys"] .cover {
+.object[data-object="keys"] :is(.cover, .project-picture) {
   aspect-ratio: 64 / 62;
+}
+
+.object[data-object="notebook"] :is(.cover, .project-picture) {
+  aspect-ratio: 16 / 11;
 }
 
 .object-body {
@@ -4553,6 +4557,18 @@ body.guest-overlay-open {
 [data-object="disk"] .object-body {
   width: 94%;
   height: fit-content;
+}
+
+/* In a wide panel the tall tree stands in a frame of the disk's shape. */
+@media (min-width: 56rem) {
+  .object[data-object="keys"] .project-picture {
+    aspect-ratio: 10 / 7;
+  }
+
+  [data-object="keys"] .project-picture .object-body {
+    width: 72%;
+    height: fit-content;
+  }
 }
 
 .object-body > * {
@@ -4785,6 +4801,43 @@ body.guest-overlay-open {
   opacity: 0;
 }
 
+/* Homework Central's notebook. */
+.book {
+  left: calc(-20 * var(--u));
+  top: calc(-106 * var(--u));
+  width: calc(680 * var(--u));
+  height: calc(560 * var(--u));
+  pointer-events: none;
+}
+
+.book-pages {
+  left: calc(40 * var(--u));
+  top: calc(78 * var(--u));
+  width: calc(560 * var(--u));
+  height: calc(300 * var(--u));
+  border-radius: var(--radius-sm);
+}
+
+.book-pencil,
+.book-flick {
+  left: calc(170 * var(--u));
+  width: calc(300 * var(--u));
+}
+
+.book-pencil {
+  top: calc(390 * var(--u));
+  height: calc(28 * var(--u));
+}
+
+/* For the keyboard only: the pencil itself is what a pointer takes. */
+.book-flick {
+  top: calc(382 * var(--u));
+  height: calc(44 * var(--u));
+  min-height: 0;
+  border-radius: var(--radius-sm);
+  pointer-events: none;
+}
+
 /* KeyQuorum's USB keys. */
 .wire,
 .wire-core,
@@ -4881,7 +4934,7 @@ body.guest-overlay-open {
 }
 
 /* Without scripting the capture is there instead, in its own shape. */
-html:not(.js) .object .cover {
+html:not(.js) .object[data-object] :is(.cover, .project-picture) {
   aspect-ratio: 16 / 10;
 }
 

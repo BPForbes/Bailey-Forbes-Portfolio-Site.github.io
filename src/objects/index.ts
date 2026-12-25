@@ -6,9 +6,10 @@
 import { disk } from "./disk.js";
 import { keys } from "./keys.js";
 import { layMaterials } from "./metal.js";
+import { notebook } from "./notebook.js";
 import { mountStage, type ObjectKind } from "./stage.js";
 
-const KINDS: Readonly<Record<string, ObjectKind>> = { disk, keys };
+const KINDS: Readonly<Record<string, ObjectKind>> = { disk, keys, notebook };
 
 export function mountObject(host: HTMLElement): void {
   const kind = KINDS[host.getAttribute("data-object") ?? ""];

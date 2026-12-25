@@ -3,6 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRing, departmentOf, DEPARTMENTS, LINGER, openDepartments, opens, refusal, RULE, standing } from "../modules/objects/quorum.js";
+import { blow, ground, lay, onRight, settle, WIDTH } from "../modules/objects/paper.js";
 import { armAngle, ARM, clusterAt, clusterPlace, CLUSTERS, headAt, INNER, OUTER, PIVOT } from "../modules/objects/clusters.js";
 
 test("any two of the three keys open the lock, and one never does", () => {
@@ -123,4 +124,22 @@ test("every cluster is where the disk says it is, and the arm can reach it", () 
   assert.equal(clusterAt(INNER - 1, 0), null);
   assert.equal(clusterAt(OUTER + 1, 0), null);
   assert.ok(ARM < PIVOT[0]);
+});
+
+test("a sheet of paper keeps its length, stays on the pile, and goes over in the wind", () => {
+  const book = Array.from({ length: 9 }, (_, i) => lay(i, i < 4 ? -1 : 1));
+  const leftBefore = book.filter((leaf) => !onRight(leaf)).length;
+  for (let step = 0; step < 720; step++) {
+    blow(book, -1700, 0, 1 / 120);
+    settle(book);
+    for (const { spots } of book) {
+      let long = 0;
+      spots.slice(1).forEach((spot, j) => {
+        long += Math.hypot(spot.x - spots[j].x, spot.z - spots[j].z);
+        assert.ok(spot.z >= ground(spot.x) - 1e-6, "no sheet goes through the pages below");
+      });
+      assert.ok(Math.abs(long - WIDTH) < WIDTH * 0.06, `a sheet is ${long} long`);
+    }
+  }
+  assert.ok(book.filter((leaf) => !onRight(leaf)).length > leftBefore, "the wind turned a page");
 });
