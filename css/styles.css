@@ -4833,7 +4833,7 @@ body.guest-overlay-open {
 .book-flick {
   top: calc(382 * var(--u));
   height: calc(44 * var(--u));
-  min-height: 0;
+  min-height: 1.75rem;
   border-radius: var(--radius-sm);
   pointer-events: none;
 }
