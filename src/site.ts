@@ -24,6 +24,7 @@ import { mountTopicCarry } from "./topics-carry.js";
 import { mountBuildSwitches } from "./buildSwitch.js";
 import { mountGuestWindows } from "./guestWindow.js";
 import { renderLanguageChart } from "./languageChart.js";
+import { whenNear } from "./near.js";
 import { mountNamedReleases } from "./releases.js";
 import { mountTimelineWindow, type TimelineCard } from "./timeline.js";
 import { developmentFor, type DevelopmentLine } from "./development.js";
@@ -246,6 +247,14 @@ mountNamedReleases((mount): readonly NamedRelease[] => {
 mountBuildSwitches();
 mountGuestWindows();
 mountDecks();
+
+// The moving objects: their code comes only to a page that has one, and only
+// when the visitor is close to it.
+document.querySelectorAll<HTMLElement>("[data-object]").forEach((place) => {
+  whenNear(place, "50% 0px", () => {
+    void import("./objects/index.js").then((objects) => objects.mountObject(place));
+  });
+});
 
 /**
  * Repository-derived figures on otherwise static pages.

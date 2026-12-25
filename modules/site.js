@@ -24,6 +24,7 @@ import { mountTopicCarry } from "./topics-carry.js";
 import { mountBuildSwitches } from "./buildSwitch.js";
 import { mountGuestWindows } from "./guestWindow.js";
 import { renderLanguageChart } from "./languageChart.js";
+import { whenNear } from "./near.js";
 import { mountNamedReleases } from "./releases.js";
 import { mountTimelineWindow } from "./timeline.js";
 import { developmentFor } from "./development.js";
@@ -165,6 +166,11 @@ mountNamedReleases((mount) => {
 mountBuildSwitches();
 mountGuestWindows();
 mountDecks();
+document.querySelectorAll("[data-object]").forEach((place) => {
+  whenNear(place, "50% 0px", () => {
+    void import("./objects/index.js").then((objects) => objects.mountObject(place));
+  });
+});
 function mountRepositoryFacts() {
   const render = (attribute, value, label) => {
     document.querySelectorAll(`[${attribute}]`).forEach((el) => {

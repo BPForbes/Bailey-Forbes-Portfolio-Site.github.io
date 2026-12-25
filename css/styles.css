@@ -2909,7 +2909,7 @@ html:not(.js) #contact-form > :not(noscript) {
 }
 
 .cover img,
-.cover svg {
+.cover > svg {
   display: block;
   width: 100%;
   height: 100%;
@@ -4510,6 +4510,374 @@ body.guest-overlay-open {
   .onward a.onward-next {
     justify-items: end;
   }
+}
+
+/* -------------------------------------------------------- moving objects -- */
+
+/*
+ * A thing that stands for a project and never stops (src/objects/). Its frame
+ * keeps its shape from the first paint, so nothing moves when the script comes.
+ * Inside, one unit of the drawing is var(--u). The colours of the things
+ * themselves are in src/objects/metal.ts: steel is steel in the dark as well.
+ */
+.object {
+  position: relative;
+  min-width: 0;
+}
+
+.object .cover {
+  position: relative;
+}
+
+.object[data-object="disk"] .cover {
+  aspect-ratio: 10 / 7;
+}
+
+.object[data-object="keys"] .cover {
+  aspect-ratio: 1;
+}
+
+.object-body {
+  --u: calc(100cqw / var(--w));
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  aspect-ratio: var(--w) / var(--h);
+  container-type: inline-size;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform var(--motion-base) ease-out;
+}
+
+[data-object="disk"] .object-body {
+  width: 94%;
+  height: fit-content;
+}
+
+.object-body > * {
+  position: absolute;
+}
+
+.object-layer {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* A piece that moves: one element, moved only by its transform. */
+.object-part {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.object-knob {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: none;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.is-held,
+.is-held * {
+  cursor: grabbing;
+}
+
+.object-materials {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.object-pause {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: var(--rule) solid var(--border-interactive);
+  border-radius: var(--radius-full);
+  background: var(--surface-raised);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.object-pause:hover {
+  background: var(--surface-sunken);
+}
+
+/* Two lines are kept for it, so a longer sentence does not push the page. */
+.object-note {
+  min-height: 3.2em;
+  padding-right: 3.5rem;
+  margin: var(--space-3) 0 0;
+  font-size: var(--type-small);
+  line-height: 1.6;
+}
+
+/* Flinstone's disk. */
+.disk-platter {
+  left: calc(68 * var(--u));
+  top: calc(38 * var(--u));
+  width: calc(364 * var(--u));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  /* A mirror: its bands of light stay where they are while it turns. */
+  background:
+    radial-gradient(circle, transparent 0 34%, rgb(20 34 62 / 0.3) 34.6% 35.1%, transparent 35.8%),
+    repeating-radial-gradient(circle, rgb(16 32 66 / 0.055) 0 0.5px, transparent 0.5px 3px),
+    conic-gradient(from 312deg, #fdfeff 0, #dfe6ef 9deg, #93a1b7 34deg, #c6cfdc 62deg, #7c8aa2 98deg, #5d6b85 128deg, #8a98af 150deg, #e6ecf4 176deg, #f8fafd 188deg, #b3becf 206deg, #76849c 240deg, #a9b5c7 272deg, #6d7b94 308deg, #a7b3c6 336deg, #fdfeff 360deg);
+}
+
+.disk-face {
+  left: calc(69 * var(--u));
+  top: calc(39 * var(--u));
+  width: calc(362 * var(--u));
+  height: calc(362 * var(--u));
+  border-radius: 50%;
+}
+
+.disk-face path {
+  fill: rgb(20 80 200 / calc(0.05 + 0.3 * var(--heat, 0)));
+  stroke: rgb(16 32 66 / 0.2);
+  stroke-width: 0.8;
+}
+
+.disk-face .is-asked {
+  fill: #0b57c9;
+  stroke: #ffffff;
+  stroke-width: 1.6;
+}
+
+.disk-casts {
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.disk-hub {
+  left: calc(194 * var(--u));
+  top: calc(164 * var(--u));
+  width: calc(112 * var(--u));
+  height: calc(112 * var(--u));
+}
+
+/* The arm turns about its pivot, at 530, 330. */
+.disk-arm {
+  left: calc(240 * var(--u));
+  top: calc(280 * var(--u));
+  width: calc(370 * var(--u));
+  height: calc(100 * var(--u));
+  transform-origin: 78.38% 50%;
+}
+
+.disk-arm.is-mirror {
+  left: calc(174 * var(--u));
+  top: calc(252 * var(--u));
+  opacity: 0.34;
+  filter: blur(1.3px);
+}
+
+.disk-arm.is-shade {
+  left: calc(180 * var(--u));
+  top: calc(257 * var(--u));
+  opacity: 0.42;
+  filter: blur(5px);
+}
+
+.disk-grip {
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+
+.disk-head {
+  fill: #3ee6a5;
+}
+
+.disk-pivot {
+  left: calc(494 * var(--u));
+  top: calc(294 * var(--u));
+  width: calc(72 * var(--u));
+  height: calc(72 * var(--u));
+}
+
+.disk-led {
+  left: calc(55 * var(--u));
+  top: calc(386 * var(--u));
+  width: calc(28 * var(--u));
+  height: calc(28 * var(--u));
+  border-radius: 50%;
+  background: radial-gradient(circle, #d8fff0 0 12%, #35d99a 26%, rgb(53 217 154 / 0.45) 40%, transparent 70%);
+}
+
+/* The map: 32 cells, and one slider over them that is the only stop for Tab. */
+.object-controls {
+  height: 2.75rem;
+  margin-top: var(--space-3);
+}
+
+.disk-map {
+  position: relative;
+  height: 100%;
+}
+
+.disk-cells {
+  display: grid;
+  grid-template-columns: repeat(32, 1fr);
+  gap: 2px;
+  height: 100%;
+}
+
+.disk-cells i {
+  position: relative;
+  border-radius: 2px;
+  background: var(--surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--border-interactive);
+}
+
+.disk-cells i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--accent);
+  opacity: var(--heat, 0);
+}
+
+.disk-cells .is-asked::after {
+  opacity: 1;
+}
+
+.disk-map input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  touch-action: pan-y;
+}
+
+.disk-map input::-webkit-slider-thumb {
+  width: calc(100% / 32);
+  height: 100%;
+  opacity: 0;
+}
+
+.disk-map input::-moz-range-thumb {
+  width: calc(100% / 32);
+  height: 100%;
+  opacity: 0;
+}
+
+/* KeyQuorum's USB keys. */
+.wire,
+.wire-core,
+.wire-live {
+  fill: none;
+  stroke: var(--border-interactive);
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+
+.wire-core {
+  stroke: var(--surface-page);
+  stroke-width: 5;
+}
+
+.wire-live {
+  stroke: transparent;
+  stroke-width: 5;
+  stroke-linecap: butt;
+}
+
+.wire-live.is-on {
+  stroke: var(--accent);
+}
+
+.lock-open {
+  opacity: 0;
+}
+
+.lock-text {
+  fill: #ffffff;
+}
+
+.usb {
+  left: calc(-60 * var(--u));
+  top: calc(-50 * var(--u));
+  width: calc(120 * var(--u));
+  height: calc(230 * var(--u));
+  transform-origin: 50% 21.7%;
+}
+
+.usb-light {
+  fill: #55627a;
+}
+
+.usb-light.is-on {
+  fill: #3ee6a5;
+}
+
+.cord,
+.cord-edge {
+  fill: none;
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+
+.cord-edge {
+  stroke: #0a1222;
+  stroke-width: 9;
+  opacity: 0.55;
+}
+
+.usb-button {
+  left: calc((var(--x) - 98) * var(--u));
+  top: calc(240 * var(--u));
+  width: calc(196 * var(--u));
+  height: calc(388 * var(--u));
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.usb-button:focus-visible {
+  outline-offset: -4px;
+}
+
+@media print {
+  .object-pause,
+  .object-controls {
+    display: none;
+  }
+}
+
+/* Without scripting the capture is there instead, in its own shape. */
+html:not(.js) .object .cover {
+  aspect-ratio: 16 / 10;
+}
+
+html:not(.js) :is(.object-note, .object-controls) {
+  display: none;
 }
 
 /* ---------------------------------------------------------------- sprint -- */
