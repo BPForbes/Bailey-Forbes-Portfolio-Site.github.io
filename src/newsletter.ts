@@ -26,7 +26,8 @@
  * a sign-up that cannot work. With scripting off it also stays hidden.
  */
 import { icon } from './icons.js';
-import { sharedVerification } from './turnstile.js';
+import { openPanelOf } from './picker.js';
+import { setOff, sharedVerification } from './turnstile.js';
 import { NEWSLETTER_API, choiceRowsOf, freshManageToken, chosenKinds, preferences, subscribe, type NewsletterChoice, type PreferencesResult, type NewsletterKind } from './newsletter-api.js';
 import { canonicalTopics, matchingIds, mirrorMatches, mirrorOnEdit, mirrorOnFilter, mirrorReset, projectChoice, restoredTicks, type Mirror, type Tagged } from './newsletter-mirror.js';
 import { TOPICS, TOPIC_FILTER_CHANGE, TOPIC_KIND_LABELS, parseTopicsParam, presentTopics, topicById, topicsOf, type TopicFilterChange, type TopicKind } from './topics.js';
@@ -245,7 +246,7 @@ if (form && status && NEWSLETTER_API) {
     current.hidden = false;
   };
   const refresh = () => {
-    button.disabled = removed || sending || (!manageToken && verification?.state !== 'ready');
+    setOff(button, removed || sending || (!manageToken && verification?.state !== 'ready'));
     if (remove) remove.disabled = removed || sending;
   };
 
@@ -335,13 +336,15 @@ if (form && status && NEWSLETTER_API) {
 
   if (manageToken) {
     // Out of the address bar, history and any link shared from here.
-    window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#newsletter-form`);
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#newsletter-form`);
     for (const part of Array.from(form.querySelectorAll<HTMLElement>('[data-newsletter-signup]'))) {
       part.hidden = true;
       for (const input of Array.from(part.querySelectorAll<HTMLInputElement>('input'))) input.disabled = true;
     }
     button.textContent = 'Save my choice';
     if (remove) remove.hidden = false;
+    // The form is behind its radio button until something chooses it.
+    openPanelOf(form);
     form.scrollIntoView({ block: 'start' });
     const load = async () => {
       notice('Loading your subscription…', 'wait');
@@ -409,7 +412,7 @@ if (form && status && NEWSLETTER_API) {
       refresh();
       if (sending) return;
       if (state === 'ready' && /^(Loading verification|Verification expired)/.test(status.textContent ?? '')) notice('Ready to subscribe.');
-      if (state === 'expired') notice('Verification expired. Please verify again in the contact form above.', 'error');
+      if (state === 'expired') notice('Verification expired. Please do the robot check again.', 'error');
       if (state === 'unavailable') notice('Verification unavailable. Please try again later.', 'error');
     });
     if (!verification) notice('Verification could not load. Please try again later.', 'error');
@@ -457,7 +460,7 @@ if (form && status && NEWSLETTER_API) {
       const token = await verification.take();
       const result = token
         ? await subscribe(String(email ?? ''), token, request)
-        : { ok: false, message: 'Verification expired. Please verify again in the contact form above.' };
+        : { ok: false, message: 'Verification expired. Please do the robot check again.' };
       notice(result.message, result.ok ? 'ok' : 'error');
       if (result.ok) { form.reset(); mirror = mirrorReset(filter); renderTopics(); describe(); }
     } finally { sending = false; refresh(); }

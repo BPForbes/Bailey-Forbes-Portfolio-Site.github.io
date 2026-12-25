@@ -1,5 +1,9 @@
 /**
- * The project timeline: a vertical git branch, five commits at a time.
+ * The project timeline: a small rocket, five commits at a time.
+ *
+ * The commits are its stops. The rocket in the sky beside them flies to the one
+ * that is open, on the same loop as the home page's rocket, and paging sends
+ * the stops past it. The rocket is a drawing: `aria-current` says the same thing.
  *
  * This replaces a scroll-driven deck. That version derived which entry was open
  * from scroll position on a 24fps clock, which read well going slowly and badly
@@ -23,7 +27,10 @@
  * page directly, Home/End jump to either end, Enter toggles the card.
  */
 
+import { prefersReducedMotion } from "./display.js";
+import { createFlight, onFirstSight, ROCKET, thrust } from "./rocket.js";
 import { icon, type IconName } from "./icons.js";
+import { SLIDE, pictureOf, placesOf, settleRows, turnPage } from "./slide.js";
 
 /** Entries visible at once. The sixth is what the pager is for. */
 export const WINDOW_SIZE = 5;
@@ -103,6 +110,18 @@ function plainSummary(markdown: string): string {
     .join("\n\n");
 }
 
+/** What an entry's link opens, going by its address. */
+export function linkLabel(href: string): string {
+  if (/\/commit\/[0-9a-f]+$/i.test(href)) return "View the commit";
+  if (/\/pull\/\d+$/.test(href)) return "View the pull request";
+  return "View on GitHub";
+}
+
+/** Whether opening an entry shows more than its row already says. */
+export function hasMore(card: Pick<TimelineCard, "identity" | "summary">): boolean {
+  return card.identity !== undefined || card.summary !== undefined;
+}
+
 interface Row {
   item: HTMLElement;
   button: HTMLButtonElement;
@@ -149,9 +168,17 @@ export function mountTimelineWindow(
   const graph = document.createElement("div");
   graph.className = "tl-graph";
 
+  const sky = document.createElement("div");
+  sky.className = "tl-sky";
+  sky.setAttribute("aria-hidden", "true");
+  const rocket = document.createElement("div");
+  rocket.className = "tl-rocket";
+  rocket.innerHTML = ROCKET;
+  sky.appendChild(rocket);
+
   const list = document.createElement("ol");
   list.className = "tl-list";
-  graph.appendChild(list);
+  graph.append(sky, list);
 
   // Ids are per-mount: a page can hold more than one timeline, and duplicate
   // ids would point every control at the first card on the page.
@@ -197,7 +224,7 @@ export function mountTimelineWindow(
     // The card sits outside the button: it holds a link and its own control,
     // and interactive elements cannot be nested inside a button.
     const card = document.createElement("div");
-    card.className = "tl-card";
+    card.className = "tl-rocketd";
     card.id = `${mountId}-card-${offset}`;
     card.hidden = true;
 
@@ -213,10 +240,8 @@ export function mountTimelineWindow(
     const linkEl = document.createElement("a");
     linkEl.className = "chip tl-open";
     linkEl.rel = "noopener";
-    linkEl.innerHTML = icon("arrow-up-right-from-square");
-    linkEl.append("View the commit");
 
-    actions.append(expand, linkEl);
+    actions.append(expand);
     item.append(actions, card);
     list.appendChild(item);
 
@@ -250,6 +275,8 @@ export function mountTimelineWindow(
   status.setAttribute("aria-live", "polite");
 
   pager.append(newer, status, older);
+  // Nothing to page through: the whole history is already on the screen.
+  pager.hidden = lastStart === 0;
 
   mount.replaceChildren(graph, pager);
 
@@ -258,6 +285,91 @@ export function mountTimelineWindow(
   let start = 0;
   let selected = 0;
   let expandedIndex = -1;
+
+  // --- motion --------------------------------------------------------------
+
+  const items = rows.map((row) => row.item);
+  const flight = createFlight({
+    draw(at, speed) {
+      sky.style.setProperty("--at", `${at.toFixed(2)}px`);
+      sky.style.setProperty("--thrust", thrust(speed).toFixed(3));
+    },
+    moving: (yes) => sky.toggleAttribute("data-moving", yes),
+  });
+  /** Where a row's mark is. By way of the row, because a row on its way to a new place counts as there. */
+  const markOf = (row: Row | undefined): number => (row ? row.item.offsetTop + row.markEl.offsetTop : 0);
+  /** Where the rocket stops: level with the mark of the open row, or, before its first flight, of the last one. */
+  const goal = (): number => markOf(rows[waiting ? size - 1 : selected - start]);
+  /** The part of the rail that holds this list: the list itself, or the build panel around it. */
+  const rail = mount.closest<HTMLElement>(".project-rail > *");
+  /** Beside the write-up it is sticky, and scrolling would not move it. */
+  const holds = (): boolean => rail === null || getComputedStyle(rail).position !== "sticky";
+  /**
+   * The stylesheet keeps the foot of a tall rail in the window, or the head of
+   * an entry that is opened in full. For that it has to know where they are.
+   */
+  function measureRail(): void {
+    if (rail === null) return;
+    rail.style.setProperty("--rail", `${rail.offsetHeight}px`);
+    const opened = rows[expandedIndex - start]?.item;
+    if (opened === undefined) {
+      rail.style.removeProperty("--opened");
+      return;
+    }
+    let top = 0;
+    for (let el: Element | null = opened; el instanceof HTMLElement && el !== rail; el = el.offsetParent) top += el.offsetTop;
+    rail.style.setProperty("--opened", `${top}px`);
+  }
+  function fitRail(): void {
+    if (rail === null) return;
+    const from = rail.getBoundingClientRect().top;
+    measureRail();
+    const moved = from - rail.getBoundingClientRect().top;
+    if (Math.abs(moved) < 0.5 || prefersReducedMotion()) return;
+    rail.animate([{ transform: `translateY(${moved}px)` }, { transform: "none" }], SLIDE);
+  }
+  let places = placesOf(items, list);
+  let width = 0;
+  /** Until it is first seen, the rocket waits at the lowest row, to come up from there. */
+  let waiting = false;
+
+  /**
+   * After any change: rows slide to their new places and the rocket flies to the
+   * open one. `opened` is the part that just appeared, `closed` the row that was
+   * open and how it looked. The same function runs when a card grows because its
+   * text has arrived.
+   */
+  function settle(opened: HTMLElement | null = null, closed?: { was: number; picture: HTMLElement }): void {
+    const before = places;
+    places = placesOf(items, list);
+    if (list.offsetWidth !== width) {
+      // A new width, or the first time the list is shown: nothing travelled.
+      width = list.offsetWidth;
+      measureRail();
+      flight.put(goal());
+      return;
+    }
+    fitRail();
+    settleRows({ rows: items, box: list, before, chosen: selected - start, ...closed, sky, hold: holds() });
+    if (!prefersReducedMotion()) opened?.animate([{ opacity: 0 }, { opacity: 1 }], SLIDE);
+    flight.to(goal());
+  }
+
+  /** The open entry before a change, for settle(). */
+  function openEntry(): { was: number; picture: HTMLElement } | undefined {
+    const was = selected - start;
+    const row = items[was];
+    return row && !prefersReducedMotion() ? { was, picture: pictureOf(row) } : undefined;
+  }
+
+  /** After paging: the stops come in from the way you are going. */
+  function pass(direction: number): void {
+    const before = places;
+    places = placesOf(items, list);
+    fitRail();
+    turnPage(items, list, before, direction, holds());
+    flight.to(goal());
+  }
 
   function render(): void {
     rows.forEach((row, offset) => {
@@ -272,7 +384,7 @@ export function mountTimelineWindow(
 
       row.dateEl.dateTime = card.date;
       row.dateEl.textContent = card.dateLabel;
-      row.titleEl.textContent = card.title;
+      row.titleEl.textContent = plainSummary(card.title);
       row.stepEl.textContent = `${index + 1} / ${cards.length}`;
 
       const isSelected = index === selected;
@@ -296,17 +408,19 @@ export function mountTimelineWindow(
       }
 
       row.card.hidden = !isExpanded;
-      row.expand.hidden = !isSelected;
+      row.expand.hidden = !isSelected || !hasMore(card);
       row.expand.setAttribute("aria-expanded", String(isExpanded));
       row.expand.replaceChildren();
       row.expand.innerHTML = icon(isExpanded ? "compress" : "expand");
       row.expand.append(isExpanded ? "Hide details" : "Show details");
 
-      if (card.href === undefined) {
-        row.linkEl.hidden = true;
-      } else {
-        row.linkEl.hidden = !isSelected;
+      if (isSelected && card.href !== undefined) {
         row.linkEl.href = card.href;
+        row.linkEl.innerHTML = icon("arrow-up-right-from-square");
+        row.linkEl.append(linkLabel(card.href));
+        if (!row.linkEl.isConnected) row.expand.after(row.linkEl);
+      } else {
+        row.linkEl.remove();
       }
 
       if (isExpanded) {
@@ -319,13 +433,14 @@ export function mountTimelineWindow(
     status.textContent = `${first}–${last} of ${cards.length}`;
     newer.disabled = start === 0;
     older.disabled = start >= lastStart;
-    graph.dataset.hasOlder = String(start < lastStart);
-    graph.dataset.hasNewer = String(start > 0);
   }
 
   /** Move the selection, paging the window when it would leave the view. */
   function select(next: number, focusRow = false): void {
     const clamped = Math.min(cards.length - 1, Math.max(0, next));
+    const from = start;
+    const closed = openEntry();
+    waiting = false;
     if (clamped !== selected) {
       // Collapsing on move is what keeps the rail a rail: two open cards would
       // put the fifth entry off-screen, which is what the window is avoiding.
@@ -338,6 +453,11 @@ export function mountTimelineWindow(
       start = Math.min(lastStart, selected - size + 1);
     }
     render();
+    if (start === from) {
+      settle(rows[selected - start]?.detail, closed);
+    } else {
+      pass(Math.sign(start - from));
+    }
     if (focusRow) {
       rows[selected - start]?.button.focus();
     }
@@ -353,12 +473,24 @@ export function mountTimelineWindow(
     // paging is a way to look around without losing your place entirely.
     selected = Math.min(cards.length - 1, Math.max(start, Math.min(selected, start + size - 1)));
     expandedIndex = -1;
+    waiting = false;
+    const pressed = document.activeElement;
     render();
+    pass(delta);
+    // The last page turns its button off. The other one takes the focus.
+    if (pressed === older && older.disabled) newer.focus();
+    else if (pressed === newer && newer.disabled) older.focus();
   }
 
   function toggleExpanded(index: number): void {
+    const card = cards[index];
+    if (card === undefined || !hasMore(card)) return;
+    const closed = openEntry();
     expandedIndex = expandedIndex === index ? -1 : index;
+    waiting = false;
     render();
+    const row = rows[index - start];
+    settle(expandedIndex === index ? row?.card : row?.detail, closed);
   }
 
   rows.forEach((row, offset) => {
@@ -385,7 +517,7 @@ export function mountTimelineWindow(
   graph.addEventListener("keydown", (event: KeyboardEvent) => {
     // Inside an expanded card the arrows belong to the card: it is a scrollable
     // region, and stealing them would leave a long body unreadable by keyboard.
-    if (event.target instanceof Element && event.target.closest(".tl-card") !== null) {
+    if (event.target instanceof Element && event.target.closest(".tl-rocketd") !== null) {
       return;
     }
     const handled = (): void => {
@@ -432,6 +564,21 @@ export function mountTimelineWindow(
   });
 
   render();
+
+  const onMotionChange = (): void => {
+    if (!prefersReducedMotion()) return;
+    waiting = false;
+    flight.put(goal());
+  };
+  document.addEventListener("display-change", onMotionChange);
+  window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", onMotionChange);
+
+  waiting = onFirstSight(sky, () => {
+    if (!waiting) return;
+    waiting = false;
+    flight.to(goal(), 250);
+  });
+  new ResizeObserver(() => settle()).observe(list);
 }
 
 /**
@@ -440,12 +587,13 @@ export function mountTimelineWindow(
  * The renderer arrives through a dynamic `import()`, so React, react-markdown
  * and KaTeX are fetched the first time anyone expands a card and never for a
  * visitor who does not. Until it lands the card shows the summary it already
- * has, so there is no empty box and no layout jump into nothing; the rendered
- * body replaces it in place.
+ * has, so there is no empty box and no layout jump into nothing. React clears
+ * that away itself, in the same frame it first draws the full text: taking it
+ * out here would leave the box empty for a few frames.
  */
 async function fillCard(row: Row, card: TimelineCard, hideProjectChip: boolean): Promise<void> {
   const body = document.createElement("div");
-  body.className = "tl-card-body rt";
+  body.className = "tl-rocketd-body rt";
   // Bounded and scrollable: bodies run to thousands of words, and a card that
   // pushed the next four commits off the screen would undo the window.
   body.tabIndex = 0;
@@ -454,12 +602,12 @@ async function fillCard(row: Row, card: TimelineCard, hideProjectChip: boolean):
 
   // Shown immediately, replaced once the renderer resolves.
   const placeholder = document.createElement("p");
-  placeholder.className = "tl-card-loading";
+  placeholder.className = "tl-rocketd-loading";
   placeholder.textContent = card.summary ?? plainSummary(card.detail);
   body.appendChild(placeholder);
 
   const scroller = document.createElement("div");
-  scroller.className = "tl-card-scroll";
+  scroller.className = "tl-rocketd-scroll";
   scroller.appendChild(body);
 
   const facts = card.facts.filter(([label]) => !(hideProjectChip && label === "Project"));
@@ -480,7 +628,7 @@ async function fillCard(row: Row, card: TimelineCard, hideProjectChip: boolean):
   }
 
   const chips = document.createElement("div");
-  chips.className = "tl-card-chips";
+  chips.className = "tl-rocketd-chips";
   chips.appendChild(chip(card.kind === "prerelease" ? "in development" : card.kind, card.kind === "release" ? "tag" : "code-branch"));
   fragment.appendChild(chips);
 
@@ -501,16 +649,15 @@ async function fillCard(row: Row, card: TimelineCard, hideProjectChip: boolean):
     }
     const markdown = (card.identity === undefined ? undefined : bodies[card.identity])
       ?? card.detail;
-    placeholder.remove();
     renderCommitBody(body, markdown);
   } catch (error) {
     // Offline, or the chunk failed to load. The summary already on screen is
     // the honest fallback; say why rather than leaving it looking truncated.
     console.warn("Commit body renderer failed to load", error);
-    placeholder.classList.add("tl-card-degraded");
+    placeholder.classList.add("tl-rocketd-degraded");
     const note = document.createElement("p");
-    note.className = "tl-card-degraded-note";
-    note.textContent = "Full details could not be loaded. Open the commit to read it on GitHub.";
+    note.className = "tl-rocketd-degraded-note";
+    note.textContent = "Full details could not be loaded. You can read them on GitHub.";
     body.appendChild(note);
     return;
   }

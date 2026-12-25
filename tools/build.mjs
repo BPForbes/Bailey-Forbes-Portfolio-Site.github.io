@@ -22,6 +22,9 @@
  *
  * Both outputs are gitignored and rebuilt by CI before the Pages artifact is
  * uploaded, exactly as js/ already was.
+ *
+ * One file is not a module: js/page-motion.js is a classic script for the head,
+ * because the page transition it takes part in starts before the first paint.
  */
 import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, rmSync } from "node:fs";
@@ -103,6 +106,14 @@ const options = {
   metafile: true,
 };
 
+/** The one classic script (src/page-motion.ts). No splitting: it must arrive whole. */
+const headScript = {
+  ...options,
+  entryPoints: [resolve(root, "src", "page-motion.ts")],
+  format: "iife",
+  splitting: false,
+};
+
 mkdirSync(outdir, { recursive: true });
 vendorKatex();
 copyLegacyRedirects(root);
@@ -135,13 +146,14 @@ async function buildModules() {
 }
 
 if (watch) {
-  const context = await (await import("esbuild")).context(options);
-  await context.watch();
+  const { context } = await import("esbuild");
+  await Promise.all([options, headScript].map(async (one) => (await context(one)).watch()));
   console.log("Watching src/ …");
 } else {
   await buildModules();
-  const result = await build(options);
-  const outputs = Object.entries(result.metafile.outputs)
+  const results = await Promise.all([build(options), build(headScript)]);
+  const outputs = results
+    .flatMap((result) => Object.entries(result.metafile.outputs))
     .filter(([file]) => file.endsWith(".js"))
     .sort((left, right) => right[1].bytes - left[1].bytes);
   for (const [file, meta] of outputs) {

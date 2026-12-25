@@ -69,17 +69,17 @@ function CommitBody({ markdown }: { markdown: string }): React.JSX.Element {
         // Show the source of a formula KaTeX cannot parse instead of throwing
         // it away or rendering something subtly wrong.
         throwOnError: false,
-        errorColor: "var(--status-warn, #c98a4a)",
+        errorColor: "var(--status-error)",
       }]]}
       components={{
-        // Headings are clamped: a card sits inside a page that already owns
-        // h1–h3, and a commit body starting at h1 would break the outline.
-        h1: ({ children }) => <h4>{children}</h4>,
-        h2: ({ children }) => <h5>{children}</h5>,
-        h3: ({ children }) => <h6>{children}</h6>,
-        h4: ({ children }) => <h6>{children}</h6>,
-        h5: ({ children }) => <h6>{children}</h6>,
-        h6: ({ children }) => <h6>{children}</h6>,
+        // A card sits under the timeline's h2, so its own headings start at h3.
+        // Most messages open with "##", and only a few have an h1.
+        h1: ({ children }) => <h3>{children}</h3>,
+        h2: ({ children }) => <h3>{children}</h3>,
+        h3: ({ children }) => <h4>{children}</h4>,
+        h4: ({ children }) => <h5>{children}</h5>,
+        h5: ({ children }) => <h5>{children}</h5>,
+        h6: ({ children }) => <h5>{children}</h5>,
         a: ({ href, children }) => (
           isSafeHref(href)
             ? <a href={href} rel="noopener noreferrer" target="_blank">{children}</a>

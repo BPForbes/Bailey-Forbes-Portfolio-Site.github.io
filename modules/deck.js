@@ -280,6 +280,10 @@ function attachPointer(stack, cards, hooks) {
     if (pointerId !== event.pointerId) {
       return;
     }
+    if (event.buttons === 0) {
+      reset();
+      return;
+    }
     const dx = event.clientX - startX;
     const dy = event.clientY - startY;
     if (!dragging) {
@@ -293,6 +297,7 @@ function attachPointer(stack, cards, hooks) {
       dragging = true;
       stack.classList.add("is-dragging");
       stack.setPointerCapture(event.pointerId);
+      window.getSelection()?.removeAllRanges();
     }
     event.preventDefault();
     direction = dx < 0 ? 1 : -1;
@@ -322,6 +327,7 @@ function attachPointer(stack, cards, hooks) {
     }
   }
   stack.addEventListener("pointerup", finish);
+  stack.addEventListener("dragstart", (event) => event.preventDefault());
   stack.addEventListener("pointercancel", () => {
     const wasDragging = dragging;
     const t = progress;

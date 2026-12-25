@@ -5,6 +5,7 @@
   "scripts": {
     "build": "tsc --noEmit && node tools/build.mjs",
     "watch": "node tools/build.mjs --watch",
+    "pages": "node tools/page-shell.mjs",
     "sync:metadata": "node scripts/sync-project-metadata.mjs",
     "sync:metadata:check": "node scripts/sync-project-metadata.mjs --check",
     "pretest": "npm run build",

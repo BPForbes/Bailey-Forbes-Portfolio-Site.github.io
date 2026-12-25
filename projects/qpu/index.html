@@ -3,12 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
   <title>QPU — Bailey Forbes</title>
   <meta name="description" content="QPU quantum process language and browser workbench. Timeline from BPForbes.QPU.github.io." />
+  <link rel="canonical" href="https://bailey-forbes.com/projects/qpu/" />
+  <meta property="og:title" content="QPU — Bailey Forbes" />
+  <meta property="og:description" content="QPU quantum process language and browser workbench. Timeline from BPForbes.QPU.github.io." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://bailey-forbes.com/projects/qpu/" />
+  <meta property="og:image" content="https://bailey-forbes.com/images/share.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Bailey Forbes, a security professional with experience in software development, smiling in a navy suit" />
+  <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,0..100,0..1&family=IBM+Plex+Mono:wght@400&family=Sora:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/css/styles.css" />
   <script>
     /* Display preferences (src/display.ts) applied before first paint, so a
@@ -24,14 +33,45 @@
       } catch (e) {}
     })();
   </script>
+  <script src="/js/page-motion.js"></script>
+  <link rel="expect" href="#page-top" blocking="render" />
+  <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/*.pdf","/*.mp4"]}}]},"eagerness":"moderate"}]}</script>
 </head>
 <body data-page="projects">
-  <div class="site-ground" aria-hidden="true"></div>
-  <header class="site-header" data-site-header></header>
+  <header class="site-header" data-site-header>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="nav-wrap">
+      <a class="brand" href="/home/">Bailey Forbes</a>
+      <div class="nav-tools">
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-sheet">
+          <span class="nav-toggle-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 448 512" aria-hidden="true" focusable="false"><path d="M0 96C0 78.3 14.3 64 32 64l384 0c17.7 0 32 14.3 32 32s-14.3 32-32 32L32 128C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32l384 0c17.7 0 32 14.3 32 32s-14.3 32-32 32L32 288c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32L32 448c-17.7 0-32-14.3-32-32s14.3-32 32-32l384 0c17.7 0 32 14.3 32 32z"/></svg><svg class="icon" viewBox="0 0 384 512" aria-hidden="true" focusable="false"><path d="M342.6 150.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192 210.7 86.6 105.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L146.7 256 41.4 361.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192 301.3 297.4 406.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.3 256 342.6 150.6z"/></svg></span>
+          Menu
+        </button>
+        <nav aria-label="Primary">
+          <ul class="nav-links" id="site-nav">
+            <li class="nav-home"><a data-nav="home" href="/home/">Home</a></li>
+            <li><a data-nav="projects" href="/projects/" aria-current="true">Projects</a></li>
+            <li><a data-nav="experience" href="/home/#experience">Experience</a></li>
+            <li><a data-nav="about" href="/home/#about">About</a></li>
+            <li><a data-nav="contact" href="/home/#contact">Contact</a></li>
+          </ul>
+        </nav>
+        <div class="display" data-display>
+          <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch between light and dark" title="Light or dark">
+            <svg class="icon" viewBox="0 0 384 512" aria-hidden="true" focusable="false"><path d="M223.5 32C100 32 0 132.3 0 256S100 480 223.5 480c60.6 0 115.5-24.2 155.8-63.4c5-4.9 6.3-12.5 3.1-18.7s-10.1-9.7-17-8.5c-9.8 1.7-19.8 2.6-30.1 2.6c-96.9 0-175.5-78.8-175.5-176c0-65.8 36-123.1 89.3-153.3c6.1-3.5 9.2-10.5 7.7-17.3s-7.3-11.9-14.3-12.5c-6.3-.5-12.6-.8-19-.8z"/></svg><svg class="icon" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path d="M361.5 1.2c5 2.1 8.6 6.6 9.6 11.9L391 121l107.9 19.8c5.3 1 9.8 4.6 11.9 9.6s1.5 10.7-1.6 15.2L446.9 256l62.3 90.3c3.1 4.5 3.7 10.2 1.6 15.2s-6.6 8.6-11.9 9.6L391 391 371.1 498.9c-1 5.3-4.6 9.8-9.6 11.9s-10.7 1.5-15.2-1.6L256 446.9l-90.3 62.3c-4.5 3.1-10.2 3.7-15.2 1.6s-8.6-6.6-9.6-11.9L121 391 13.1 371.1c-5.3-1-9.8-4.6-11.9-9.6s-1.5-10.7 1.6-15.2L65.1 256 2.8 165.7c-3.1-4.5-3.7-10.2-1.6-15.2s6.6-8.6 11.9-9.6L121 121 140.9 13.1c1-5.3 4.6-9.8 9.6-11.9s10.7-1.5 15.2 1.6L256 65.1 346.3 2.8c4.5-3.1 10.2-3.7 15.2-1.6zM160 256a96 96 0 1 1 192 0 96 96 0 1 1 -192 0zm224 0a128 128 0 1 0 -256 0 128 128 0 1 0 256 0z"/></svg>
+          </button>
+          <button class="display-toggle" type="button" aria-expanded="false" aria-controls="display-panel" aria-label="Display settings">
+            <svg class="icon" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path d="M0 416c0 17.7 14.3 32 32 32l54.7 0c12.3 28.3 40.5 48 73.3 48s61-19.7 73.3-48L480 448c17.7 0 32-14.3 32-32s-14.3-32-32-32l-246.7 0c-12.3-28.3-40.5-48-73.3-48s-61 19.7-73.3 48L32 384c-17.7 0-32 14.3-32 32zm128 0a32 32 0 1 1 64 0 32 32 0 1 1 -64 0zM320 256a32 32 0 1 1 64 0 32 32 0 1 1 -64 0zm32-80c-32.8 0-61 19.7-73.3 48L32 224c-17.7 0-32 14.3-32 32s14.3 32 32 32l246.7 0c12.3 28.3 40.5 48 73.3 48s61-19.7 73.3-48l54.7 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-54.7 0c-12.3-28.3-40.5-48-73.3-48zM192 128a32 32 0 1 1 0-64 32 32 0 1 1 0 64zm73.3-64C253 35.7 224.8 16 192 16s-61 19.7-73.3 48L32 64C14.3 64 0 78.3 0 96s14.3 32 32 32l86.7 0c12.3 28.3 40.5 48 73.3 48s61-19.7 73.3-48L480 128c17.7 0 32-14.3 32-32s-14.3-32-32-32L265.3 64z"/></svg>
+            <span class="display-toggle-label" aria-hidden="true">Display</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
   <main id="main">
     <div class="wrap">
-      <header class="page-hero">
-        <div data-project-motif="gate"></div>
+      <header class="page-hero project-hero" id="page-top">
         <nav class="breadcrumb" aria-label="Breadcrumb">
           <ol>
             <li><a href="/home/">Home</a></li>
@@ -39,182 +79,225 @@
             <li><span aria-current="page">QPU</span></li>
           </ol>
         </nav>
-        <h1>QPU</h1>
-        <p class="page-meta">TypeScript · Jun 2026 – present</p>
-        <p class="lede">
-          A quantum circuit simulator with its own assembly-style language, and a static
-          React workbench that compiles those processes in the browser.
-        </p>
-        <div class="hero-actions">
-          <a class="btn btn-primary" href="#live-lab"><svg class="icon" viewBox="0 0 384 512" aria-hidden="true" focusable="false"><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80L0 432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg>Run the workbench</a>
-          <a class="btn btn-ghost" href="https://github.com/BPForbes/BPForbes.QPU.github.io"><svg class="icon" viewBox="0 0 496 512" aria-hidden="true" focusable="false"><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg>Source on GitHub</a>
+        <div>
+          <h1>QPU</h1>
+          <p class="page-meta">TypeScript · Jun 2026 – present</p>
+          <p class="lede">
+            A quantum circuit simulator with its own assembly-style language, and a static
+            React workbench that compiles those processes in the browser.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#live-lab">Run the workbench</a>
+            <a class="btn btn-ghost" href="https://github.com/BPForbes/BPForbes.QPU.github.io">Source on GitHub</a>
+            <a class="more" href="#timeline">Jump to the timeline</a>
+          </div>
+        </div>
+        <div class="cover">
+          <img class="line-art" src="/images/projects/qpu-circuit.webp" alt="The QPU circuit canvas: a three-qubit GHZ state, then a measurement on every wire" width="1280" height="800" fetchpriority="high" />
         </div>
       </header>
 
-      <dl class="stat-list">
-        <div>
-          <dt>134</dt>
-          <dd>Physics-engine tests, of 561 across the repository</dd>
+      <div class="project-facts">
+        <div class="strength">
+          <p class="strength-label">Language and compiler design</p>
+          <p class="strength-evidence">
+            A custom quantum instruction language with its own TypeScript compiler, a physics
+            engine that owns every state change — state vectors, density matrices, noise, and
+            pulse-level timing — and a browser workbench that runs it all live.
+          </p>
         </div>
-        <div>
-          <dt>6</dt>
-          <dd>Kraus noise channels, plus T1/T2 decoherence and transmon leakage</dd>
-        </div>
-        <div>
-          <dt>17</dt>
-          <dd>Qubits in the bundled four-bit full adder, built from nested child processes</dd>
-        </div>
-        <div>
-          <dt>4</dt>
-          <dd>Layers: a language, a compiler, a physics engine, and a browser workbench</dd>
-        </div>
-      </dl>
-
-      <div class="strength">
-        <p class="strength-label">Language and compiler design</p>
-        <p class="strength-evidence">
-          A custom quantum instruction language with its own TypeScript compiler, a physics
-          engine that owns every state change — state vectors, density matrices, noise, and
-          pulse-level timing — and a browser workbench that runs it all live.
-        </p>
+        <dl class="stat-list">
+          <div>
+            <dt>134</dt>
+            <dd>Physics-engine tests, of 561 across the repository</dd>
+          </div>
+          <div>
+            <dt>6</dt>
+            <dd>Kraus noise channels, plus T1/T2 decoherence and transmon leakage</dd>
+          </div>
+          <div>
+            <dt>17</dt>
+            <dd>Qubits in the bundled four-bit full adder, built from nested child processes</dd>
+          </div>
+          <div>
+            <dt>4</dt>
+            <dd>Layers: a language, a compiler, a physics engine, and a browser workbench</dd>
+          </div>
+        </dl>
       </div>
 
       <div class="project-layout">
         <div class="project-main">
-      <section class="prose" aria-labelledby="qpu-why-title">
-        <h2 id="qpu-why-title">Why it exists</h2>
-        <p>
-          QPU began as a small Python script written while preparing a presentation on quantum
-          hardware fingerprinting, a topic explored in research on securing NISQ-era cloud quantum
-          computing. Understanding how a quantum computer's own noise and gate errors could be
-          used to identify it meant first understanding how a quantum instruction actually
-          executes — which is what the script became: a compiler and simulator, later rebuilt as
-          a browser workbench so a circuit could be written, compiled, and run without a local
-          Python environment.
-        </p>
-        <p class="standalone-link">
-          <a href="https://arxiv.org/abs/2211.07880" target="_blank" rel="noopener">Read the paper that started it ↗</a>
-        </p>
-      </section>
+          <section class="prose" aria-labelledby="qpu-why-title">
+            <h2 id="qpu-why-title">Why it exists</h2>
+            <p>
+              QPU began as a small Python script written while preparing a presentation on quantum
+              hardware fingerprinting, a topic explored in research on securing NISQ-era cloud quantum
+              computing. Understanding how a quantum computer's own noise and gate errors could be
+              used to identify it meant first understanding how a quantum instruction actually
+              executes — which is what the script became: a compiler and simulator, later rebuilt as
+              a browser workbench so a circuit could be written, compiled, and run without a local
+              Python environment.
+            </p>
+            <p class="standalone-link">
+              <a href="https://arxiv.org/abs/2211.07880" target="_blank" rel="noopener">Read the paper that started it ↗</a>
+            </p>
+          </section>
 
-      <section id="live-lab">
-        <div class="section-head">
-          <h2><svg class="icon icon-head" viewBox="0 0 384 512" aria-hidden="true" focusable="false"><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80L0 432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg>Run the workbench</h2>
-          <p>
-            The workbench is published from
-            <a href="https://github.com/BPForbes/BPForbes.QPU.github.io">BPForbes.QPU.github.io</a>
-            and loads below as a guest window. It is the real build, not a recording. If it does
-            not attach within twelve seconds the window says so and offers a reload.
+          <section id="live-lab">
+            <div class="section-head">
+              <h2>Run the workbench</h2>
+              <p>
+                The workbench is published from
+                <a href="https://github.com/BPForbes/BPForbes.QPU.github.io">BPForbes.QPU.github.io</a>
+                and loads below as a guest window. It is the real build, not a recording. If it does
+                not attach within twelve seconds the window says so and offers a reload.
+              </p>
+            </div>
+            <div data-guest-window data-guest="qpu" data-guest-solo id="live-lab-window"></div>
+            <noscript><p class="note">The lab needs JavaScript.</p></noscript>
+          </section>
+
+          <section class="prose" aria-labelledby="qpu-shot-title">
+            <h2 id="qpu-shot-title">Running it</h2>
+            <div class="picker" data-picker="in-order">
+              <fieldset class="choices">
+                <legend class="visually-hidden">Circuit</legend>
+                <label class="choice"><input class="radio" type="radio" name="run" id="pick-run-teleport" aria-controls="run-teleport" checked autocomplete="off" /><span>Quantum teleportation</span></label>
+                <label class="choice"><input class="radio" type="radio" name="run" id="pick-run-noise" aria-controls="run-noise" autocomplete="off" /><span>A noisy run</span></label>
+              </fieldset>
+              <div class="panels">
+                <div class="panel" id="run-teleport">
+                  <h3 class="panel-name">Quantum teleportation</h3>
+                  <p>
+                    The workbench compiles a QPU protocol into a circuit and hands every state change to its
+                    physics engine. Below is the bundled <strong>Quantum teleportation</strong> circuit after
+                    <strong>Run all</strong>: mid-circuit measurements drawn as meters, classical results on
+                    double lines, and the two <code>IF</code>-conditioned corrections marked as taken.
+                  </p>
+                  <figure class="shot">
+                    <img
+                      src="/images/qpu-teleportation.webp"
+                      alt="The QPU circuit canvas running quantum teleportation: three qubit wires q0 to q2 and a classical register c, an H and CNOT preparing the entangled pair, measurement meters on q0 and q1 feeding the classical register on double lines, and X and Z corrections on q2 marked IF q1=1 taken and IF q0=1 taken."
+                      width="2232"
+                      height="842"
+                      loading="lazy"
+                    />
+                    <figcaption>
+                      Captured 26 Sep 2026 from the workbench running locally at commit
+                      <code>0b0d607</code>. Not a mockup: the canvas is the simulator's own run of the
+                      repository's bundled teleportation example — a run in which both measurements
+                      read 1, so both corrections fire.
+                    </figcaption>
+                  </figure>
+                </div>
+                <div class="panel" id="run-noise">
+                  <h3 class="panel-name">A noisy run</h3>
+                  <p>
+                    The Physics inspector reruns a circuit as an open system. Here the GHZ example
+                    runs with 2% depolarizing noise after every gate; stepping back to the third gate shows
+                    the noisy density matrix at 0.93 fidelity with the ideal run, and each qubit at purity
+                    0.5 — maximally entangled with the other two.
+                  </p>
+                  <figure class="shot">
+                    <img
+                      src="/images/qpu-noisy-ghz.webp"
+                      alt="The QPU Physics inspector after a noisy run of the GHZ circuit: depolarizing gate noise at strength 0.02, register purity 0.942 and fidelity 0.9703 with the ideal run, a fidelity strip across the circuit, and after gate 3 of 6 (CNOT q1 q2) a fidelity of 0.9323 with every qubit at P(1) 0.500 and purity 0.500."
+                      width="2232"
+                      height="1672"
+                      loading="lazy"
+                    />
+                    <figcaption>
+                      Captured 26 Sep 2026 from the workbench running locally at commit
+                      <code>0b0d607</code>, cropped to the inspector's noise section. The values are the
+                      engine's output for the repository's bundled GHZ example.
+                    </figcaption>
+                  </figure>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <div data-lang-bar="qpu"></div>
+
+          <details class="disclosure">
+            <summary><span class="disclosure-toggle" aria-hidden="true"></span>Read the technical write-up</summary>
+            <div class="disclosure-body">
+              <div class="disclosure-body-inner">
+          <section class="prose">
+            <h2>What it is</h2>
+            <p>
+              <a href="https://github.com/BPForbes/BPForbes.QPU.github.io">BPForbes.QPU.github.io</a>
+              (June 2026, with a second wave from September 2026; originally BPForbes.github.io) is a
+              TypeScript compiler for the QPU process language, a physics engine that owns every
+              state change, and an interactive circuit canvas with file tools, truth-table I/O, and a
+              correction lab.
+            </p>
+          </section>
+
+          <section class="prose">
+            <h2>What the commits added</h2>
+            <p>
+              <strong>Workbench, June 2026.</strong> Forty commits in four days. AST backend and
+              gate-placement validation; interactive workbench; hamburger navigation and
+              <code>.qpucir</code> persistence; progress visualization and PDF docs on Pages;
+              two-bit adder register/output-binding fixes; RESET hidden from UI; <code>pi</code>
+              rotations; Circuit Correction Lab (first WebLLM, then local Ollama); <code>.qpuio</code>
+              truth-table metadata; partial tables; per-file gate modules and a custom-gate engine.
+            </p>
+            <p>
+              <strong>Teaching lab and physics, September 2026.</strong> A compact embed mode for this
+              site; textbook circuits, Play Sequence, and mobile-safe playground routes; measurement
+              meters, classical double lines, and boxed CZ/CY; <code>DECLARECHILD</code> binding; a
+              beginner teaching layer with in-app gate help; purity, cycle, and gate concepts; and
+              finally <code>PhysicsEngine</code> as the single authoritative boundary — state vector
+              and density-matrix kernels, X/Y/Z measurement, Kraus noise and T1/T2 decoherence,
+              Hamiltonian evolution, calibrated drive pulses, and three-level leakage, all validated
+              and covered by their own test suite.
+            </p>
+          </section>
+              </div>
+            </div>
+          </details>
+
+          <p class="source-note">
+            <a href="https://github.com/BPForbes/BPForbes.QPU.github.io">BPForbes.QPU.github.io on GitHub</a> — the full commit history and source.
           </p>
         </div>
-        <div data-guest-window data-guest="qpu" data-guest-solo id="live-lab-window"></div>
-      </section>
 
-      <section class="prose" aria-labelledby="qpu-shot-title">
-        <h2 id="qpu-shot-title"><svg class="icon icon-head" viewBox="0 0 384 512" aria-hidden="true" focusable="false"><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80L0 432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg>Running it</h2>
-        <p>
-          The workbench compiles a QPU protocol into a circuit and hands every state change to its
-          physics engine. Below is the bundled <strong>Quantum teleportation</strong> circuit after
-          <strong>Run all</strong>: mid-circuit measurements drawn as meters, classical results on
-          double lines, and the two <code>IF</code>-conditioned corrections marked as taken.
-        </p>
-        <figure class="shot">
-          <img
-            src="/images/qpu-teleportation.webp"
-            alt="The QPU circuit canvas running quantum teleportation: three qubit wires q0 to q2 and a classical register c, an H and CNOT preparing the entangled pair, measurement meters on q0 and q1 feeding the classical register on double lines, and X and Z corrections on q2 marked IF q1=1 taken and IF q0=1 taken."
-            width="2232"
-            height="842"
-            loading="lazy"
-          />
-          <figcaption>
-            Captured 26 Sep 2026 from the workbench running locally at commit
-            <code>0b0d607</code>. Not a mockup: the canvas is the simulator's own run of the
-            repository's bundled teleportation example — a run in which both measurements
-            read 1, so both corrections fire.
-          </figcaption>
-        </figure>
-        <p>
-          The Physics inspector reruns the same circuit as an open system. Here the GHZ example
-          runs with 2% depolarizing noise after every gate; stepping back to the third gate shows
-          the noisy density matrix at 0.93 fidelity with the ideal run, and each qubit at purity
-          0.5 — maximally entangled with the other two.
-        </p>
-        <figure class="shot">
-          <img
-            src="/images/qpu-noisy-ghz.webp"
-            alt="The QPU Physics inspector after a noisy run of the GHZ circuit: depolarizing gate noise at strength 0.02, register purity 0.942 and fidelity 0.9703 with the ideal run, a fidelity strip across the circuit, and after gate 3 of 6 (CNOT q1 q2) a fidelity of 0.9323 with every qubit at P(1) 0.500 and purity 0.500."
-            width="2232"
-            height="1672"
-            loading="lazy"
-          />
-          <figcaption>
-            Captured 26 Sep 2026 from the workbench running locally at commit
-            <code>0b0d607</code>, cropped to the inspector's noise section. The values are the
-            engine's output for the repository's bundled GHZ example.
-          </figcaption>
-        </figure>
-      </section>
-
-      <div data-lang-bar="qpu"></div>
-
-      <details class="disclosure">
-        <summary><span class="disclosure-toggle" aria-hidden="true"></span>Read the technical write-up</summary>
-        <div class="disclosure-body">
-          <div class="disclosure-body-inner">
-
-      <section class="prose">
-        <h2><svg class="icon icon-head" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path d="M256 398.8c-11.8 5.1-23.4 9.7-34.9 13.5c16.7 33.8 31 35.7 34.9 35.7s18.1-1.9 34.9-35.7c-11.4-3.9-23.1-8.4-34.9-13.5zM446 256c33 45.2 44.3 90.9 23.6 128c-20.2 36.3-62.5 49.3-115.2 43.2c-22 52.1-55.6 84.8-98.4 84.8s-76.4-32.7-98.4-84.8c-52.7 6.1-95-6.8-115.2-43.2C21.7 346.9 33 301.2 66 256c-33-45.2-44.3-90.9-23.6-128c20.2-36.3 62.5-49.3 115.2-43.2C179.6 32.7 213.2 0 256 0s76.4 32.7 98.4 84.8c52.7-6.1 95 6.8 115.2 43.2c20.7 37.1 9.4 82.8-23.6 128zm-65.8 67.4c-1.7 14.2-3.9 28-6.7 41.2c31.8 1.4 38.6-8.7 40.2-11.7c2.3-4.2 7-17.9-11.9-48.1c-6.8 6.3-14 12.5-21.6 18.6zm-6.7-175.9c2.8 13.1 5 26.9 6.7 41.2c7.6 6.1 14.8 12.3 21.6 18.6c18.9-30.2 14.2-44 11.9-48.1c-1.6-2.9-8.4-13-40.2-11.7zM290.9 99.7C274.1 65.9 259.9 64 256 64s-18.1 1.9-34.9 35.7c11.4 3.9 23.1 8.4 34.9 13.5c11.8-5.1 23.4-9.7 34.9-13.5zm-159 88.9c1.7-14.3 3.9-28 6.7-41.2c-31.8-1.4-38.6 8.7-40.2 11.7c-2.3 4.2-7 17.9 11.9 48.1c6.8-6.3 14-12.5 21.6-18.6zM110.2 304.8C91.4 335 96 348.7 98.3 352.9c1.6 2.9 8.4 13 40.2 11.7c-2.8-13.1-5-26.9-6.7-41.2c-7.6-6.1-14.8-12.3-21.6-18.6zM336 256a80 80 0 1 0 -160 0 80 80 0 1 0 160 0zm-80-32a32 32 0 1 1 0 64 32 32 0 1 1 0-64z"/></svg>What it is</h2>
-        <p>
-          <a href="https://github.com/BPForbes/BPForbes.QPU.github.io">BPForbes.QPU.github.io</a>
-          (June 2026, with a second wave from September 2026; originally BPForbes.github.io) is a
-          TypeScript compiler for the QPU process language, a physics engine that owns every
-          state change, and an interactive circuit canvas with file tools, truth-table I/O, and a
-          correction lab.
-        </p>
-      </section>
-
-      <section class="prose">
-        <h2><svg class="icon icon-head" viewBox="0 0 448 512" aria-hidden="true" focusable="false"><path d="M80 104a24 24 0 1 0 0-48 24 24 0 1 0 0 48zm80-24c0 32.8-19.7 61-48 73.3l0 87.8c18.8-10.9 40.7-17.1 64-17.1l96 0c35.3 0 64-28.7 64-64l0-6.7C307.7 141 288 112.8 288 80c0-44.2 35.8-80 80-80s80 35.8 80 80c0 32.8-19.7 61-48 73.3l0 6.7c0 70.7-57.3 128-128 128l-96 0c-35.3 0-64 28.7-64 64l0 6.7c28.3 12.3 48 40.5 48 73.3c0 44.2-35.8 80-80 80s-80-35.8-80-80c0-32.8 19.7-61 48-73.3l0-6.7 0-198.7C19.7 141 0 112.8 0 80C0 35.8 35.8 0 80 0s80 35.8 80 80zm232 0a24 24 0 1 0 -48 0 24 24 0 1 0 48 0zM80 456a24 24 0 1 0 0-48 24 24 0 1 0 0 48z"/></svg>What the commits added</h2>
-        <p>
-          <strong>Workbench, June 2026.</strong> Forty commits in four days. AST backend and
-          gate-placement validation; interactive workbench; hamburger navigation and
-          <code>.qpucir</code> persistence; progress visualization and PDF docs on Pages;
-          two-bit adder register/output-binding fixes; RESET hidden from UI; <code>pi</code>
-          rotations; Circuit Correction Lab (first WebLLM, then local Ollama); <code>.qpuio</code>
-          truth-table metadata; partial tables; per-file gate modules and a custom-gate engine.
-        </p>
-        <p>
-          <strong>Teaching lab and physics, September 2026.</strong> A compact embed mode for this
-          site; textbook circuits, Play Sequence, and mobile-safe playground routes; measurement
-          meters, classical double lines, and boxed CZ/CY; <code>DECLARECHILD</code> binding; a
-          beginner teaching layer with in-app gate help; purity, cycle, and gate concepts; and
-          finally <code>PhysicsEngine</code> as the single authoritative boundary — state vector
-          and density-matrix kernels, X/Y/Z measurement, Kraus noise and T1/T2 decoherence,
-          Hamiltonian evolution, calibrated drive pulses, and three-level leakage, all validated
-          and covered by their own test suite.
-        </p>
-      </section>
-
-          </div>
-        </div>
-      </details>
-
-      <p class="source-note">
-        <a href="https://github.com/BPForbes/BPForbes.QPU.github.io"><svg class="icon" viewBox="0 0 496 512" aria-hidden="true" focusable="false"><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg>BPForbes.QPU.github.io on GitHub</a> — the full commit history and source.
-      </p>
-        </div>
-
-        <aside class="project-rail" aria-labelledby="tl-qpu-title">
+        <aside class="project-rail" id="timeline" aria-labelledby="tl-qpu-title">
           <div class="section-head">
-            <h2 id="tl-qpu-title"><svg class="icon icon-head" viewBox="0 0 448 512" aria-hidden="true" focusable="false"><path d="M80 104a24 24 0 1 0 0-48 24 24 0 1 0 0 48zm80-24c0 32.8-19.7 61-48 73.3l0 87.8c18.8-10.9 40.7-17.1 64-17.1l96 0c35.3 0 64-28.7 64-64l0-6.7C307.7 141 288 112.8 288 80c0-44.2 35.8-80 80-80s80 35.8 80 80c0 32.8-19.7 61-48 73.3l0 6.7c0 70.7-57.3 128-128 128l-96 0c-35.3 0-64 28.7-64 64l0 6.7c28.3 12.3 48 40.5 48 73.3c0 44.2-35.8 80-80 80s-80-35.8-80-80c0-32.8 19.7-61 48-73.3l0-6.7 0-198.7C19.7 141 0 112.8 0 80C0 35.8 35.8 0 80 0s80 35.8 80 80zm232 0a24 24 0 1 0 -48 0 24 24 0 1 0 48 0zM80 456a24 24 0 1 0 0-48 24 24 0 1 0 0 48z"/></svg>Timeline</h2>
-            <p>Compiled from public git history. An entry opens as you reach it; follow it to the commit.</p>
+            <h2 id="tl-qpu-title">Timeline</h2>
+            <p>Compiled from public git history. Pick an entry to open it.</p>
           </div>
           <div data-timeline data-project="qpu" data-hide-project-chip></div>
+          <noscript><p class="note">The timeline needs JavaScript. The same history is <a href="https://github.com/BPForbes/BPForbes.QPU.github.io/commits/">on GitHub</a>.</p></noscript>
         </aside>
       </div>
+
+      <nav class="onward" aria-label="More projects">
+        <a class="onward-back" href="/projects/flinstone/"><span>Previous project</span><strong>Flinstone Kernel</strong></a>
+        <a class="onward-next" href="/projects/homework-central/"><span>Next project</span><strong>Homework Central</strong></a>
+      </nav>
     </div>
   </main>
-  <footer class="site-footer" data-site-footer></footer>
+
+  <footer class="site-footer" id="page-end" data-site-footer>
+    <div class="wrap footer-grid">
+      <p>
+        © <span data-site-year>2026</span> Bailey P Forbes.<span data-site-published hidden> Last published <time></time>.</span>
+        Most project timelines are compiled from public git history on
+        <a href="https://github.com/BPForbes">github.com/BPForbes</a>,
+        <time data-metadata-synced datetime="2026-12-24">24 Dec 2026</time>.
+      </p>
+      <ul class="footer-links">
+        <li><a href="mailto:baileyforbes@rocketmail.com">Email Bailey</a></li>
+        <li><a href="https://www.linkedin.com/in/bailey-preston-forbes">LinkedIn</a></li>
+        <li><a href="https://github.com/BPForbes">GitHub</a></li>
+        <li><a href="/bailey-forbes-resume.pdf" download="Bailey-Forbes-Resume.pdf">Résumé</a></li>
+      </ul>
+    </div>
+  </footer>
   <script type="module" src="/js/site.js"></script>
 </body>
 </html>

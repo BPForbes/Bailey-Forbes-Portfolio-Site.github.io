@@ -1,26 +1,26 @@
 import { isGuestId } from "./apps.js";
 import type { GuestId } from "./apps.js";
+import { prefersReducedMotion } from "./display.js";
 import { GUEST_SELECT_EVENT } from "./guestWindow.js";
+import { SLIDE } from "./slide.js";
 
 /**
- * The released / in-development switch at the top of a project page.
+ * Released or in development: the two builds of a project page.
  *
- * One button, in one place, whose label says what pressing it does:
- * "Switch to in development" while the page shows the released build, and
- * "Switch to released" while it shows the development build. Each press
- * swaps every `[data-build-panel]` on the page (the timeline, for instance)
- * and reloads the live lab with the matching guest.
+ * Two radio buttons. The chosen one decides which `[data-build-panel]` the
+ * page shows (the timeline, for instance) and which guest the live lab loads.
  *
  * The choice is part of the address (`?build=develop`), pushed to history, so
  * Back and Forward move between the two views and a shared link opens the same
- * one. Without scripting the switch stays hidden and the released panels show.
+ * one. Without scripting the buttons stay hidden and the released panels show.
  *
- *   <div data-build-switch data-lab="live-lab-window"
- *        data-guest-released="flinstone" data-guest-develop="flinstone-develop"
- *        data-status-released="…" data-status-develop="…" hidden>
- *     <button type="button" data-build-switch-button>Switch to in development</button>
+ *   <fieldset data-build-switch data-lab="live-lab-window"
+ *             data-guest-released="flinstone" data-guest-develop="flinstone-develop"
+ *             data-status-released="…" data-status-develop="…" hidden>
+ *     <input type="radio" name="build" value="released" checked />
+ *     <input type="radio" name="build" value="develop" />
  *     <p data-build-switch-status aria-live="polite">…</p>
- *   </div>
+ *   </fieldset>
  */
 export type Build = "released" | "develop";
 
@@ -41,10 +41,6 @@ export function searchForBuild(search: string, build: Build): string {
   return text === "" ? "" : `?${text}`;
 }
 
-export function switchLabel(build: Build): string {
-  return build === "develop" ? "Switch to released" : "Switch to in development";
-}
-
 /**
  * Mount every build switch. Call before `mountGuestWindows`, so a page opened
  * at `?build=develop` loads the development lab first rather than loading the
@@ -55,8 +51,8 @@ export function mountBuildSwitches(): void {
 }
 
 function mountBuildSwitch(root: HTMLElement): void {
-  const button = root.querySelector<HTMLButtonElement>("[data-build-switch-button]");
-  if (button === null) {
+  const radios = Array.from(root.querySelectorAll<HTMLInputElement>('input[type="radio"]'));
+  if (radios.length === 0) {
     return;
   }
   const status = root.querySelector<HTMLElement>("[data-build-switch-status]");
@@ -76,13 +72,19 @@ function mountBuildSwitch(root: HTMLElement): void {
 
   const apply = (build: Build, reloadLab: boolean): void => {
     current = build;
-    button.textContent = switchLabel(build);
+    for (const radio of radios) {
+      radio.checked = radio.value === build;
+    }
     if (status !== null) {
       status.textContent = statuses[build];
     }
     document.documentElement.dataset.build = build;
     for (const panel of panels) {
+      const opens = panel.hidden && panel.dataset.buildPanel === build;
       panel.hidden = panel.dataset.buildPanel !== build;
+      if (opens && reloadLab && !prefersReducedMotion()) {
+        panel.animate([{ opacity: 0 }, { opacity: 1 }], SLIDE);
+      }
     }
     const guest = guests[build];
     if (lab === null || guest === undefined) {
@@ -96,8 +98,8 @@ function mountBuildSwitch(root: HTMLElement): void {
     }
   };
 
-  button.addEventListener("click", () => {
-    const next: Build = current === "develop" ? "released" : "develop";
+  root.addEventListener("change", () => {
+    const next: Build = radios.find((radio) => radio.checked)?.value === "develop" ? "develop" : "released";
     const url = `${window.location.pathname}${searchForBuild(window.location.search, next)}${window.location.hash}`;
     window.history.pushState({ build: next }, "", url);
     apply(next, true);

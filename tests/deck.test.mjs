@@ -99,6 +99,7 @@ globalThis.window = {
     return { matches: true };
   },
   addEventListener() {},
+  getSelection: () => null,
 };
 globalThis.requestAnimationFrame = () => 0;
 globalThis.cancelAnimationFrame = () => {};

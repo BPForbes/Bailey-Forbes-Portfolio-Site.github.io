@@ -69,6 +69,16 @@ export function createSheet(options: SheetOptions): Sheet {
 
   closeButton.addEventListener("click", close);
 
+  // A link to a part of this page takes the focus there too, not back to the
+  // button that opened the sheet.
+  let going: HTMLElement | null = null;
+  body.addEventListener("click", (event: MouseEvent) => {
+    const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href*="#"]') : null;
+    if (!link || link.pathname !== window.location.pathname) return;
+    const part = document.getElementById(link.hash.slice(1));
+    going = part?.querySelector<HTMLElement>("h1, h2") ?? part;
+  });
+
   // The ::backdrop belongs to the dialog, so a click on the scrim arrives with
   // the dialog itself as target. Content is wrapped in .sheet-surface, which
   // fills the box, so a click inside never has the dialog as its target.
@@ -79,10 +89,12 @@ export function createSheet(options: SheetOptions): Sheet {
   dialog.addEventListener("close", () => {
     document.body.classList.remove("sheet-open");
     opener?.setAttribute("aria-expanded", "false");
-    const target = opener;
+    const target = going ?? opener;
+    if (going && going.tabIndex < 0) going.tabIndex = -1;
     opener = null;
+    going = null;
     // The dialog closes with an animation; focus must not wait for it.
-    target?.focus();
+    target?.focus({ preventScroll: true });
   });
 
   // Drag the handle down to dismiss, on the compact layer only. The dialog is
