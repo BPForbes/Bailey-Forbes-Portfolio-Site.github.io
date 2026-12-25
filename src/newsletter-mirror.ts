@@ -62,3 +62,25 @@ export function matchingIds(items: readonly Tagged[], selected: readonly string[
   const chosen = new Set(selected);
   return items.filter((item) => matchesSelection(item.topics, chosen)).map((item) => item.id);
 }
+
+/**
+ * The projects to email: those a chosen topic matches plus those ticked by name, in page
+ * order. `undefined` when neither narrows it (every project); an empty list matches nothing.
+ */
+export function projectChoice(items: readonly Tagged[], topics: readonly string[], ticked: Iterable<string>): string[] | undefined {
+  const wanted = new Set(ticked);
+  if (!topics.length && !wanted.size) return undefined;
+  const matched = new Set(matchingIds(items, topics) ?? []);
+  return items.filter((item) => matched.has(item.id) || wanted.has(item.id)).map((item) => item.id);
+}
+
+/**
+ * The projects to tick by name for a stored subscription: those the stored topics do not
+ * already account for. None when it covers every project, since no tick means every project.
+ */
+export function restoredTicks(items: readonly Tagged[], topics: readonly string[], subscribed: readonly string[], all: boolean): string[] {
+  if (all) return [];
+  const matched = new Set(matchingIds(items, topics) ?? []);
+  const wanted = new Set(subscribed);
+  return items.filter((item) => wanted.has(item.id) && !matched.has(item.id)).map((item) => item.id);
+}

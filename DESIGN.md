@@ -963,6 +963,21 @@ rows as data. In templates the block is the optional `CHOICE_HTML` and `CHOICE_T
 empty when absent, so copies already published to Resend read as before until they are
 republished.
 
+## Projects by name in the newsletter picker (2026-12-25)
+"Newsletter topics" now holds four sub-groups, each its own native `<details>`: Languages,
+Platforms, Practices and Projects. They start closed, a group that already holds a tick
+starts open, and every summary shows its count, so a collapsed choice is never hidden
+(R20). Groups are indented one `--space-5` step under "Newsletter topics" and their boxes
+one step more. Rows and summaries stay 44 px tall, with the shared chevron and focus ring.
+Each group keeps a `<fieldset>` whose legend is visually hidden, because the summary
+already shows the name.
+
+"Projects" lists the tiles marked `data-newsletter-project` by name. A project is emailed
+when a chosen topic matches it or its own box is ticked; nothing chosen still means every
+project. Project ticks never follow the filter and do not narrow experience updates. With
+"Project releases" unticked they are disabled and the group's summary says why.
+Preferences mode ticks the stored projects that the stored topics do not account for.
+
 ## Related instruction files
 
 These files refer to each other. A change to one that affects another should update both.
