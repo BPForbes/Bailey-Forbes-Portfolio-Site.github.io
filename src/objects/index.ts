@@ -4,12 +4,15 @@
  * close to it, so a page without one never does.
  */
 import { disk } from "./disk.js";
+import { files } from "./files.js";
+import { history } from "./history.js";
 import { keys } from "./keys.js";
 import { layMaterials } from "./metal.js";
 import { notebook } from "./notebook.js";
+import { room } from "./room.js";
 import { mountStage, type ObjectKind } from "./stage.js";
 
-const KINDS: Readonly<Record<string, ObjectKind>> = { disk, keys, notebook };
+const KINDS: Readonly<Record<string, ObjectKind>> = { disk, files, history, keys, notebook, room };
 
 export function mountObject(host: HTMLElement): void {
   const kind = KINDS[host.getAttribute("data-object") ?? ""];

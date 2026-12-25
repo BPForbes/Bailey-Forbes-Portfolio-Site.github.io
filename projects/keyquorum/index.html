@@ -158,6 +158,45 @@
             <noscript><p class="note">The lab needs JavaScript.</p></noscript>
           </section>
 
+          <section class="prose" aria-labelledby="kq-history-title">
+            <h2 id="kq-history-title">Files with a history</h2>
+            <p>
+              KeyQuorum can track a file much as git does. Each check-in is a new revision, and older ones stay.
+              Two people can change their own copies at the same time. The history then forks, and a merge joins
+              it again. Changes to different lines combine by themselves, even lines next to each other. Changes
+              to the same line stop the merge, and a person decides.
+            </p>
+            <p>
+              Three things are different from git. A signature decides whether a revision is trusted: here the
+              file’s owner, Linnea, signs, and only a trusted revision can be shared. When a merge stops, a
+              fixed rule picks the reviewer, and it is never one of the two people who disagree. And
+              where git links its commits by hash, KeyQuorum also links the events around them, such as
+              signatures, merges and shares, in one chain.
+            </p>
+            <div class="object object-live" data-object="history">
+              <p class="object-about">
+                This is an illustration with made-up people. Its revision numbers are short names; real ones
+                carry the file’s name, the time and the author.
+              </p>
+              <div class="cover" data-object-stage></div>
+              <div class="object-controls" data-object-controls></div>
+              <p class="object-note" data-object-note role="status">Press a line on either sheet to change it. A blue seal is a signature. A green disc is trusted.</p>
+            </div>
+            <div class="history-compare">
+            <table role="table" class="history-words">
+              <caption>The same steps in both.</caption>
+              <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">In git</th><th role="columnheader" scope="col">In KeyQuorum</th></tr></thead>
+              <tbody role="rowgroup">
+                <tr role="row"><td role="cell"><code>git commit</code></td><td role="cell"><code>keyquorum file checkin</code></td></tr>
+                <tr role="row"><td role="cell"><code>git log <span>--graph</span></code></td><td role="cell"><code>keyquorum file graph</code></td></tr>
+                <tr role="row"><td role="cell"><code>git diff</code></td><td role="cell"><code>keyquorum file diff</code></td></tr>
+                <tr role="row"><td role="cell"><code>git fetch</code></td><td role="cell"><code>keyquorum file import</code></td></tr>
+                <tr role="row"><td role="cell"><code>git merge</code></td><td role="cell"><code>keyquorum file merge</code></td></tr>
+              </tbody>
+            </table>
+            </div>
+          </section>
+
           <section class="prose" aria-labelledby="kq-run-title">
             <h2 id="kq-run-title">Running it</h2>
             <div class="picker" data-picker="in-order">

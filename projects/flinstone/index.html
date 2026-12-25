@@ -193,6 +193,49 @@
             </p>
           </section>
 
+          <section class="prose" aria-labelledby="fl-room-title">
+            <h2 id="fl-room-title">Messages and files between computers</h2>
+            <p>
+              Flinstone’s shell can also carry messages and files. One computer hosts a session, others join
+              it, and everything they send passes through the host. A private message reaches one person. A
+              public one reaches everybody except its sender.
+            </p>
+            <p>
+              A file arrives as an offer, followed by pieces of up to 384 bytes that are put together again
+              on the other side. The receiver then accepts or declines it. The live lab on this page runs the
+              real shell.
+            </p>
+            <div class="object object-live" data-object="room">
+              <p class="object-about">
+                This is an illustration with made-up people. The commands in it are the shell’s own.
+              </p>
+              <div class="cover" data-object-stage></div>
+              <div class="object-controls" data-object-controls></div>
+              <p class="object-note" data-object-note role="status">You are at Oksana’s computer. Press another computer to send it the message, or press the host to reach everyone.</p>
+            </div>
+          </section>
+
+          <section class="prose" aria-labelledby="files-title">
+            <h2 id="files-title">Commands you can see</h2>
+            <p>
+              Flinstone’s shell works on two kinds of storage. Commands such as <code>dir</code>, <code>cat</code>,
+              <code>mv</code> and <code>mkdir</code> work on ordinary files and folders. <code>diskput</code>,
+              <code>diskget</code> and <code>diskdel</code> work on a FAT32 disk volume. It is cut into clusters, here
+              of 512 bytes each. A file of 1,900 bytes needs four of them. They need not lie side by side: a table on the volume
+              says which cluster comes next.
+            </p>
+            <div class="object object-live" data-object="files">
+              <p class="object-about">
+                This is an illustration, and the files in it are made up. It shows 32 clusters; a real
+                volume has many more. The commands and the messages are the shell’s own.
+                The live lab on this page runs the real shell.
+              </p>
+              <div class="cover" data-object-stage></div>
+              <div class="object-controls" data-object-controls></div>
+              <p class="object-note" data-object-note role="status">Choose a command, or drag a paper. Commands use the paper with the clip.</p>
+            </div>
+          </section>
+
           <div data-lang-bar="flinstone"></div>
 
           <details class="disclosure">

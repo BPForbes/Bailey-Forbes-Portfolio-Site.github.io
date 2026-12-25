@@ -4942,6 +4942,559 @@ html:not(.js) :is(.object-note, .object-controls) {
   display: none;
 }
 
+/* A tracked file's history: two sheets of paper and a tray of revisions. */
+.object[data-object="history"] {
+  container-type: inline-size;
+}
+
+.object[data-object="history"] .cover {
+  aspect-ratio: 640 / 656;
+}
+
+.object[data-object="history"] .object-controls {
+  height: auto;
+}
+
+.history-sheet {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 4%;
+}
+
+.history-line {
+  left: calc(var(--x) * var(--u));
+  top: calc(var(--y) * var(--u));
+  width: calc(272 * var(--u));
+  height: calc(56 * var(--u));
+  padding: 0;
+  border: 0;
+  border-radius: calc(4 * var(--u));
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* These colours lie on the paper, and paper is white in the dark as well. */
+@media (hover: hover) {
+  .history-line:hover {
+    background: rgb(11 87 201 / 0.1);
+    box-shadow: inset 0 0 0 1.5px rgb(11 87 201 / 0.55);
+  }
+}
+
+.history-line:active {
+  background: rgb(11 87 201 / 0.2);
+}
+
+.history-line:focus-visible {
+  outline: 3px solid #0b57c9;
+  outline-offset: -2px;
+}
+
+.history-cable-edge,
+.history-cable,
+.history-cable-shine,
+.history-cable-pulse {
+  fill: none;
+}
+
+.history-cable-edge {
+  stroke: #040914;
+  stroke-width: 11;
+  opacity: 0.6;
+}
+
+.history-cable {
+  stroke: #2f6fe0;
+  stroke-width: 7.5;
+}
+
+.history-cable-shine {
+  stroke: #b9d2ff;
+  stroke-width: 1.8;
+  transform: translate(-0.6px, -1.8px);
+}
+
+.history-cable-pulse {
+  stroke: #ffffff;
+  stroke-width: 4;
+}
+
+.history-controls {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+/* On a phone the two sides stand side by side, as the sheets do. */
+@container (min-width: 14em) {
+  .history-controls {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .history-controls :last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@container (min-width: 34em) {
+  .history-controls {
+    grid-template-columns: repeat(5, auto);
+  }
+
+  .history-controls :last-child {
+    grid-column: auto;
+  }
+}
+
+.history-controls .btn {
+  min-height: 2.75rem;
+  padding-inline: var(--space-4);
+  font-size: var(--type-small);
+}
+
+/* What the visitor can do next with what is on the table. */
+.history-controls .history-next {
+  border-color: var(--action);
+  background: var(--action);
+  color: var(--text-on-action);
+}
+
+.history-controls .history-next:is(:hover, :active) {
+  background: var(--action-hover);
+  color: var(--text-on-action);
+}
+
+/* Room for the longest sentence, so nothing below it moves. */
+.object[data-object="history"] .object-note {
+  min-height: 9.6em;
+}
+
+/* With very large text the sentence takes the whole width, above the pause button. */
+@container (max-width: 14em) {
+  .object[data-object="history"] .object-note {
+    min-height: 19em;
+    padding: 0 0 3.5rem;
+  }
+}
+
+@container (min-width: 20em) {
+  .object[data-object="history"] .object-note {
+    min-height: 6.4em;
+  }
+}
+
+@container (min-width: 27em) {
+  .object[data-object="history"] .object-note {
+    min-height: 4.8em;
+  }
+}
+
+/* The few words that mean the same in git and in KeyQuorum. */
+.history-compare {
+  container-type: inline-size;
+  margin-top: var(--space-5);
+}
+
+.history-words {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.history-words caption {
+  padding-bottom: var(--space-2);
+  text-align: left;
+}
+
+.history-words :is(th, td) {
+  padding: var(--space-2) var(--space-3) var(--space-2) 0;
+  border-bottom: var(--rule) solid var(--border);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.history-words thead th {
+  font-weight: 600;
+}
+
+.history-words code {
+  font-size: var(--type-code);
+}
+
+.history-words code > span {
+  display: inline-block;
+}
+
+/* A phone with very large text: one command under the other, none cut in two. */
+@container (max-width: 14em) {
+  .history-words :is(thead, tbody, tr, th, td) {
+    display: block;
+  }
+
+  .history-words :is(th, td):first-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+}
+
+/* Flinstone's room of computers. The drawing is 640 by 650 (src/objects/room.ts). */
+.object[data-object="room"] .cover {
+  aspect-ratio: 64 / 65;
+}
+
+.room-cables path {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.room-live {
+  stroke: #1f6bdc;
+  opacity: 0;
+}
+
+.room-text {
+  font-family: var(--font-mono);
+}
+
+.room-text .is-typed,
+.room-text .is-plain {
+  fill: #f2f6fc;
+}
+
+.room-text .is-chat {
+  fill: #86dcf2;
+}
+
+.room-text .is-good {
+  fill: #6fe3ae;
+}
+
+.room-lamp {
+  fill: color-mix(in srgb, #3ee6a5 calc(var(--glow, 0) * 100%), #2f4a63);
+}
+
+/* What the visitor sends. It is the only thing in front of the buttons. */
+.room-thing {
+  pointer-events: auto;
+  cursor: grab;
+}
+
+.room-thing .is-off {
+  display: none;
+}
+
+.is-held .room-thing {
+  cursor: grabbing;
+}
+
+.room-button {
+  left: calc(var(--x) * var(--u));
+  top: calc(var(--y) * var(--u));
+  width: calc(var(--bw) * var(--u));
+  height: calc(var(--bh) * var(--u));
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: var(--radius-md);
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: border-color var(--motion-fast) linear;
+}
+
+.room-button.is-aimed {
+  border-color: var(--accent);
+}
+
+@media (hover: hover) {
+  .room-button:hover {
+    border-color: var(--accent);
+  }
+}
+
+.room-button:focus-visible {
+  outline-offset: 0;
+}
+
+/* The place of the answer is kept, so nothing moves when a file is offered. */
+.object[data-object="room"] .object-controls {
+  height: auto;
+}
+
+.room-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-5);
+}
+
+.room-answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  visibility: hidden;
+}
+
+.room-answer.is-shown {
+  visibility: visible;
+}
+
+.room-answer span {
+  min-width: 5.25em;
+  font-weight: 600;
+}
+
+.room-answer .btn {
+  min-height: var(--tap-comfortable);
+  padding-inline: var(--space-3);
+}
+
+.object[data-object="room"] .object-note {
+  min-height: 9.6em;
+}
+
+@media (min-width: 26rem) {
+  .object[data-object="room"] .object-note {
+    min-height: 6.4em;
+  }
+}
+
+@media (min-width: 40rem) {
+  .object[data-object="room"] .object-note {
+    min-height: 4.8em;
+  }
+}
+
+.object-about {
+  margin: 0 0 var(--space-3);
+}
+
+/* With large letters on a small screen the note needs the whole width: Pause goes under it. */
+.object[data-object="room"] {
+  container-type: inline-size;
+}
+
+@container (max-width: 15rem) {
+  .object[data-object="room"] .object-note {
+    padding-right: 0;
+    padding-bottom: 3.25rem;
+  }
+}
+
+/* Without scripting there is nothing to show, and the text above says it all. */
+html:not(.js) .object-live {
+  display: none;
+}
+
+/* Flinstone's commands: papers, folders and a volume (src/objects/files.ts). */
+.object[data-object="files"] .cover {
+  aspect-ratio: 640 / 652;
+}
+
+/* The strip and the choices are written by script. Their room is kept from the
+   first paint: six lines of the strip, and three rows of choices on a phone. */
+.object[data-object="files"] .object-controls {
+  container-type: inline-size;
+  height: auto;
+  min-height: 19.6rem;
+}
+
+@media (max-width: 20.3rem) {
+  .object[data-object="files"] .object-controls {
+    min-height: 22.6rem;
+  }
+}
+
+@media (min-width: 30rem) {
+  .object[data-object="files"] .object-controls {
+    min-height: 16.6rem;
+  }
+}
+
+.object[data-object="files"] .object-note {
+  min-height: 4.8em;
+}
+
+/* With very large letters the Pause button goes under the text, not beside it. */
+@media (max-width: 17rem) {
+  .object[data-object="files"] .object-note {
+    padding: 0 0 3.25rem;
+  }
+}
+
+/* Dark in both themes, as a terminal is. */
+.files-shell {
+  color-scheme: dark;
+  box-sizing: border-box;
+  min-height: 10.1rem;
+  padding: var(--space-3) var(--space-4);
+  border: var(--rule) solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-page);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--type-code);
+  line-height: 1.6;
+}
+
+.files-shell p,
+.files-shell pre {
+  max-width: none;
+  margin: 0;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.files-shell p {
+  font-weight: 600;
+}
+
+.files-prompt {
+  color: var(--status-ok);
+}
+
+.files-shell i {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.05em;
+  margin-left: 0.1em;
+  background: var(--accent);
+  vertical-align: -0.15em;
+}
+
+.files-shell i.is-off {
+  opacity: 0;
+}
+
+.files-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 5.6rem), 1fr));
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+  margin-top: var(--space-3);
+}
+
+.files-choices .choice {
+  gap: var(--space-2);
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: var(--type-code);
+}
+
+@container (min-width: 26rem) {
+  .files-choices {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .files-choices .choice {
+    font-size: var(--type-small);
+  }
+}
+
+/* What lies above what. A paper that is out of its folder is above the fronts. */
+.files-back {
+  z-index: 1;
+}
+
+.files-front {
+  z-index: 7;
+}
+
+.files-shake {
+  inset: 0;
+  z-index: 1;
+}
+
+.files-shake > * {
+  position: absolute;
+}
+
+.files-paper,
+.files-grip {
+  left: calc(-128 * var(--u));
+  top: calc(-160 * var(--u));
+  width: calc(256 * var(--u));
+  height: calc(320 * var(--u));
+}
+
+.files-paper .is-off {
+  display: none;
+}
+
+.files-chip {
+  left: calc(-32 * var(--u));
+  top: calc(-20 * var(--u));
+  width: calc(66 * var(--u));
+  height: calc(44 * var(--u));
+}
+
+.files-link {
+  fill: none;
+  stroke-linejoin: round;
+}
+
+/* Where a paper would land if it were let go here. */
+.files-goal {
+  z-index: 8;
+  opacity: 0;
+  transition: opacity var(--motion-fast) linear;
+}
+
+.files-goal rect {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 4;
+}
+
+.files-goal.is-on {
+  opacity: 1;
+}
+
+.files-button,
+.files-grip {
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  cursor: pointer;
+}
+
+.files-button {
+  z-index: 18;
+  left: calc(var(--x) * var(--u));
+  top: calc(var(--y) * var(--u));
+  width: calc(var(--bw) * var(--u));
+  height: calc(var(--bh) * var(--u));
+  touch-action: manipulation;
+}
+
+/* A white line inside the ring, so that it shows on blue card as well. */
+.files-button:focus-visible {
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 5px var(--surface-invert);
+}
+
+/* It is drawn at about half its size, and its ring with it. */
+.files-grip {
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.files-grip:focus-visible {
+  outline-width: 6px;
+  outline-offset: 0;
+  box-shadow: inset 0 0 0 4px var(--surface-invert);
+}
+
+.is-held .files-grip {
+  cursor: grabbing;
+}
+
 /* ---------------------------------------------------------------- sprint -- */
 
 /*

@@ -9,7 +9,7 @@ const WANTED = {
   'chevron-left': 'solid', 'chevron-right': 'solid', 'arrow-left': 'solid', 'arrow-right': 'solid',
   // The timeline, the release list and the lab window.
   expand: 'solid', compress: 'solid', tag: 'solid', 'code-branch': 'solid', 'arrow-up-right-from-square': 'solid',
-  play: 'solid', 'rotate-right': 'solid', github: 'brands',
+  play: 'solid', pause: 'solid', 'rotate-right': 'solid', github: 'brands',
   'circle-check': 'solid', 'circle-exclamation': 'solid', 'circle-notch': 'solid',
 };
 
