@@ -11,7 +11,8 @@ const PROJECT_PATHS = {
   "homework-central": "/projects/homework-central/",
   flinstone: "/projects/flinstone/",
   keyquorum: "/projects/keyquorum/",
-  qpu: "/projects/qpu/"
+  qpu: "/projects/qpu/",
+  "devops-team": "/projects/devops-team/"
 };
 export {
   PROJECT_PATHS,

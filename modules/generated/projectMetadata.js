@@ -1,6 +1,6 @@
 const GENERATED_PROJECT_METADATA = {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T17:01:50.023Z",
+  "generatedAt": "2026-12-24T12:29:26.847Z",
   "projects": {
     "flinstone": {
       "repository": "BPForbes/Bailey-Forbes-Flinstone",
@@ -9,10 +9,10 @@ const GENERATED_PROJECT_METADATA = {
       "name": "Bailey-Forbes-Flinstone",
       "defaultBranch": "main",
       "createdAt": "2025-05-28T17:51:02Z",
-      "pushedAt": "2026-12-03T14:54:47Z",
+      "pushedAt": "2026-12-11T12:23:43Z",
       "commitCount": 525,
       "mergedPullRequestCount": 191,
-      "pullRequestCount": 252,
+      "pullRequestCount": 253,
       "latestVersion": "5.2.2",
       "latestVersionSource": "version-manifest:version/locked",
       "languages": [
@@ -78,6 +78,24 @@ const GENERATED_PROJECT_METADATA = {
         }
       ],
       "generatedTimelineEvents": [
+        {
+          "date": "2026-10-20",
+          "kind": "feature",
+          "project": "flinstone",
+          "title": "Lab: publish main to the root of the publisher deployment branch (5.2.2)",
+          "detail": "Merged pull request #380: Lab: publish main to the root of the publisher deployment branch (5.2.2).",
+          "href": "https://github.com/BPForbes/Bailey-Forbes-Flinstone/pull/380",
+          "identity": "pr:BPForbes/Bailey-Forbes-Flinstone#380"
+        },
+        {
+          "date": "2026-10-20",
+          "kind": "feature",
+          "project": "flinstone",
+          "title": "Lab version command reports the build's version (5.2.1)",
+          "detail": "Merged pull request #377: Lab version command reports the build's version (5.2.1).",
+          "href": "https://github.com/BPForbes/Bailey-Forbes-Flinstone/pull/377",
+          "identity": "pr:BPForbes/Bailey-Forbes-Flinstone#377"
+        },
         {
           "date": "2026-10-12",
           "kind": "feature",
@@ -244,7 +262,7 @@ const GENERATED_PROJECT_METADATA = {
         }
       ],
       "source": "contract",
-      "fetchedAt": "2026-12-07T17:01:46.721Z"
+      "fetchedAt": "2026-12-24T12:29:24.093Z"
     },
     "homework-central": {
       "repository": "BPForbes/Homework-Central",
@@ -254,10 +272,10 @@ const GENERATED_PROJECT_METADATA = {
       "defaultBranch": "main",
       "description": "A community platform for people to collaborate when it comes to each other\u2019s education.",
       "createdAt": "2026-06-07T21:07:48Z",
-      "pushedAt": "2026-12-04T08:23:41Z",
+      "pushedAt": "2026-12-11T08:23:27Z",
       "commitCount": 27,
       "mergedPullRequestCount": 65,
-      "pullRequestCount": 81,
+      "pullRequestCount": 82,
       "languages": [
         {
           "name": "C#",
@@ -416,7 +434,7 @@ const GENERATED_PROJECT_METADATA = {
         }
       ],
       "source": "github",
-      "fetchedAt": "2026-12-07T17:01:48.798Z"
+      "fetchedAt": "2026-12-24T12:29:25.642Z"
     },
     "keyquorum": {
       "repository": "BPForbes/KeyQuorum",
@@ -426,14 +444,14 @@ const GENERATED_PROJECT_METADATA = {
       "defaultBranch": "main",
       "description": "KeyQuorum is a secure file-sharing system centered on hardware key sharing. Files are encrypted and bound to registered physical tokens, such as USB devices. Access requires the necessary hardware keys to be presented before a protected file can be unlocked, providing layered, hardware-backed access control.",
       "createdAt": "2026-08-24T17:17:46Z",
-      "pushedAt": "2026-12-04T01:09:18Z",
-      "commitCount": 165,
-      "mergedPullRequestCount": 112,
-      "pullRequestCount": 168,
+      "pushedAt": "2026-12-22T18:59:27Z",
+      "commitCount": 170,
+      "mergedPullRequestCount": 117,
+      "pullRequestCount": 179,
       "languages": [
         {
           "name": "Rust",
-          "bytes": 4115134,
+          "bytes": 4126730,
           "pct": 82.2
         },
         {
@@ -473,6 +491,42 @@ const GENERATED_PROJECT_METADATA = {
         }
       ],
       "generatedTimelineEvents": [
+        {
+          "date": "2026-11-16",
+          "kind": "feature",
+          "project": "keyquorum",
+          "title": "Co-signed sudo and in-library slot provisioning (ABI 7)",
+          "detail": "Before: an embedder could open a slot token (KQST) through the C ABI but could not make one, so Flinstone needed the `keyquorum-device` CLI and a user typing the token's path, device id and public keys.",
+          "href": "https://github.com/BPForbes/KeyQuorum/pull/194",
+          "identity": "pr:BPForbes/KeyQuorum#194"
+        },
+        {
+          "date": "2026-11-11",
+          "kind": "feature",
+          "project": "keyquorum",
+          "title": "KQ-16: store-free parent-key assembly and kq_assembly_* C ABI (ABI 6)",
+          "detail": "Issue #161, Part 2 (KQ-18): a parent account's 32-byte signing seed is split among its children and assembled again from the unlocked ones, with no database, so Flinstone (C) can do it.",
+          "href": "https://github.com/BPForbes/KeyQuorum/pull/188",
+          "identity": "pr:BPForbes/KeyQuorum#188"
+        },
+        {
+          "date": "2026-11-10",
+          "kind": "feature",
+          "project": "keyquorum",
+          "title": "KQ-20 + remaining KQ-01: kq_file_head_author (ABI 5) and wasm32 no-default CI (re-proposal of #186)",
+          "detail": "Re-proposal of #186. #186 was merged as `ad79632` and reverted on `main` as `47fdc7b` at the owner's request, and a merged PR cannot be reopened. This branch keeps all four #186 commits (`e3b3953`, `7abeb81`, `2bf9aed`, `851af99`) and adds `46ef7fa` (merge of `main`), `5b9155d` (revert of the revert) and `5407fa6` (one\u2026",
+          "href": "https://github.com/BPForbes/KeyQuorum/pull/187",
+          "identity": "pr:BPForbes/KeyQuorum#187"
+        },
+        {
+          "date": "2026-11-09",
+          "kind": "feature",
+          "project": "keyquorum",
+          "title": "KQ-20 + remaining KQ-01: kq_file_head_author (ABI 5) and wasm32 no-default CI",
+          "detail": "Implements KQ-20 (#172) and the remaining in-repo parts of the KeyQuorum stories that #180 started (#155, #160, #164, #165, #167, #169, #171). Neither this PR nor #180 closes those stories: each issue keeps its own pin, consumer and owner-decision conditions, listed in the completion list below.",
+          "href": "https://github.com/BPForbes/KeyQuorum/pull/186",
+          "identity": "pr:BPForbes/KeyQuorum#186"
+        },
         {
           "date": "2026-10-29",
           "kind": "feature",
@@ -544,46 +598,10 @@ const GENERATED_PROJECT_METADATA = {
           "detail": "- Provide a portable, sealed `KQXB` export path for complete tracked-file containers (`.kqtf`) so a verified tracked-file can be handed to a recipient without access to the local DB.",
           "href": "https://github.com/BPForbes/KeyQuorum/pull/69",
           "identity": "pr:BPForbes/KeyQuorum#69"
-        },
-        {
-          "date": "2026-09-27",
-          "kind": "feature",
-          "project": "keyquorum",
-          "title": "Add a LaTeX manual for KeyQuorum",
-          "detail": "Documents the customer-facing keyquorum/keyquorum-device CLI end to end: hardware keys, devices and custody modes, quorum trees and locked files, password/vault protection, signatures/export/share, private sign bridges, authenticated updates (reissue/restructure), device transfer, direct file delivery, and the mailbox\u2026",
-          "href": "https://github.com/BPForbes/KeyQuorum/pull/37",
-          "identity": "pr:BPForbes/KeyQuorum#37"
-        },
-        {
-          "date": "2026-09-01",
-          "kind": "feature",
-          "project": "keyquorum",
-          "title": "Harden relay merge, URL, and store integrity from review",
-          "detail": "* **New Features** * Added hosted mailbox relay support for securely pushing and pulling encrypted envelopes. * Added public split-tree publishing, fetching, merging, and personalized topology views. * Added API-key management, validation, expiration, scopes, revocation, and rotation.",
-          "href": "https://github.com/BPForbes/KeyQuorum/pull/17",
-          "identity": "pr:BPForbes/KeyQuorum#17"
-        },
-        {
-          "date": "2026-09-01",
-          "kind": "feature",
-          "project": "keyquorum",
-          "title": "Add Axum mailbox relay with API keys and Swagger",
-          "detail": "Closes part of #10: the online mailbox that keeps `.kqpb` envelopes current for every affected store.",
-          "href": "https://github.com/BPForbes/KeyQuorum/pull/13",
-          "identity": "pr:BPForbes/KeyQuorum#13"
-        },
-        {
-          "date": "2026-08-29",
-          "kind": "feature",
-          "project": "keyquorum",
-          "title": "Add keyquorum CLI binary",
-          "detail": "Wraps the existing vault, locked_files, and sharing library APIs behind a clap-based command line: vault add/get, lock/unlock, and share create/redeem/revoke. Passwords are always prompted for interactively rather than accepted as arguments, keeping secrets out of shell history and process listings.",
-          "href": "https://github.com/BPForbes/KeyQuorum/pull/5",
-          "identity": "pr:BPForbes/KeyQuorum#5"
         }
       ],
       "source": "github",
-      "fetchedAt": "2026-12-07T17:01:50.023Z"
+      "fetchedAt": "2026-12-24T12:29:26.847Z"
     },
     "qpu": {
       "repository": "BPForbes/BPForbes.QPU.github.io",
@@ -620,7 +638,7 @@ const GENERATED_PROJECT_METADATA = {
       ],
       "generatedTimelineEvents": [],
       "source": "contract",
-      "fetchedAt": "2026-12-07T17:01:47.697Z"
+      "fetchedAt": "2026-12-24T12:29:24.838Z"
     }
   }
 };

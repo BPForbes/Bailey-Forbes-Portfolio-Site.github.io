@@ -80,6 +80,7 @@ const options = {
     resolve(root, "src", "site.ts"),
     resolve(root, "src", "contact.ts"),
     resolve(root, "src", "newsletter.ts"),
+    resolve(root, "src", "whatif.ts"),
   ],
   outdir,
   bundle: true,

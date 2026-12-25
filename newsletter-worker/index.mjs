@@ -134,6 +134,15 @@ export function topicsFor(env, keys) {
  */
 export const topicMap = (env) => topicsFor(env, Object.keys(PROJECTS));
 
+/**
+ * Projects added after people had subscribed. Their Resend topics are Opt-out, so a
+ * contact who never set one does not get it, and the preferences page reads it as off.
+ */
+const OFF_UNTIL_CHOSEN = new Set(['devops-team']);
+
+/** Whether a contact's setting for a project topic (undefined when never set) sends them its releases. */
+const projectIsOn = (project, setting) => (OFF_UNTIL_CHOSEN.has(project) ? setting === 'opt_in' : setting !== 'opt_out');
+
 /** Role id to Resend topic id, for the roles ROLE_LABELS knows. A role without one is never emailed. */
 export const roleTopicMap = (env) => topicsFor(env, Object.keys(ROLE_LABELS));
 
@@ -669,8 +678,8 @@ async function preferences(request, env) {
       if (!listed.ok) return reply(502, 'Could not read your choice just now. Please try again later.');
       const settings = (await listed.json())?.data;
       const subscription = new Map((Array.isArray(settings) ? settings : []).map((item) => [item?.id, item?.subscription]));
-      // A topic the contact never set follows its default, which is on.
-      const projects = [...map].filter(([, id]) => subscription.get(id) !== 'opt_out').map(([project]) => project);
+      // A topic the contact never set follows its default (projectIsOn).
+      const projects = [...map].filter(([project, id]) => projectIsOn(project, subscription.get(id))).map(([project]) => project);
       // Unlike a project, an experience topic nobody set is off.
       const experienceId = experienceTopic(env);
       const experience = Boolean(experienceId) && subscription.get(experienceId) === 'opt_in';

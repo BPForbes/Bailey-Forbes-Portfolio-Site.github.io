@@ -16,6 +16,8 @@ import {
   mirrorOnEdit,
   mirrorOnFilter,
   mirrorReset,
+  projectChoice,
+  restoredTicks,
 } from "../modules/newsletter-mirror.js";
 import { choiceBody, choiceRowsOf, freshManageToken } from "../modules/newsletter-api.js";
 import { ROLE_LABELS, TOPIC_LABELS, chosenIds } from "../newsletter-worker/topics.mjs";
@@ -60,7 +62,7 @@ test("mirrorMatches compares the boxes with the filter regardless of order", () 
 test("the home page's roles and release tiles are what the Worker knows", () => {
   assert.deepEqual(roles.map((role) => role.id).sort(), Object.keys(ROLE_LABELS).sort());
   assert.ok(roles.every((role) => role.topics.length > 0), "every role carries a topic");
-  assert.deepEqual(projects.map((project) => project.id), ["flinstone", "qpu", "keyquorum", "homework-central"]);
+  assert.deepEqual(projects.map((project) => project.id), ["flinstone", "qpu", "keyquorum", "homework-central", "devops-team"]);
 });
 
 test("roles and projects match any chosen topic; no topic is everything", () => {
@@ -113,4 +115,22 @@ test("a save's fresh manage token is used only when it has the signed shape", ()
   assert.equal(freshManageToken({ manage: "eyJwIjoibSJ9.c2ln-_" }), "eyJwIjoibSJ9.c2ln-_");
   assert.equal(freshManageToken({}), undefined);
   for (const manage of ["", "no-dot", "a.b.c", "a.b\"><x>", "a b.c", 3, `${"a".repeat(2048)}.b`]) assert.equal(freshManageToken({ manage }), undefined, String(manage));
+});
+
+test("projects ticked by name add to the projects the topics match, in page order", () => {
+  assert.equal(projectChoice(projects, [], []), undefined, "nothing chosen is every project");
+  assert.deepEqual(projectChoice(projects, [], ["qpu"]), ["qpu"]);
+  assert.deepEqual(projectChoice(projects, ["ci-cd"], []), ["devops-team"]);
+  assert.deepEqual(projectChoice(projects, ["ci-cd"], ["qpu"]), ["qpu", "devops-team"]);
+  assert.deepEqual(projectChoice(projects, ["ci-cd"], ["devops-team"]), ["devops-team"]);
+  assert.deepEqual(projectChoice(projects, [], ["nope"]), [], "an unknown id is never sent");
+});
+
+test("a stored subscription ticks only the projects its topics do not account for", () => {
+  const older = ["flinstone", "qpu", "keyquorum", "homework-central"];
+  assert.deepEqual(restoredTicks(projects, [], [...older, "devops-team"], true), []);
+  assert.deepEqual(restoredTicks(projects, [], older, false), older, "a reader from before DevOps keeps it off");
+  assert.deepEqual(projectChoice(projects, [], restoredTicks(projects, [], older, false)), older);
+  assert.deepEqual(restoredTicks(projects, ["ci-cd"], ["qpu", "devops-team"], false), ["qpu"]);
+  assert.deepEqual(restoredTicks(projects, [], [], false), [], "experience updates only");
 });

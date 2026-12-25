@@ -29,6 +29,11 @@ const TILES = {
     paths: ["M4 10 H36", "M4 10 L20 30", "M36 10 L20 30"],
     flow: "M4 10 L20 30 L36 10",
     flowLength: 44
+  },
+  loop: {
+    paths: ["M20 20 C14 8 4 10 4 20 C4 30 14 32 20 20 C26 8 36 10 36 20 C36 30 26 32 20 20"],
+    flow: "M20 20 C14 8 4 10 4 20 C4 30 14 32 20 20 C26 8 36 10 36 20 C36 30 26 32 20 20",
+    flowLength: 90
   }
 };
 function isMotifKey(value) {

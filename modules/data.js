@@ -7,7 +7,8 @@ const PORTFOLIO = {
     flinstone: "Flinstone Kernel",
     keyquorum: "KeyQuorum",
     qpu: "QPU",
-    "mitm-lab": "Extending MiTM via reverse shells"
+    "mitm-lab": "Extending MiTM via reverse shells",
+    "devops-team": "DevOps Multi-Agent Team"
   },
   projectOrder: [
     "emr",
@@ -15,6 +16,7 @@ const PORTFOLIO = {
     "flinstone",
     "homework-central",
     "keyquorum",
+    "devops-team",
     "mitm-lab"
   ],
   languages: {
@@ -47,6 +49,11 @@ const PORTFOLIO = {
       { name: "CSS", pct: 6.1, color: "#c98a4a" },
       { name: "JavaScript", pct: 0.8, color: "#f1e05a" },
       { name: "HTML", pct: 0.7, color: "#e34c26" }
+    ],
+    "devops-team": [
+      { name: "JavaScript", pct: 86.9, color: "#f1e05a" },
+      { name: "TypeScript", pct: 13, color: "#3178c6" },
+      { name: "Shell", pct: 0.1, color: "#7ea36a" }
     ]
   },
   events: [
@@ -663,6 +670,166 @@ const PORTFOLIO = {
       title: "Co-signed sudo and in-library slot provisioning (ABI 7)",
       detail: "`kq_slot_seal` lets an embedder make a slot token from an account's own keys without the `keyquorum-device` CLI, and `kq_sudo_sign` / `kq_sudo_verify` give an elevation two signatures, the invoking account's and Root's, passing only when both verify.",
       href: "https://github.com/BPForbes/KeyQuorum/pull/194"
+    },
+    {
+      date: "2026-11-05",
+      kind: "release",
+      project: "devops-team",
+      title: "First version: skill, language setup and Claude mod",
+      detail: "The repository opens with the team skill, a file that says what build, test, lint and scan mean for each language, and a mod that holds back `git push` until the person allows it.",
+      href: "https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/commit/13ad2ff7a2822abb5d44730309ebd4644f77bbb6"
+    },
+    {
+      date: "2026-11-05",
+      kind: "feature",
+      project: "devops-team",
+      title: "Install by chat through an MCP server",
+      detail: "An assistant can set up a project by talking to the server. The same day adds setup data for services such as Docker and cloud hosts, a sandbox, linked change stories, a cleanup skill with clean-code rules, and an optional Lean 4 proof step.",
+      href: "https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/commit/58dc91ab324a1d0ae7a56b452237da9b2a5bcf34"
+    },
+    {
+      date: "2026-11-20",
+      kind: "feature",
+      project: "devops-team",
+      title: "Repository mind map",
+      detail: "A map of the project\u2019s modules, files, functions and docs that an agent reads before it opens files.",
+      href: "https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/pull/1"
+    },
+    {
+      date: "2026-11-20",
+      kind: "feature",
+      project: "devops-team",
+      title: "Comment rules and project standards",
+      detail: "A lint gate, a comment audit and a `standards.json` that sets limits such as function size and nesting, with overrides for each project.",
+      href: "https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/pull/2"
+    },
+    {
+      date: "2026-11-24",
+      kind: "feature",
+      project: "devops-team",
+      title: "The person outranks every agent",
+      detail: "Client authority, an identity for each agent, and the `/devops` command modes.",
+      href: "https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/pull/7"
+    },
+    {
+      date: "2026-11-24",
+      kind: "feature",
+      project: "devops-team",
+      title: "Goal board and checked hand-offs",
+      detail: "Hand-offs become JSON messages that a server checks, records and routes. Work is assigned to named agents, and a team cannot judge what it wrote. Built across pull requests 9, 10 and 11.",
+      href: "https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/pull/9"
+    },
+    {
+      date: "2026-11-24",
+      kind: "feature",
+      project: "devops-team",
+      title: "Team leads and Scrum meetings",
+      detail: "Team leads run planning, daily scrums, refinement and retrospectives, and sign their team\u2019s work done.",
+      href: "https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/pull/25"
+    },
+    {
+      date: "2026-11-25",
+      kind: "feature",
+      project: "devops-team",
+      title: "On and off switch",
+      detail: "`/devops on` and `/devops off` turn the whole skill on or off, and the choice lasts between sessions.",
+      href: "https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/pull/27"
+    },
+    {
+      date: "2026-11-25",
+      kind: "feature",
+      project: "devops-team",
+      title: "Business Analyst and a joint Sprint Review",
+      detail: "The person becomes the Agile client. A Business Analyst keeps their goals, and all the teams share one Sprint Review.",
+      href: "https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/pull/29"
+    },
+    {
+      date: "2026-11-28",
+      kind: "feature",
+      project: "devops-team",
+      title: "Autopilot sprints and a dashboard",
+      detail: "Sprints follow one another until the client is satisfied. Each agent gets a catalog of the code its work touches, and a dashboard shows the run.",
+      href: "https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/pull/31"
+    },
+    {
+      date: "2026-11-28",
+      kind: "release",
+      project: "devops-team",
+      title: "Version 0.2.0",
+      detail: "Versioning for the project itself, with 0.2.0 as its first tagged version.",
+      href: "https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/pull/32"
+    },
+    {
+      date: "2026-12-08",
+      kind: "feature",
+      project: "devops-team",
+      title: "Approvals that cannot be skipped",
+      detail: "A publication gate and a chain of recorded signatures from teammate to client. This brings the 0.3.0 version number to main.",
+      href: "https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/pull/33"
+    },
+    {
+      date: "2026-12-08",
+      kind: "feature",
+      project: "devops-team",
+      title: "Work items and permissions",
+      detail: "Each role gets its own commands and permissions, work gets tracked items, and a goal closes at a stated level.",
+      href: "https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/pull/34"
+    },
+    {
+      date: "2026-12-08",
+      kind: "feature",
+      project: "devops-team",
+      title: "Claude Code, Cursor and Codex from one role registry",
+      detail: "Twelve roles live in one file, and setup writes the right agents for each of the three hosts.",
+      href: "https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/pull/36"
+    },
+    {
+      date: "2026-12-08",
+      kind: "feature",
+      project: "devops-team",
+      title: "Goal completion lifecycle",
+      detail: "The path from a finished goal to the client\u2019s decision. The pull request says seven agent teams built it with the skill itself.",
+      href: "https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/pull/37"
+    },
+    {
+      date: "2026-12-08",
+      kind: "feature",
+      project: "devops-team",
+      title: "Replacing agents that ignore the client",
+      detail: "An agent that skips or argues past an order is replaced, and its work is handed on. Adds strictness levels.",
+      href: "https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/pull/40"
+    },
+    {
+      date: "2026-12-08",
+      kind: "feature",
+      project: "devops-team",
+      title: "Project memory",
+      detail: "A log of the person\u2019s feedback and overrides that later sessions read.",
+      href: "https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/pull/41"
+    },
+    {
+      date: "2026-12-10",
+      kind: "feature",
+      project: "devops-team",
+      title: "Project map with boundaries",
+      detail: "Symbol search, a ranked map and module boundaries. The pull request reports its example falling from 28,971 to 9,156 tokens.",
+      href: "https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/pull/42"
+    },
+    {
+      date: "2026-12-10",
+      kind: "feature",
+      project: "devops-team",
+      title: "A shared sprint clock",
+      detail: "Agents share one virtual day and tick. The clock stops at each meeting until the team lead holds it or the client waives it.",
+      href: "https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/pull/43"
+    },
+    {
+      date: "2026-12-24",
+      kind: "release",
+      project: "devops-team",
+      title: "Version 0.3.0",
+      detail: "Tags main as it stood after the 10 December work: recorded approvals, work items and permissions, project memory, and the shared sprint clock.",
+      href: "https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/commit/99a46472327cdfd4c5e79f102a08f06713132b6a"
     }
   ],
   namedReleases: {

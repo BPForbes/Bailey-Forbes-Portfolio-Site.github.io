@@ -19,6 +19,8 @@
       "keyquorum": "1bb39e6f-f517-4b5c-9e53-1b302a34d290",
       "qpu": "7db86798-c74f-4a53-bd23-d950c77b0d31",
       "homework-central": "8f4cc170-2dc4-4238-9fc1-503b9745350d",
+      // Added after people had subscribed, so its topic is Opt-out: only a reader who chooses it gets it.
+      "devops-team": "e0f8563d-9013-4237-a921-a08bc924bd42",
       // Not a project: experience updates, off unless a reader ticks them (README, "Experience updates").
       // Without it, a sign-up that ticks "Experience updates" is refused.
       "experience": "30dcf034-4ab0-4b3e-81b2-02e86f86c7b0"
