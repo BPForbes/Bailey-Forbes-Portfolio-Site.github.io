@@ -4534,7 +4534,7 @@ body.guest-overlay-open {
 }
 
 .object[data-object="keys"] .cover {
-  aspect-ratio: 1;
+  aspect-ratio: 64 / 62;
 }
 
 .object-body {
@@ -4822,8 +4822,8 @@ body.guest-overlay-open {
   left: calc(-60 * var(--u));
   top: calc(-50 * var(--u));
   width: calc(120 * var(--u));
-  height: calc(230 * var(--u));
-  transform-origin: 50% 21.7%;
+  height: calc(250 * var(--u));
+  transform-origin: 50% 20%;
 }
 
 .usb-light {
@@ -4832,6 +4832,35 @@ body.guest-overlay-open {
 
 .usb-light.is-on {
   fill: #3ee6a5;
+}
+
+.usb-light.is-wrong {
+  fill: #ff4d42;
+}
+
+/* Red, and a cross: the colour is not the only sign. */
+.lamp-no {
+  opacity: 0;
+}
+
+.lamp-no.is-shown {
+  opacity: 1;
+}
+
+.lamp-no circle {
+  fill: #cf2318;
+}
+
+.lamp-no path {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+}
+
+[data-object="keys"] .object-controls {
+  height: auto;
+  min-height: 2.75rem;
 }
 
 .cord,
@@ -4848,16 +4877,16 @@ body.guest-overlay-open {
 }
 
 .usb-button {
-  left: calc((var(--x) - 98) * var(--u));
-  top: calc(240 * var(--u));
-  width: calc(196 * var(--u));
-  height: calc(388 * var(--u));
+  left: calc((var(--x) - 32) * var(--u));
+  top: calc(306 * var(--u));
+  width: calc(64 * var(--u));
+  height: calc(308 * var(--u));
   padding: 0;
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   background: none;
-  cursor: pointer;
-  touch-action: manipulation;
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
 }
 
 .usb-button:focus-visible {

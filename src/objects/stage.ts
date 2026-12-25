@@ -68,8 +68,10 @@ export interface Hold {
   /** The same thing for the keyboard. */
   button: HTMLButtonElement;
   down?(at: Point): void;
-  move?(at: Point): void;
-  up?(): void;
+  /** `finger` is true when it is not a mouse: the page may be about to scroll. */
+  move?(at: Point, finger: boolean): void;
+  /** `lost` is true when the browser took the pointer away, to scroll the page. */
+  up?(lost: boolean): void;
   press(): void;
   nudge(x: number, y: number): void;
 }
@@ -238,14 +240,14 @@ export function mountStage(host: HTMLElement, kind: ObjectKind): void {
       });
       grip.addEventListener("pointermove", (raw) => {
         const event = raw as PointerEvent;
-        if (event.pointerId === id) move?.(stage.at(event));
+        if (event.pointerId === id) move?.(stage.at(event), event.pointerType !== "mouse");
       });
       const end = (raw: Event): void => {
         if ((raw as PointerEvent).pointerId !== id) return;
         id = null;
         one.held -= 1;
         if (one.held === 0) body.classList.remove("is-held");
-        up?.();
+        up?.(raw.type === "pointercancel");
         touched();
       };
       grip.addEventListener("pointerup", end);

@@ -2,7 +2,7 @@
 // and where the disk's clusters are. How they look and move is checked by eye.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createRing, LINGER, opens, standing } from "../modules/objects/quorum.js";
+import { createRing, departmentOf, DEPARTMENTS, LINGER, openDepartments, opens, refusal, RULE, standing } from "../modules/objects/quorum.js";
 import { armAngle, ARM, clusterAt, clusterPlace, CLUSTERS, headAt, INNER, OUTER, PIVOT } from "../modules/objects/clusters.js";
 
 test("any two of the three keys open the lock, and one never does", () => {
@@ -47,11 +47,66 @@ test("a pressed key stays in until it is pressed again, with the pointer on it o
   assert.deepEqual(ring.in, [false, false, false]);
 });
 
-test("the line of text says who is in and whether it is enough", () => {
-  const names = ["Engineering", "Finance", "Security"];
-  assert.match(standing(names, [false, true, false]), /^Finance is in\. One is never enough/);
-  assert.match(standing(names, [true, false, true]), /^Engineering and Security are in\. Two of three/);
-  assert.match(standing(names, [true, true, true]), /All three/);
+test("two people open their department, and two departments open the master lock, for all 512 sets of keys", () => {
+  for (let set = 0; set < 512; set++) {
+    const keys = Array.from({ length: 9 }, (_, key) => Boolean(set & (1 << key)));
+    const open = openDepartments(keys);
+    open.forEach((yes, i) => assert.equal(yes, keys.slice(i * 3, i * 3 + 3).filter(Boolean).length >= 2));
+    const text = standing(keys);
+    assert.equal(/master lock opens\.$/.test(text), opens(open), text);
+    assert.equal(text === RULE, set === 0, text);
+  }
+  assert.equal(new Set(DEPARTMENTS.flatMap((d) => d.people)).size, 9);
+});
+
+test("a key counts in its own department and in no other", () => {
+  for (let key = 0; key < 9; key++) {
+    for (let department = 0; department < 3; department++) {
+      for (let set = 0; set < 512; set++) {
+        const ring = createRing(9);
+        for (let other = 0; other < 9; other++) if (other !== key && set & (1 << other)) ring.press(other);
+        const before = [...ring.in];
+        const how = ring.put(key, department, department * 3);
+        if (departmentOf(key) === department) {
+          assert.equal(how, "right");
+          assert.deepEqual(ring.in, before.map((yes, i) => yes || i === key));
+          continue;
+        }
+        assert.deepEqual(ring.in, before);
+        const port = ring.guests[key];
+        assert.equal(how, port === null ? "full" : "wrong");
+        assert.equal(port === null, before.slice(department * 3, department * 3 + 3).every(Boolean));
+        if (port === null) continue;
+        assert.ok(departmentOf(port) === department && !before[port]);
+        ring.press(port);
+        assert.equal(ring.guests[key], null, "the owner of the port comes first");
+        assert.equal(ring.in[port], true);
+      }
+    }
+  }
+  assert.equal(refusal(3, 0), "Linnea’s key belongs to Finance. It doesn’t count in Engineering.");
+});
+
+test("two keys never share a port, and a key is only in one place", () => {
+  const ring = createRing(9);
+  assert.equal(ring.put(3, 0, 0), "wrong");
+  assert.equal(ring.put(6, 0, 0), "wrong");
+  assert.notEqual(ring.guests[3], ring.guests[6]);
+  ring.put(3, 2, 8);
+  assert.equal(departmentOf(ring.guests[3]), 2);
+  ring.point(3);
+  assert.equal(ring.guests[3], null);
+  assert.equal(ring.in[3], true);
+  ring.take(3);
+  assert.equal(ring.in[3], false);
+});
+
+test("the line of text says who is in and what is still missing", () => {
+  const keys = (...who) => DEPARTMENTS.flatMap((d) => d.people.map((name) => who.includes(name)));
+  assert.equal(standing(keys("Yuki")), "Engineering has Yuki. It needs two people.");
+  assert.equal(standing(keys("Yuki", "Ilse")), "Engineering has Yuki and Security has Ilse. Each department needs two people.");
+  assert.equal(standing(keys("Yuki", "Matteo", "Ilse")), "Engineering is open. One more department opens the master lock.");
+  assert.equal(standing(keys("Yuki", "Matteo", "Ilse", "Anselm")), "Engineering and Security are open, so the master lock opens.");
 });
 
 test("every cluster is where the disk says it is, and the arm can reach it", () => {

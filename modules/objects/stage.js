@@ -138,14 +138,14 @@ function mountStage(host, kind) {
       });
       grip.addEventListener("pointermove", (raw) => {
         const event = raw;
-        if (event.pointerId === id) move?.(stage.at(event));
+        if (event.pointerId === id) move?.(stage.at(event), event.pointerType !== "mouse");
       });
       const end = (raw) => {
         if (raw.pointerId !== id) return;
         id = null;
         one.held -= 1;
         if (one.held === 0) body.classList.remove("is-held");
-        up?.();
+        up?.(raw.type === "pointercancel");
         touched();
       };
       grip.addEventListener("pointerup", end);
