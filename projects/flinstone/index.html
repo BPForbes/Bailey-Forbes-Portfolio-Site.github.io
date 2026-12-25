@@ -193,6 +193,31 @@
             </p>
           </section>
 
+          <section class="prose" aria-labelledby="fl-machine-title">
+            <h2 id="fl-machine-title">Inside the machine</h2>
+            <p>
+              A kernel sits between a computer’s parts and the work it has to do. It reaches each part through
+              a driver, a small piece of code that knows that one part. A key you press goes through the
+              keyboard’s driver to the kernel. The kernel then uses the screen’s driver to show the letter.
+              A disk is read when the kernel asks for it, in blocks of 512 bytes.
+            </p>
+            <p>
+              Work waits in four lanes: urgent, normal, background and idle. The kernel takes the most urgent
+              work first. In each lane, the work that has waited longest goes first. Work moved to another
+              lane joins the end of it.
+            </p>
+            <div class="object object-live" data-object="machine">
+              <p class="object-about">
+                This is an illustration. It puts parts of different builds of Flinstone in one picture, and it
+                runs far slower than the real thing: the real clock ticks about 100 times a second. The network
+                card stands for a simulated one, and some of the work on the cards is still only planned.
+                Pulling a driver out just shows what it does. The real kernel sets up its drivers when it starts.
+              </p>
+              <div class="cover" data-object-stage></div>
+              <p class="object-note" data-object-note role="status">Press a key, the disk, the network card or the clock. Pull out a driver, or move a card to another lane.</p>
+            </div>
+          </section>
+
           <section class="prose" aria-labelledby="fl-room-title">
             <h2 id="fl-room-title">Messages and files between computers</h2>
             <p>
@@ -216,23 +241,23 @@
           </section>
 
           <section class="prose" aria-labelledby="files-title">
-            <h2 id="files-title">Commands you can see</h2>
+            <h2 id="files-title">Files on the disk</h2>
             <p>
-              Flinstone’s shell works on two kinds of storage. Commands such as <code>dir</code>, <code>cat</code>,
-              <code>mv</code> and <code>mkdir</code> work on ordinary files and folders. <code>diskput</code>,
-              <code>diskget</code> and <code>diskdel</code> work on a FAT32 disk volume. It is cut into clusters, here
-              of 512 bytes each. A file of 1,900 bytes needs four of them. They need not lie side by side: a table on the volume
-              says which cluster comes next.
+              Flinstone works with two kinds of storage. One is ordinary files in folders. The other is a FAT32
+              disk volume. Storing a file on the volume makes a copy, and the original stays in its folder.
+            </p>
+            <p>
+              The volume is cut into blocks of equal size, called clusters. With blocks of 512 bytes, a file of 1,900 bytes
+              needs four. A new file takes the first free blocks, so its parts need not lie side by side. A table on
+              the volume links each block to the next. When the file is deleted, its blocks are free again.
             </p>
             <div class="object object-live" data-object="files">
               <p class="object-about">
-                This is an illustration, and the files in it are made up. It shows 32 clusters; a real
-                volume has many more. The commands and the messages are the shell’s own.
-                The live lab on this page runs the real shell.
+                This is an illustration, and the files in it are made up. It shows 32 blocks of 512 bytes. A real volume
+                has many more, and they can be larger.
               </p>
               <div class="cover" data-object-stage></div>
-              <div class="object-controls" data-object-controls></div>
-              <p class="object-note" data-object-note role="status">Choose a command, or drag a paper. Commands use the paper with the clip.</p>
+              <p class="object-note" data-object-note role="status">Press a paper to put a copy on the volume, or to take its copy off. You can also drag the papers and the blocks.</p>
             </div>
           </section>
 

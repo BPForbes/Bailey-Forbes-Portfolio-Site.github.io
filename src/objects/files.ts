@@ -1,23 +1,23 @@
 /**
- * Flinstone's file commands as things you can touch: a folder with three
- * papers, a second folder, and a volume with room for 32 clusters. A command
- * does to the things what it does to the files, and dragging a paper types the
- * command that does the same. What is true at any moment is in files-rules.ts;
- * this file only shows it.
+ * Flinstone's two kinds of storage as things you can touch: papers in two
+ * folders, and a volume with room for 32 blocks. A paper that goes onto the
+ * volume leaves a copy there, cut into blocks that are linked to each other.
+ * What is true at any moment is in files-rules.ts; this file only shows it.
  *
- * Left alone, the papers stir, and now and then a command runs by itself. As
- * soon as a visitor takes part, only the visitor's commands count.
+ * Left alone, the papers stir, and now and then one of them moves, is stored or
+ * is taken off the volume. As soon as a visitor takes part, only the visitor's
+ * actions count.
  */
 import {
-  chainOf, CLUSTERS, clustersFor, entryOf, FOLDER, idleLine, lineFor, PAPERS, run, START, VERBS,
-  type Desk, type Reply, type Verb,
+  chainOf, CLUSTERS, clustersFor, count, describe, entryOf, FOLDERS, idleNext, PAPERS, perform, placeFor, START,
+  type Act, type Desk, type Reply,
 } from "./files-rules.js";
 import { between, clamp, ease, Spring, type ObjectKind, type Point } from "./stage.js";
 
-const [WIDTH, HEIGHT] = [640, 652];
+const [WIDTH, HEIGHT] = [640, 684];
 /** After a visitor, how long before the desk goes about its own business again. */
 const QUIET = 7;
-/** How far a paper has to be pulled before it is a drag and not a press. */
+/** How far a thing has to be pulled before it is a drag and not a press. */
 const PULLED = 9;
 /** A paper as it is drawn, and how large it is while it lies in a folder. */
 const [WIDE, TALL, SMALL] = [256, 320, 0.54];
@@ -27,25 +27,27 @@ const RAISED = 98;
 const INK = ["#1f5fd0", "#0e7c78", "#8a3a8f"] as const;
 const CHAIN = ["#9dbdf8", "#86d8d2", "#e2ace6"] as const;
 
-/** Where the clip sits: clear of the name, and of the paper that lies over this one. */
-const CLIP = [166, 184, 234] as const;
-
 /** The wells of the volume, eight to a row. */
 const ROW = 8;
 const wellAt = (cluster: number): Point => ({ x: 68 + (cluster % ROW) * 72, y: 424 + Math.floor(cluster / ROW) * 48 });
+/** Where the volume begins, and the only place for each file's name plate. */
+const VOLUME = 352;
+const SLOT = [120, 320, 520] as const;
+const PLATE = 605;
 /** Where a copy of a paper comes apart on its way to the volume. */
 const BREAK = { x: 320, y: 268 };
-const pieceAt = (piece: number, of: number): Point => {
-  const rows = Math.ceil(of / 2);
+const rowsOf = (pieces: number): number => Math.ceil(pieces / 2);
+/** The pieces of a file while they are together, two to a row, around a point. */
+const pieceAt = (piece: number, of: number, { x, y }: Point): Point => {
   const alone = piece === of - 1 && of % 2 === 1;
-  return { x: BREAK.x + (alone ? 0 : piece % 2 ? 33 : -33), y: BREAK.y + (Math.floor(piece / 2) - (rows - 1) / 2) * 40 };
+  return { x: x + (alone ? 0 : piece % 2 ? 33 : -33), y: y + (Math.floor(piece / 2) - (rowsOf(of) - 1) / 2) * 40 };
 };
 
 interface Pose extends Point {
   readonly turn: number;
   readonly size: number;
 }
-const DESK_X = [101, 207, 325] as const;
+const DESK_X = [97, 214, 330] as const;
 const DESK_Y = [174, 165, 177] as const;
 const DESK_TURN = [-1.6, 0.7, 1.4] as const;
 const TEAM_X = 526;
@@ -63,9 +65,9 @@ function restOf(desk: Desk, file: number): Pose {
 const SOFT = [10, 7, 4, 1, -2, -5] as const;
 
 const paper = (file: number, kind: string): string => {
-  const { name, lines } = PAPERS[file] ?? { name: "", lines: [] };
+  const { name, bytes } = PAPERS[file] ?? { name: "", bytes: 0 };
   const sheet = `<rect width="${WIDE}" height="${TALL}" rx="7"`;
-  const bars = [[96, 150], [128, 196], [160, 172], [192, 208], [224, 120]];
+  const bars = [[124, 150], [152, 196], [180, 172], [208, 208], [236, 120]];
   return `
 <svg class="object-part files-paper" ${kind}="${file}" viewBox="0 0 ${WIDE} ${TALL}" aria-hidden="true" focusable="false">
   <g data-shade>${SOFT.map((by) => `<rect x="${7 - by}" y="${9 - by}" width="${WIDE + by * 2}" height="${TALL + by * 2}" rx="${8 + Math.max(0, by)}" fill="#060c1a" opacity=".07"/>`).join("")}</g>
@@ -73,21 +75,21 @@ const paper = (file: number, kind: string): string => {
   ${sheet} fill="url(#files-paper)"/>
   <path d="M0 60V7Q0 0 7 0H${WIDE - 7}Q${WIDE} 0 ${WIDE} 7V60Z" fill="${INK[file]}"/><path d="M0 60V7Q0 0 7 0H${WIDE - 7}Q${WIDE} 0 ${WIDE} 7V60Z" fill="url(#files-shine)"/>
   <text x="13" y="42" font-size="34.5" font-weight="600" fill="#fff">${name}</text>
-  <g data-bars>${bars.map(([y, width]) => `<rect x="18" y="${y}" width="${width}" height="8" rx="4" fill="#a5b0c2"/>`).join("")}</g>
-  ${lines.map((_, line) => `<text data-word x="18" y="${106 + line * 46}" font-size="${line === 0 ? 27 : 25}" font-weight="${line === 0 ? 600 : 400}" fill="#10151c" xml:space="preserve"></text>`).join("")}
+  <text x="13" y="101" font-size="34" font-weight="500" fill="#10151c">${count(bytes, "byte")}</text>
+  ${bars.map(([y, width]) => `<rect x="18" y="${y}" width="${width}" height="8" rx="4" fill="#a5b0c2"/>`).join("")}
   ${sheet} fill="none" stroke="url(#o-edge)" stroke-width="2"/>
-  <g data-clip transform="translate(${CLIP[file]} -20)" fill="none" stroke-linecap="round"><path d="M5 46V14A9 9 0 0 1 23 14V66A13 13 0 0 1-3 66V22" stroke="#0a1222" stroke-opacity=".45" stroke-width="6" transform="translate(3 4)"/><path d="M5 46V14A9 9 0 0 1 23 14V66A13 13 0 0 1-3 66V22" stroke="#4d5a72" stroke-width="6.5"/><path d="M5 46V14A9 9 0 0 1 23 14V66A13 13 0 0 1-3 66V22" stroke="#e9eef5" stroke-width="3.6"/></g>
 </svg>`;
 };
 
-const chip = (file: number, piece: number, kind: string): string => `
-<svg class="object-part files-chip" ${kind} viewBox="-32 -20 66 44" aria-hidden="true" focusable="false">
+/** A block, drawn around its middle. */
+const face = (file: number, piece: number): string => `
   <rect x="-25" y="-11" width="58" height="34" rx="5" fill="#040914" opacity=".5"/>
   <rect x="-29" y="-13" width="58" height="34" rx="5" fill="${INK[file]}"/><rect x="-29" y="-13" width="58" height="34" rx="5" fill="#050b1a" opacity=".5"/>
   <rect x="-29" y="-17" width="58" height="33" rx="5" fill="${INK[file]}"/><rect x="-29" y="-17" width="58" height="33" rx="5" fill="url(#files-shine)"/>
   <rect x="-28.2" y="-16.2" width="56.4" height="31.4" rx="4.4" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="1.4"/>
-  <text y="7" font-size="21" font-weight="700" text-anchor="middle" fill="#fff">${piece + 1}</text>
-</svg>`;
+  <text y="7" font-size="21" font-weight="700" text-anchor="middle" fill="#fff">${piece + 1}</text>`;
+const chip = (file: number, piece: number): string =>
+  `<svg class="object-part files-chip" data-chip viewBox="-32 -20 66 44" aria-hidden="true" focusable="false">${face(file, piece)}</svg>`;
 
 const layer = (inside: string, className = "", more = ""): string =>
   `<svg class="object-layer ${className}" ${more} viewBox="0 0 ${WIDTH} ${HEIGHT}" aria-hidden="true" focusable="false">${inside}</svg>`;
@@ -117,8 +119,22 @@ const wells = Array.from({ length: CLUSTERS }, (_, cluster) => {
   return `<rect x="${x - 32}" y="${y - 19}" width="64" height="38" rx="7" fill="url(#files-rim)"/><rect x="${x - 30.5}" y="${y - 18}" width="61" height="35" rx="6" fill="#040812"/><rect x="${x - 27.5}" y="${y - 12.5}" width="58" height="29.5" rx="5" fill="url(#files-well)"/>`;
 }).join("");
 
-const SLOT = [120, 320, 520] as const;
 const PIECES = PAPERS.flatMap((one, file) => Array.from({ length: clustersFor(one.bytes) }, (_, piece) => ({ file, piece })));
+
+/** The name plate of a file on the volume, drawn around its slot. */
+const plate = (file: number): string => {
+  const { name, bytes } = PAPERS[file] ?? { name: "", bytes: 0 };
+  const x = (SLOT[file] ?? 0) - 91;
+  return `
+<g data-plate><rect x="${x + 3}" y="${PLATE + 4}" width="182" height="50" rx="5" fill="#0a1222" opacity=".4"/>
+  <rect x="${x + 1}" y="${PLATE + 1.5}" width="182" height="50" rx="5" fill="#8d9ab0"/><rect x="${x}" y="${PLATE}" width="182" height="50" rx="5" fill="url(#files-paper)"/>
+  <path d="M${x + 11} ${PLATE}V${PLATE + 50}H${x + 5}Q${x} ${PLATE + 50} ${x} ${PLATE + 45}V${PLATE + 5}Q${x} ${PLATE} ${x + 5} ${PLATE}Z" fill="${INK[file]}"/>
+  <rect x="${x}" y="${PLATE}" width="182" height="50" rx="5" fill="none" stroke="url(#o-edge)" stroke-width="1.6"/>
+  <text x="${x + 20}" y="${PLATE + 21}" font-size="19.5" font-weight="600" fill="#10151c">${name.toUpperCase()}</text>
+  <text x="${x + 20}" y="${PLATE + 42}" font-size="18.5" fill="#10151c">${count(clustersFor(bytes), "block")}</text>
+  <circle cx="${x + 165}" cy="${PLATE + 35}" r="10.5" fill="url(#files-grey)"/><path d="M${x + 161} ${PLATE + 31}l8 8m0-8l-8 8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+</g>`;
+};
 
 const MARKUP = `
 ${layer(`
@@ -132,45 +148,46 @@ ${layer(`
     <linearGradient id="files-grey" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7d8ba4"/><stop offset=".4" stop-color="#56637c"/><stop offset="1" stop-color="#364158"/></linearGradient>
     <linearGradient id="files-grey-in" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d6a83"/><stop offset="1" stop-color="#232c40"/></linearGradient>
   </defs>
-  ${back(18, 392, 92, 118, "files-card-in")}`, "files-back")}
-${layer(back(432, 188, 92, 76, "files-grey-in"), "files-back", "data-team")}
-<div class="files-shake" data-tray>
+  ${back(18, 392, 92, 118, "files-card-in")}${back(432, 188, 92, 76, "files-grey-in")}`, "files-back")}
 ${layer(`
-  <rect ${TRAY} height="280" rx="16" fill="#060c1a" opacity=".16" transform="translate(9 9)"/><rect ${TRAY} height="280" rx="16" fill="#060c1a" opacity=".3" transform="translate(5 5)"/>
-  <rect ${TRAY} height="282" rx="16" fill="#46536b"/><g filter="url(#o-cast)"><rect ${TRAY} height="280" rx="16" fill="url(#o-steel)"/></g><rect ${TRAY} height="280" rx="16" fill="none" stroke="url(#o-edge)" stroke-width="2.4"/>
-  <text x="32" y="387" font-size="20" font-weight="600" fill="#10151c">volume</text><text x="608" y="387" font-size="20" font-weight="500" text-anchor="end" fill="#10151c">512 bytes in each cluster</text>
+  <rect ${TRAY} height="308" rx="16" fill="#060c1a" opacity=".16" transform="translate(9 9)"/><rect ${TRAY} height="308" rx="16" fill="#060c1a" opacity=".3" transform="translate(5 5)"/>
+  <rect ${TRAY} height="310" rx="16" fill="#46536b"/><g filter="url(#o-cast)"><rect ${TRAY} height="308" rx="16" fill="url(#o-steel)"/></g><rect ${TRAY} height="308" rx="16" fill="none" stroke="url(#o-edge)" stroke-width="2.4"/>
+  <text x="32" y="387" font-size="20" font-weight="600" fill="#10151c">volume</text><text x="608" y="387" font-size="20" font-weight="500" text-anchor="end" fill="#10151c">512 bytes in each block</text>
   <g filter="url(#o-hollow)"><rect x="26" y="397" width="588" height="198" rx="12" fill="url(#o-dark)"/></g><rect x="26" y="397" width="588" height="198" rx="12" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.4"/>
   ${wells}
-  ${SLOT.map((x) => `<rect x="${x - 95}" y="603" width="190" height="32" rx="6" fill="#26334d" opacity=".5"/><path d="M${x - 92} 634.5H${x + 92}" stroke="#fff" stroke-opacity=".7" stroke-width="1.4"/>`).join("")}
-  <g data-chains></g>`)}
-${layer(PAPERS.map((_, file) => `<g data-slip><rect x="${(SLOT[file] ?? 0) - 88}" y="608" width="180" height="26" rx="4" fill="#0a1222" opacity=".35"/><rect x="${(SLOT[file] ?? 0) - 90}" y="605.5" width="180" height="27" rx="4" fill="url(#files-paper)"/><rect x="${(SLOT[file] ?? 0) - 84}" y="611" width="16" height="16" rx="3.5" fill="${INK[file]}"/><text data-stored x="${(SLOT[file] ?? 0) + 8}" y="626" font-size="19.5" font-weight="600" text-anchor="middle" fill="#10151c"></text></g>`).join(""))}
-</div>
-${PIECES.map(({ file, piece }) => chip(file, piece, "data-chip")).join("")}${PIECES.map(({ file, piece }) => chip(file, piece, "data-twin")).join("")}
+  ${SLOT.map((x) => `<rect x="${x - 95}" y="${PLATE - 3}" width="190" height="57" rx="7" fill="#26334d" opacity=".55"/><path d="M${x - 91} ${PLATE + 54}H${x + 91}" stroke="#fff" stroke-opacity=".7" stroke-width="1.4"/>`).join("")}
+  <path data-next class="files-next"/><g data-chains></g>`, "files-back")}
+${layer(PAPERS.map((_, file) => plate(file)).join(""), "files-plates", "data-plates")}
+${PIECES.map(({ file, piece }) => chip(file, piece)).join("")}
 ${PAPERS.map((_, file) => paper(file, "data-paper")).join("")}${PAPERS.map((_, file) => paper(file, "data-copy")).join("")}
-${layer(front(18, 392, 202, "files-card", "desk"), "files-front")}
-${layer(front(432, 188, 222, "files-grey", FOLDER), "files-front", "data-team")}
-${layer(`<rect x="10" y="356" width="620" height="292" rx="20"/>`, "files-goal", "data-goal")}
+${layer(front(18, 392, 202, "files-card", FOLDERS[0]) + front(432, 188, 222, "files-grey", FOLDERS[1]), "files-front")}
+${layer(`<rect x="10" y="356" width="620" height="320" rx="20"/>`, "files-goal", "data-goal")}
 ${layer(`<rect x="422" y="84" width="208" height="260" rx="16"/>`, "files-goal", "data-goal")}
 ${layer(`<rect x="6" y="84" width="416" height="260" rx="16"/>`, "files-goal", "data-goal")}
-<button type="button" class="files-button" data-open="dir" style="--x: 13; --y: 202; --bw: 402; --bh: 134"><span class="visually-hidden">Folder desk: list it with dir</span></button>
-<button type="button" class="files-button" data-open="dir ${FOLDER}" style="--x: 427; --y: 222; --bw: 198; --bh: 114"><span class="visually-hidden">Folder ${FOLDER}: list it with dir</span></button>
-<button type="button" class="files-button" data-open="diskput" style="--x: 16; --y: 362; --bw: 608; --bh: 282"><span class="visually-hidden">Volume: store the paper with the clip on it, with diskput</span></button>
-${PAPERS.map((one, file) => `<button type="button" class="files-grip" data-grip="${file}" aria-pressed="false"><span class="visually-hidden">${one.name}: use the chosen command on it. The right arrow key moves it to ${FOLDER}, the left one back, and the down arrow key stores it on the volume.</span></button>`).join("")}`;
+<button type="button" class="files-button" data-look="desk" style="--x: 13; --y: 202; --bw: 402; --bh: 134"><span class="visually-hidden">Desk folder: what is in it</span></button>
+<button type="button" class="files-button" data-look="team" style="--x: 427; --y: 222; --bw: 198; --bh: 114"><span class="visually-hidden">Team folder: what is in it</span></button>
+<button type="button" class="files-button" data-look="volume" style="--x: 16; --y: 362; --bw: 608; --bh: 308"><span class="visually-hidden">Volume: how full it is</span></button>
+${PAPERS.map((one, file) => `<button type="button" class="files-grip" data-grip="${file}"><span class="visually-hidden">${one.name}: put a copy on the volume, or take its copy off</span></button>`).join("")}
+${PAPERS.map((one, file) => `<div class="files-take" data-take="${file}">${layer("<path/>")}<button type="button" class="files-button files-plate" style="--x: ${(SLOT[file] ?? 0) - 99}; --bw: 198"><span class="visually-hidden">Copy of ${one.name} on the volume: take it off, or put it there</span></button></div>`).join("")}`;
 
-const CONTROLS = `
-<div class="files-shell"><p><span class="files-prompt">shell&gt; </span><span data-line></span><i data-caret></i></p><pre data-out></pre></div>
-<fieldset class="choices files-choices"><legend class="visually-hidden">Command to run</legend>
-${VERBS.map((verb) => `<label class="choice"><input class="radio" type="radio" name="files-command" value="${verb}" autocomplete="off" /><span>${verb}</span></label>`).join("")}
-</fieldset>`;
-
-/** A command on its way: `t` is below zero while it is being typed. */
+/** Something that is happening to a paper or its copy. */
 interface Job {
-  readonly line: string;
-  readonly before: Desk;
   readonly reply: Reply;
-  readonly typing: number;
+  /** Where the file lay on the volume before. */
+  readonly old: readonly number[];
+  /** Where the copy comes apart: where the visitor let go of the paper, or above the folders. */
+  readonly apart: Point;
   readonly visitor: boolean;
   t: number;
+}
+
+/** What a visitor has hold of: a paper, or a file's blocks and name plate. */
+interface Hand {
+  readonly file: number;
+  readonly paper: boolean;
+  readonly from: Point;
+  at: Point;
+  pulled: boolean;
 }
 
 class Mover {
@@ -214,282 +231,231 @@ interface Piece {
 export const files: ObjectKind = {
   width: WIDTH,
   height: HEIGHT,
-  label: "Illustration: a folder with three papers, a second folder, and a disk volume with 32 clusters. A command moves them the way it works on files.",
+  label: "Illustration: a desk folder with three papers, a team folder, and a disk volume with 32 blocks. A copy of a paper on the volume is cut into linked blocks. On a paper, the right and left arrow keys change its folder, the down arrow puts a copy on the volume, and the up arrow takes it off.",
   markup: MARKUP,
-  controls: CONTROLS,
   run(stage) {
     const svgs = (name: string): SVGElement[] => stage.findAll<SVGElement>(`[${name}]`);
-    const [papers, copies, chips, twins] = [svgs("data-paper"), svgs("data-copy"), svgs("data-chip"), svgs("data-twin")];
-    const [team, goals, slips, stored] = [svgs("data-team"), svgs("data-goal"), svgs("data-slip"), svgs("data-stored")];
-    const words = [...papers, ...copies].map((one) => Array.from(one.querySelectorAll<SVGElement>("[data-word]")));
-    const parts = (name: string): Array<SVGElement | null> => papers.map((one) => one.querySelector<SVGElement>(`[${name}]`));
-    const [bars, shades] = [parts("data-bars"), parts("data-shade")];
-    const clips = [...papers, ...copies].map((one) => one.querySelector<SVGElement>("[data-clip]"));
+    const [papers, copies, chips] = [svgs("data-paper"), svgs("data-copy"), svgs("data-chip")];
+    const [goals, plates] = [svgs("data-goal"), svgs("data-plate")];
+    const shades = papers.map((one) => one.querySelector<SVGElement>("[data-shade]"));
+    const plateLayer = stage.find<SVGElement>("[data-plates]");
     const chains = stage.find<SVGElement>("[data-chains]");
-    const tray = stage.find<HTMLElement>("[data-tray]");
+    const next = stage.find<SVGElement>("[data-next]");
     const grips = stage.findAll<HTMLButtonElement>("[data-grip]");
-    const radios = stage.findAll<HTMLInputElement>('[name="files-command"]');
-    const typed = stage.find<HTMLElement>("[data-line]");
-    const printed = stage.find<HTMLElement>("[data-out]");
-    const caret = stage.find<HTMLElement>("[data-caret]");
+    const takes = stage.findAll<HTMLElement>("[data-take]");
+    const reach = takes.map((one) => one.querySelector<SVGElement>("path"));
 
     let desk = START;
     let job: Job | null = null;
-    /** The paper a command is about, unless a visitor chooses another. */
-    let chosen = 0;
-    let command: Verb = "cat";
-    /** What a command left on show until the next one: a paper to read, or a folder fanned out. */
-    let reading: number | null = null;
-    let fanned: "desk" | typeof FOLDER | null = null;
+    let hand: Hand | null = null;
+    /** What was asked what it holds: it shows it for a moment. */
+    let look: { what: string; t: number } | null = null;
     let quiet = 0;
     let wait = 0.9;
-    let last: Verb | null = null;
+    let last: number | null = null;
 
     const sheets: Sheet[] = PAPERS.map((_, file) => ({ move: new Mover(restOf(desk, file), 150, 21), inside: false, loose: false }));
     sheets.forEach((sheet, file) => sheet.move.put(restOf(desk, file)));
-    const pieceOf = ({ file, piece }: { file: number; piece: number }): Piece => {
+    const pieces = PIECES.map(({ file, piece }): Piece => {
       const at = chainOf(desk, file)[piece];
       return { file, piece, move: new Mover(at === undefined ? BREAK : wellAt(at), 210, 23), seen: at === undefined ? 0 : 1 };
-    };
-    const pieces = PIECES.map(pieceOf);
-    const doubles = PIECES.map((one) => ({ ...pieceOf(one), seen: 0 }));
-    const flying = PAPERS.map(() => ({ move: new Mover(BREAK, 130, 23), seen: false, low: false }));
-    const folder = new Spring(1, 130, 18);
-    const slip = PAPERS.map((_, file) => new Spring(entryOf(desk, file) ? 1 : 0, 190, 20));
-    /** How much of each paper's text is written, 0 to 1. */
-    const written = PAPERS.map(() => 0);
-    let jolt = 0;
-    let shaken: "tray" | "team" | null = null;
+    });
+    const flying = PAPERS.map(() => ({ move: new Mover(BREAK, 130, 23), seen: false }));
+    /** How far each plate is from its slot, and how much of it is there. */
+    const slips = PAPERS.map((_, file) => ({ x: new Spring(0, 210, 23), y: new Spring(0, 210, 23), seen: entryOf(desk, file) ? 1 : 0 }));
 
-    /** A paper in a visitor's hand. */
-    let hand: { file: number; from: Point; at: Point; pulled: boolean } | null = null;
-
-    const show = (line: string, letters: number, out: readonly string[] | null): void => {
-      const text = line.slice(0, letters);
-      if (typed.textContent !== text) typed.textContent = text;
-      const below = out ? out.join("\n") : "";
-      if (printed.textContent !== below) printed.textContent = below;
-    };
-
-    const start = (line: string, visitor: boolean): void => {
-      const reply = run(desk, line);
-      const typing = stage.calm ? 0.01 : visitor ? 0.35 : line.length * 0.045;
-      job = { line, before: desk, reply, typing, visitor, t: -typing };
+    const start = (act: Act, file: number, visitor: boolean, apart: Point = BREAK): Reply => {
+      const reply = perform(desk, act, file);
+      job = { reply, old: chainOf(desk, file), apart, visitor, t: 0 };
       desk = reply.desk;
-      last = reply.verb;
-      reading = null;
-      fanned = null;
+      last = file;
+      look = null;
       for (const one of flying) one.seen = false;
-      show(line, 0, null);
+      return reply;
     };
-    const act = (line: string): void => {
+    const act = (what: Act, file: number, apart?: Point): void => {
       quiet = QUIET;
-      start(line, true);
-      const about = job?.reply.file ?? null;
-      if (about !== null) chosen = about;
-      command = job?.reply.verb ?? command;
-      for (const radio of radios) radio.checked = radio.value === command;
-      grips.forEach((grip, file) => grip.setAttribute("aria-pressed", String(file === chosen)));
-      stage.say(job?.reply.note ?? "");
-      // On a small screen the drawing can be out of sight, and then it waits. The answer does not.
-      const seen = stage.el.getBoundingClientRect();
-      if (seen.bottom < 0 || seen.top > window.innerHeight) show(line, line.length, job?.reply.out ?? null);
-      stage.touched();
+      stage.say(start(what, file, true, apart).note);
     };
-    /** The chosen command, on this paper. dir and the two about folders have no paper, so then it is read. */
-    const use = (file: number): void => {
-      const verb = command === "dir" || command === "mkdir" || command === "rmdir" ? "cat" : command;
-      act(lineFor(desk, verb, file));
-    };
+    /** What a plain press does: onto the volume, or off it if it is there. */
+    const turn = (file: number): void => act(entryOf(desk, file) ? "free" : "store", file);
 
-    for (const radio of radios) {
-      // Not "change": the same command can be run again.
-      radio.addEventListener("click", () => act(lineFor(desk, radio.value as Verb, chosen)));
-    }
-    for (const button of stage.findAll<HTMLButtonElement>("[data-open]")) {
+    for (const button of stage.findAll<HTMLButtonElement>("[data-look]")) {
       button.addEventListener("click", () => {
-        const line = button.dataset["open"] ?? "dir";
-        act(line === "diskput" ? lineFor(desk, "diskput", chosen) : line);
+        const what = button.dataset["look"] as "desk" | "team" | "volume";
+        quiet = QUIET;
+        look = { what, t: 0 };
+        stage.say(describe(desk, what));
+        stage.touched();
       });
     }
 
-    /** What letting go of the paper here would run, and which thing it is over. */
-    const drop = (file: number, at: Point): { line: string; goal: number } | null => {
-      // Outside the frame there is nothing to put it on.
+    /** What letting go here would do, and which thing it is over. */
+    const drop = ({ file, paper: sheet, at }: Hand): { act: Act; goal: number | null } | null => {
+      const onVolume = at.y > VOLUME && at.y < HEIGHT && at.x > 0 && at.x < WIDTH;
+      if (!sheet) return onVolume ? null : { act: "free", goal: null };
+      if (onVolume) return { act: "store", goal: 0 };
+      // Outside the frame there is nothing to put a paper on.
       if (at.x < 0 || at.x > WIDTH || at.y < 0 || at.y > HEIGHT) return null;
-      const inside = desk.inside[file] === true;
-      if (at.y > 352) return { line: lineFor(desk, "diskput", file), goal: 0 };
-      if (at.x > 424 && !inside && desk.folder) return { line: lineFor(desk, "mv", file), goal: 1 };
-      if (at.x <= 424 && inside) return { line: lineFor(desk, "mv", file), goal: 2 };
-      return null;
+      const there = at.x > 424;
+      return there === desk.inside[file] ? null : { act: "move", goal: there ? 1 : 2 };
+    };
+    /** A paper and a file on the volume are taken hold of in the same way. */
+    const holding = (file: number, paper: boolean): { down(at: Point): void; move(at: Point): void; up(lost: boolean): void; press(): void } => ({
+      down(at) {
+        // One thing at a time: a second finger takes nothing.
+        if (!hand) hand = { file, paper, from: at, at, pulled: false };
+      },
+      move(at) {
+        if (hand?.file !== file || hand.paper !== paper) return;
+        hand.at = at;
+        if (hand.pulled || Math.hypot(at.x - hand.from.x, at.y - hand.from.y) < PULLED) return;
+        // The place of a file that is not on the volume holds nothing to pull.
+        if (!paper && !entryOf(desk, file)) return;
+        hand.pulled = true;
+        job = null;
+        look = null;
+        for (const one of flying) one.seen = false;
+        const sheet = sheets[file];
+        if (paper && sheet) sheet.loose = true;
+      },
+      up(lost) {
+        const held = hand;
+        if (held?.file !== file || held.paper !== paper) return;
+        hand = null;
+        quiet = QUIET;
+        // A finger that went on to scroll the page has not pressed anything.
+        if (lost) return;
+        const to = held.pulled ? drop(held) : null;
+        if (to) act(to.act, file, { x: clamp(held.at.x, 90, WIDTH - 90), y: clamp(held.at.y, BREAK.y, 480) });
+        else if (!held.pulled && Math.hypot(held.at.x - held.from.x, held.at.y - held.from.y) < PULLED) turn(file);
+      },
+      press: () => turn(file),
+    });
+    const upDown = (file: number, y: number): void => {
+      if (y > 0) act("store", file);
+      else if (y < 0) act("free", file);
     };
     grips.forEach((grip, file) => {
       stage.hold({
+        ...holding(file, true),
         grip,
         button: grip,
-        down(at) {
-          hand = { file, from: at, at, pulled: false };
-        },
-        move(at) {
-          if (!hand) return;
-          hand.at = at;
-          if (hand.pulled || Math.hypot(at.x - hand.from.x, at.y - hand.from.y) < PULLED) return;
-          hand.pulled = true;
-          job = null;
-          reading = null;
-          fanned = null;
-          for (const one of flying) one.seen = false;
-          const sheet = sheets[file];
-          if (sheet) sheet.loose = true;
-        },
-        up(lost) {
-          const held = hand;
-          hand = null;
-          quiet = QUIET;
-          if (!held) return;
-          // A finger that went on to scroll the page has not pressed anything.
-          const to = lost ? null : held.pulled ? drop(file, held.at) : null;
-          if (to) act(to.line);
-          else if (held.pulled) show("", 0, null);
-          else if (!lost) use(file);
-        },
-        press: () => use(file),
         nudge(x, y) {
-          if (y > 0) act(lineFor(desk, "diskput", file));
-          else if (y < 0) act(lineFor(desk, "cat", file));
-          else if (x > 0 !== (desk.inside[file] === true)) act(lineFor(desk, "mv", file));
+          if (x !== 0 && x > 0 !== desk.inside[file]) act("move", file);
+          else upDown(file, y);
         },
       });
     });
+    takes.forEach((grip, file) => {
+      const button = grip.querySelector("button");
+      if (button) stage.hold({ ...holding(file, false), grip, button, nudge: (_, y) => upDown(file, y) });
+    });
 
-    stage.say("Choose a command, or drag a paper. Commands use the paper with the clip.");
-    grips[chosen]?.setAttribute("aria-pressed", "true");
+    stage.say("Press a paper to put a copy on the volume, or to take its copy off. You can also drag the papers and the blocks.");
 
     const well = (cluster: number): Pose => ({ ...wellAt(cluster), turn: 0, size: 1 });
-    const apart = (one: { file: number; piece: number }): Pose => ({
-      ...pieceAt(one.piece, clustersFor(PAPERS[one.file]?.bytes ?? 0)),
+    const together = (one: Piece, around: Point): Pose => ({
+      ...pieceAt(one.piece, clustersFor(PAPERS[one.file]?.bytes ?? 0), around),
       turn: one.piece % 2 ? 4 : -4,
       size: 1,
     });
-    const sheetPose = (file: number): Pose => {
-      const move = sheets[file]?.move;
-      return move ? { x: move.x.x, y: move.y.x, turn: move.turn.x, size: move.size.x } : restOf(desk, file);
-    };
+    const poseOf = (move: Mover): Pose => ({ x: move.x.x, y: move.y.x, turn: move.turn.x, size: move.size.x });
+    /** The file whose blocks are in the visitor's hand. */
+    const carried = (): Hand | null => (hand?.pulled && !hand.paper ? hand : null);
 
-    /** The things a command does with papers: where each one should be now. */
-    const aimSheets = (now: Desk, dt: number): void => {
+    /** Where each paper should be now. */
+    const aimSheets = (dt: number): void => {
       sheets.forEach((sheet, file) => {
-        const rest = restOf(now, file);
+        const rest = restOf(desk, file);
         const move = sheet.move;
-        let free: Pose | null = null;
-        if (hand?.pulled && hand.file === file) free = { x: clamp(hand.at.x, 40, WIDTH - 40), y: clamp(hand.at.y, 40, HEIGHT - 40), turn: clamp(move.x.v / 90, -9, 9), size: SMALL * 1.06 };
-        else if (reading === file) free = { x: 213, y: 184, turn: -1.4, size: 1 };
-        else if (job && !job.reply.ok && job.reply.verb === "mv" && job.reply.file === file && job.t > 0 && job.t < 1)
-          free = { x: TEAM_X, y: RAISED, turn: Math.sin(job.t * 22) * 4 * clamp(job.t - 0.5, 0, 0.5), size: SMALL };
-
-        if (free) {
-          if (!sheet.loose) {
-            move.aim({ ...rest, x: sheet.inside ? TEAM_X : rest.x, y: RAISED, turn: 0 });
-            if (move.y.x < RAISED + 16) sheet.loose = true;
-          } else move.aim(free);
+        const inside = desk.inside[file] === true;
+        if (hand?.pulled && hand.paper && hand.file === file) {
+          move.aim({ x: clamp(hand.at.x, 40, WIDTH - 40), y: clamp(hand.at.y, 40, HEIGHT - 40), turn: clamp(move.x.v / 90, -9, 9), size: SMALL * 1.06 });
         } else if (sheet.loose) {
           // Down into the folder only from right above it.
           move.aim({ ...rest, y: RAISED, turn: 0 });
-          if (Math.abs(move.x.x - rest.x) < 9 && move.y.x < RAISED + 14 && move.y.x > RAISED - 40 && move.size.x < SMALL + 0.05) {
+          if (Math.abs(move.x.x - rest.x) < 9 && move.y.x < RAISED + 14 && move.y.x > RAISED - 40) {
             sheet.loose = false;
-            sheet.inside = now.inside[file] === true;
+            sheet.inside = inside;
           }
-        } else if (sheet.inside !== (now.inside[file] === true)) {
+        } else if (sheet.inside !== inside) {
           move.aim({ x: sheet.inside ? TEAM_X : (DESK_X[file] ?? 0), y: RAISED, turn: 0, size: SMALL });
           if (move.y.x < RAISED + 16) sheet.loose = true;
         } else {
-          const fan = fanned === (sheet.inside ? FOLDER : "desk") && (job?.t ?? 9) > file * 0.09;
-          const by = sheet.inside ? 0 : file - 1;
-          move.aim(fan ? { x: rest.x + by * 10, y: rest.y - (sheet.inside ? 30 : 46), turn: sheet.inside ? rest.turn * 2 : by * 6, size: SMALL } : rest);
+          const fan = look?.what === FOLDERS[inside ? 1 : 0] && look.t > file * 0.09;
+          const by = inside ? 0 : file - 1;
+          move.aim(fan ? { x: rest.x + by * 10, y: rest.y - (inside ? 30 : 46), turn: inside ? rest.turn * 2 : by * 6, size: SMALL } : rest);
         }
         move.step(dt);
-        const lit = reading === file && sheet.loose && move.size.x > 0.9;
-        written[file] = lit ? Math.min(1, (written[file] ?? 0) + dt / 1.5) : 0;
       });
     };
 
-    /** The pieces of the files on the volume, and the copies that travel. */
-    const aimPieces = (now: Desk, dt: number): void => {
-      const about = job && job.t >= 0 && job.reply.ok ? job : null;
-      const time = about?.t ?? 0;
-      const doing = about?.reply.verb;
-      const subject = about?.reply.file ?? -1;
+    /** The blocks of the files on the volume, their plates, and the copy that travels. */
+    const aimPieces = (dt: number): void => {
+      const { reply, t: time = 0, apart = BREAK } = job ?? {};
+      const storing = reply?.ok && reply.act === "store" ? reply.file : -1;
+      const freeing = reply?.ok && reply.act === "free" ? reply.file : -1;
+      const held = carried();
 
-      pieces.forEach((one) => {
-        const to = chainOf(now, one.file)[one.piece];
-        const mine = one.file === subject;
+      for (const one of pieces) {
+        const to = chainOf(desk, one.file)[one.piece];
         let seen = to === undefined ? 0 : 1;
-        if (mine && doing === "diskput" && time < 0.6) {
-          seen = 0;
-          if (!about?.before.root.some((entry) => entry.file === one.file)) one.seen = 0;
-        } else if (mine && doing === "diskput" && time < 0.78 + one.piece * 0.09) {
-          if (one.move.y.to !== apart(one).y) {
-            one.move.put(apart(one));
+        if (one.file === held?.file) {
+          one.move.aim(together(one, held.at));
+          if (drop(held)) seen = 0.8;
+        } else if (one.file === storing && time < 0.6) {
+          seen = one.seen = 0;
+        } else if (one.file === storing && time < 0.78 + one.piece * 0.09) {
+          const at = together(one, apart);
+          if (one.move.y.to !== at.y || one.move.x.to !== at.x) {
+            one.move.put(at);
             one.seen = 1;
           }
         } else if (to !== undefined) one.move.aim(well(to));
-        else if (mine && doing === "diskdel") {
-          const from = chainOf(about?.before ?? now, one.file)[one.piece];
-          const gone = time > one.piece * 0.08;
-          if (from !== undefined && gone) one.move.aim({ ...well(from), y: wellAt(from).y - 34, turn: one.piece % 2 ? 9 : -9 });
-          if (!gone) seen = 1;
+        else if (one.file === freeing) {
+          // One after another they come up from where they are, and are gone.
+          const due = 0.01 + one.piece * 0.07;
+          if (time < due) seen = one.seen;
+          else if (time - dt < due) one.move.aim({ x: one.move.x.x, y: one.move.y.x - 36, turn: one.piece % 2 ? 9 : -9, size: 1 });
         }
         one.seen = ease(one.seen, seen, seen ? 30 : 9, dt);
         one.move.step(dt);
-      });
-
-      doubles.forEach((one) => {
-        const mine = one.file === subject && doing === "diskget" && time < 0.95;
-        const from = chainOf(now, one.file)[one.piece];
-        if (!mine || from === undefined) {
-          one.seen = 0;
-          return;
-        }
-        if (time < 0.05 + one.piece * 0.05) one.move.put(well(from));
-        else {
-          one.seen = 1;
-          one.move.aim(apart(one));
-        }
-        one.move.step(dt);
-      });
+      }
 
       flying.forEach((one, file) => {
-        const rest = restOf(now, file);
-        if (file === subject && doing === "diskput" && time < 0.6) {
-          if (!one.seen) one.move.put(sheetPose(file));
-          one.seen = true;
-          one.low = false;
-          one.move.aim({ ...BREAK, turn: 0, size: SMALL });
-        } else if (file === subject && doing === "diskget" && time >= 0.95 && time < 2.1) {
-          if (!one.seen) one.move.put({ ...BREAK, turn: 0, size: SMALL });
-          one.seen = true;
-          one.low = time > 1.5;
-          one.move.aim(one.low ? rest : { ...rest, y: RAISED, turn: 0 });
-        } else one.seen = false;
+        one.seen = file === storing && time < 0.6;
+        if (!one.seen) return;
+        const from = sheets[file];
+        if (from && time <= dt * 1.5) one.move.put(poseOf(from.move));
+        one.move.aim({ ...apart, turn: 0, size: SMALL });
         one.move.step(dt);
       });
 
-      slip.forEach((one, file) => {
-        const there = entryOf(now, file) !== undefined && !(file === subject && doing === "diskput" && time < 1);
-        one.to = there ? 1 : 0;
-        one.step(dt);
+      slips.forEach((one, file) => {
+        // A file that is stored again was there all the time.
+        const there = entryOf(desk, file) !== undefined && !(file === storing && time < 1 && job?.old.length === 0);
+        if (file === held?.file) {
+          one.x.to = held.at.x - (SLOT[file] ?? 0);
+          one.y.to = held.at.y + rowsOf(clustersFor(PAPERS[file]?.bytes ?? 0)) * 20 + 6 - PLATE;
+        } else if (there) {
+          one.x.to = one.y.to = 0;
+          if (one.seen < 0.05) [one.x.x, one.x.v, one.y.x, one.y.v] = [0, 0, 16, 0];
+        }
+        one.seen = ease(one.seen, there ? 1 : 0, 12, dt);
+        one.x.step(dt);
+        one.y.step(dt);
       });
     };
 
-    /** The chain is only drawn again when it is another one. */
+    /** What belongs to the wells is only drawn again when it is another chain. */
     let drawn = "";
     const drawChains = (): void => {
-      const now = job && job.t < 0 ? job.before : desk;
-      const about = job && job.t >= 0 && job.reply.ok && job.reply.verb === "diskput" ? job : null;
-      const lines = PAPERS.flatMap((_, file) => {
-        const chain = chainOf(now, file);
-        const links = file === about?.reply.file ? Math.floor((about.t - 1.2) / 0.1) : chain.length;
-        return chain.slice(1, Math.max(1, links + 1)).map((to, i) => {
+      const storing = job?.reply.act === "store" && job.reply.ok ? job : null;
+      const held = carried();
+      /** The first few links of a chain of blocks. */
+      const linksOf = (file: number, chain: readonly number[], shown: number): string[] =>
+        chain.slice(1, Math.max(1, shown + 1)).map((to, i) => {
           const from = chain[i] ?? to;
           const [a, b] = [wellAt(from), wellAt(to)];
           // Side by side: straight across. If not, along the groove between two rows.
@@ -499,9 +465,22 @@ export const files: ObjectKind = {
           const d = near ? `M${a.x} ${a.y}H${b.x}` : `M${a.x + 14} ${a.y}V${groove + by}H${b.x - 14}V${b.y}`;
           return `<path class="files-link" d="${d}" stroke="#050a16" stroke-width="8.5"/><path class="files-link" d="${d}" stroke="${CHAIN[file]}" stroke-width="5" stroke-dasharray="8 2.6"/>`;
         });
-      }).join("");
+      const links = PAPERS.flatMap((_, file) => {
+        if (file === held?.file) return [];
+        const chain = chainOf(desk, file);
+        return linksOf(file, chain, file === storing?.reply.file ? Math.floor((storing.t - 1.2) / 0.1) : chain.length);
+      });
+      // Stored again: the old blocks stay until the new ones are there.
+      const old = storing && storing.t < 1.8 ? storing.old : [];
+      const olds = linksOf(storing?.reply.file ?? 0, old, old.length).concat(old.map((cluster, piece) => `<g transform="translate(${wellAt(cluster).x} ${wellAt(cluster).y})">${face(storing?.reply.file ?? 0, piece)}</g>`));
+      const lines = links.concat(olds).join("");
       if (lines !== drawn) chains.innerHTML = drawn = lines;
     };
+    const setPath = (el: SVGElement | null | undefined, d: string): void => {
+      if (el && el.getAttribute("d") !== d) el.setAttribute("d", d);
+    };
+    const boxes = (clusters: readonly number[], width: number, height: number): string =>
+      clusters.map(wellAt).map(({ x, y }) => `M${x - width / 2} ${y - height / 2}h${width}v${height}h${-width}z`).join("");
 
     const place = (el: HTMLElement | SVGElement | undefined, at: Pose, z: number): void => {
       if (!el) return;
@@ -510,123 +489,76 @@ export const files: ObjectKind = {
       const layerOf = String(z);
       if (el.style.zIndex !== layerOf) el.style.zIndex = layerOf;
     };
-    const poseOf = (move: Mover): Pose => ({ x: move.x.x, y: move.y.x, turn: move.turn.x, size: move.size.x });
 
     return {
       lead: 1.4,
       step(dt) {
         if (hand) quiet = QUIET;
         else quiet -= dt;
-        // Once the visitor has stopped, the first command does not keep anybody waiting.
+        // Once the visitor has stopped, the next thing does not keep anybody waiting.
         if (quiet > 0) wait = 0.3;
+        if (stage.auto && !hand && quiet <= 0 && (wait -= dt) <= 0) {
+          const [what, file] = idleNext(desk, last);
+          start(what, file, false);
+          wait = between(2.8, 6.4);
+        }
         if (job) {
-          const typing = job.t < 0;
           job.t += dt;
-          if (typing && job.t >= 0) {
-            const { reply, line } = job;
-            if (reply.verb === "cat") reading = reply.file;
-            if (reply.verb === "dir" && reply.ok) fanned = line === "dir" ? "desk" : FOLDER;
-            jolt = reply.ok ? 0 : 1;
-            shaken = reply.ok || reply.verb === "mv" ? null : reply.verb.startsWith("disk") ? "tray" : "team";
-          }
           // Whatever a visitor started plays to its end, also while the rest is paused.
           if (job.visitor && job.t < 2.6 && !stage.calm) stage.touched();
         }
-        jolt = ease(jolt, 0, 4, dt);
-
-        if (stage.auto && !hand && quiet <= 0 && (wait -= dt) <= 0) {
-          start(idleLine(desk, last), false);
-          wait = between(4.6, 7.5) + (last === "cat" ? 1.5 : 0);
-        }
-
-        const now = job && job.t < 0 ? job.before : desk;
-        folder.to = now.folder ? 1 : 0;
-        folder.step(dt);
-        aimSheets(now, dt);
-        aimPieces(now, dt);
+        if (look && (look.t += dt) > 2) look = null;
+        aimSheets(dt);
+        aimPieces(dt);
       },
       draw() {
         const t = stage.calm ? 0 : stage.t;
-        const now = job && job.t < 0 ? job.before : desk;
-
-        if (hand?.pulled) {
-          const to = drop(hand.file, hand.at);
-          show(to?.line ?? "", 99, null);
-          goals.forEach((goal, i) => goal.classList.toggle("is-on", to?.goal === i));
-        } else {
-          for (const goal of goals) goal.classList.remove("is-on");
-          if (job) show(job.line, Math.round(job.line.length * clamp(1 + job.t / job.typing, 0, 1)), job.t > 0.12 ? job.reply.out : null);
-        }
-        caret.classList.toggle("is-off", !stage.calm && stage.auto && t % 1.1 > 0.6);
+        const over = hand?.pulled ? drop(hand) : null;
+        goals.forEach((goal, i) => goal.classList.toggle("is-on", over?.goal === i));
+        setPath(next, hand && over?.act === "store" ? boxes(placeFor(desk, hand.file), 62, 36) : "");
 
         sheets.forEach((sheet, file) => {
           const pose = poseOf(sheet.move);
-          const still = sheet.loose ? 0.4 : 1;
-          const stir = stage.calm || hand?.file === file ? 0 : still;
+          const mine = hand?.paper === true && hand.file === file;
+          const stir = stage.calm || mine ? 0 : sheet.loose ? 0.4 : 1;
           const live = {
             ...pose,
             x: pose.x + Math.sin(t * 0.7 + file * 2.1) * 1.4 * stir,
             y: pose.y + Math.sin(t * 1.15 + file * 1.7) * 3.4 * stir,
             turn: pose.turn + Math.sin(t * 0.85 + file * 2.6) * 0.9 * stir,
           };
-          const z = hand?.file === file ? 12 : sheet.loose ? 9 : 2 + file;
-          const one = papers[file];
-          place(one, live, z);
+          const z = mine ? 12 : sheet.loose ? 9 : 2 + file;
+          place(papers[file], live, z);
           // Its button lies above everything it can be seen above, but under the folders' fronts.
           place(grips[file], live, sheet.loose ? 20 + z : 14 + file);
-          const lift = clamp((pose.size - SMALL) / (1 - SMALL), 0, 1);
-          shades[file]?.setAttribute("transform", `translate(${(lift * 8 + (sheet.loose ? 6 : 0)).toFixed(1)} ${(lift * 11 + (sheet.loose ? 8 : 0)).toFixed(1)})`);
-          const done = written[file] ?? 0;
-          if (bars[file]) bars[file].style.opacity = String(clamp(1 - lift * 1.6, 0, 1));
-          const all = PAPERS[file]?.lines ?? [];
-          const letters = Math.round(done * all.join("").length);
-          let before = 0;
-          words[file]?.forEach((word, line) => {
-            const text = (all[line] ?? "").slice(0, Math.max(0, letters - before));
-            before += all[line]?.length ?? 0;
-            if (word.textContent !== text) word.textContent = text;
-          });
+          shades[file]?.setAttribute("transform", sheet.loose ? "translate(9 12)" : "");
         });
         flying.forEach((one, file) => {
           const el = copies[file];
           if (el) el.style.visibility = one.seen ? "" : "hidden";
-          if (one.seen) place(el, poseOf(one.move), one.low ? 2 + file : 11);
+          if (one.seen) place(el, poseOf(one.move), 11);
         });
-
-        clips.forEach((clip, i) => clip?.classList.toggle("is-off", i % PAPERS.length !== chosen));
-
-        const nod = Math.sin(jolt * 26) * jolt * 7;
-        const up = 1 - folder.x;
-        for (const one of team) {
-          one.style.transform = `translate(${shaken === "team" ? nod.toFixed(2) : 0}px, ${(-up * 62).toFixed(2)}%)`;
-          one.style.opacity = clamp(folder.x * 2.2, 0, 1).toFixed(2);
-        }
-        tray.style.transform = shaken === "tray" ? `translateX(${nod.toFixed(2)}px)` : "";
 
         // A small wave goes along each chain, in the order it is read.
         const wave = (t * 5) % 26;
+        const shown = look?.what === "volume" ? look.t * 16 : null;
         pieces.forEach((one, i) => {
           const el = chips[i];
           if (!el) return;
-          const flight = Math.abs(one.move.y.to - one.move.y.x) > 3 || Math.abs(one.move.x.to - one.move.x.x) > 3;
+          const flight = Math.abs(one.move.y.to - one.move.y.x) > 3 || Math.abs(one.move.x.to - one.move.x.x) > 3 || carried()?.file === one.file;
           const pose = poseOf(one.move);
-          const crest = stage.calm || flight ? 0 : Math.max(0, 1 - Math.abs(wave - one.piece - one.file * 7)) * 3.5;
+          const from = one.piece + one.file * 7;
+          const crest = stage.calm || flight ? 0 : shown === null ? Math.max(0, 1 - Math.abs(wave - from)) * 3.5 : Math.max(0, 1 - Math.abs(shown - from * 0.7) / 2) * 8;
           el.style.opacity = one.seen.toFixed(2);
-          place(el, { ...pose, y: pose.y - crest, size: 1 }, flight || one.seen < 0.95 || pose.y < 395 ? 10 : 3);
+          place(el, { ...pose, y: pose.y - crest }, flight || one.seen < 0.95 || pose.y < 395 ? 10 : 3);
         });
-        doubles.forEach((one, i) => {
-          const el = twins[i];
-          if (el) el.style.visibility = one.seen ? "" : "hidden";
-          if (one.seen) place(el, { ...poseOf(one.move), size: 1 }, 10);
+        slips.forEach((one, file) => {
+          const el = plates[file];
+          el?.setAttribute("transform", `translate(${one.x.x.toFixed(2)} ${one.y.x.toFixed(2)})`);
+          if (el) el.style.opacity = one.seen.toFixed(2);
+          setPath(reach[file], boxes(chainOf(desk, file), 72, 48));
         });
-        slip.forEach((one, file) => {
-          const el = slips[file];
-          const name = entryOf(now, file)?.name;
-          const text = stored[file];
-          if (text && name !== undefined && text.textContent !== name) text.textContent = name;
-          el?.setAttribute("transform", `translate(0 ${((1 - one.x) * 14).toFixed(2)})`);
-          if (el) el.style.opacity = clamp(one.x, 0, 1).toFixed(2);
-        });
+        plateLayer.classList.toggle("is-lifted", slips.some((one) => one.seen > 0.1 && one.y.x < -20));
         drawChains();
       },
     };

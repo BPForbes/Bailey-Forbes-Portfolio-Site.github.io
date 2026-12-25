@@ -5290,109 +5290,31 @@ html:not(.js) .object-live {
   display: none;
 }
 
-/* Flinstone's commands: papers, folders and a volume (src/objects/files.ts). */
+/* Flinstone's files: papers, folders and a volume (src/objects/files.ts). */
 .object[data-object="files"] .cover {
-  aspect-ratio: 640 / 652;
+  aspect-ratio: 640 / 684;
 }
 
-/* The strip and the choices are written by script. Their room is kept from the
-   first paint: six lines of the strip, and three rows of choices on a phone. */
-.object[data-object="files"] .object-controls {
+.object[data-object="files"] {
   container-type: inline-size;
-  height: auto;
-  min-height: 19.6rem;
 }
 
-@media (max-width: 20.3rem) {
-  .object[data-object="files"] .object-controls {
-    min-height: 22.6rem;
-  }
-}
-
-@media (min-width: 30rem) {
-  .object[data-object="files"] .object-controls {
-    min-height: 16.6rem;
-  }
-}
-
+/* Room for the longest sentence, so nothing below it moves. */
 .object[data-object="files"] .object-note {
   min-height: 4.8em;
 }
 
-/* With very large letters the Pause button goes under the text, not beside it. */
-@media (max-width: 17rem) {
+@container (max-width: 18em) {
   .object[data-object="files"] .object-note {
+    min-height: 6.4em;
+  }
+}
+
+/* With very large letters the Pause button goes under the text, not beside it. */
+@container (max-width: 14em) {
+  .object[data-object="files"] .object-note {
+    min-height: 15em;
     padding: 0 0 3.25rem;
-  }
-}
-
-/* Dark in both themes, as a terminal is. */
-.files-shell {
-  color-scheme: dark;
-  box-sizing: border-box;
-  min-height: 10.1rem;
-  padding: var(--space-3) var(--space-4);
-  border: var(--rule) solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface-page);
-  color: var(--text);
-  font-family: var(--font-mono);
-  font-size: var(--type-code);
-  line-height: 1.6;
-}
-
-.files-shell p,
-.files-shell pre {
-  max-width: none;
-  margin: 0;
-  font: inherit;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.files-shell p {
-  font-weight: 600;
-}
-
-.files-prompt {
-  color: var(--status-ok);
-}
-
-.files-shell i {
-  display: inline-block;
-  width: 0.55em;
-  height: 1.05em;
-  margin-left: 0.1em;
-  background: var(--accent);
-  vertical-align: -0.15em;
-}
-
-.files-shell i.is-off {
-  opacity: 0;
-}
-
-.files-choices {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 5.6rem), 1fr));
-  gap: var(--space-1) var(--space-2);
-  min-width: 0;
-  margin-top: var(--space-3);
-}
-
-.files-choices .choice {
-  gap: var(--space-2);
-  min-width: 0;
-  font-family: var(--font-mono);
-  font-size: var(--type-code);
-}
-
-@container (min-width: 26rem) {
-  .files-choices {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  .files-choices .choice {
-    font-size: var(--type-small);
   }
 }
 
@@ -5405,13 +5327,20 @@ html:not(.js) .object-live {
   z-index: 7;
 }
 
-.files-shake {
-  inset: 0;
-  z-index: 1;
+/* The name plates. They come over the folders while one is carried off. */
+.files-plates {
+  z-index: 3;
 }
 
-.files-shake > * {
-  position: absolute;
+.files-plates.is-lifted {
+  z-index: 10;
+}
+
+/* The blocks a paper would get if it were let go here. */
+.files-next {
+  fill: rgb(79 141 255 / 0.4);
+  stroke: #b9d2ff;
+  stroke-width: 2.5;
 }
 
 .files-paper,
@@ -5420,10 +5349,6 @@ html:not(.js) .object-live {
   top: calc(-160 * var(--u));
   width: calc(256 * var(--u));
   height: calc(320 * var(--u));
-}
-
-.files-paper .is-off {
-  display: none;
 }
 
 .files-chip {
@@ -5465,7 +5390,7 @@ html:not(.js) .object-live {
 }
 
 .files-button {
-  z-index: 18;
+  z-index: 17;
   left: calc(var(--x) * var(--u));
   top: calc(var(--y) * var(--u));
   width: calc(var(--bw) * var(--u));
@@ -5477,6 +5402,33 @@ html:not(.js) .object-live {
 .files-button:focus-visible {
   outline-offset: -3px;
   box-shadow: inset 0 0 0 5px var(--surface-invert);
+}
+
+/* A file on the volume: its blocks and its plate are one thing to take hold of. */
+.files-take {
+  inset: 0;
+  z-index: 18;
+  pointer-events: none;
+  touch-action: pan-y;
+}
+
+.files-take > * {
+  position: absolute;
+}
+
+.files-take path {
+  fill: transparent;
+  pointer-events: auto;
+  cursor: grab;
+}
+
+.files-take .files-plate {
+  top: min(calc(598 * var(--u)), calc(100% - 44px));
+  height: calc(64 * var(--u));
+  min-height: 44px;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: pan-y;
 }
 
 /* It is drawn at about half its size, and its ring with it. */
@@ -5491,8 +5443,219 @@ html:not(.js) .object-live {
   box-shadow: inset 0 0 0 4px var(--surface-invert);
 }
 
-.is-held .files-grip {
+.is-held :is(.files-grip, .files-plate) {
   cursor: grabbing;
+}
+
+/* Flinstone's whole machine. The drawing is 640 by 676 (src/objects/machine.ts). */
+.object[data-object="machine"] {
+  container-type: inline-size;
+}
+
+.object[data-object="machine"] .cover {
+  aspect-ratio: 640 / 676;
+}
+
+.machine-base {
+  will-change: transform;
+}
+
+.machine-letters {
+  font-family: var(--font-mono);
+  fill: #cfe6ff;
+}
+
+.machine-done {
+  fill: #3ee6a5;
+}
+
+.machine-off {
+  fill: #060c1a;
+  opacity: 0;
+  transition: opacity var(--motion-fast) linear;
+}
+
+.machine-off.is-shown {
+  opacity: 0.72;
+}
+
+.machine-platter,
+.machine-face {
+  left: calc(274 * var(--u));
+  top: calc(520 * var(--u));
+  width: calc(88 * var(--u));
+  height: calc(88 * var(--u));
+  border-radius: 50%;
+}
+
+/* A mirror: its bands of light stay where they are while it turns. */
+.machine-platter {
+  background: conic-gradient(from 312deg, #fdfeff 0, #dfe6ef 9deg, #93a1b7 34deg, #c6cfdc 62deg, #7c8aa2 98deg, #5d6b85 128deg, #8a98af 150deg, #f8fafd 188deg, #b3becf 206deg, #76849c 240deg, #a9b5c7 272deg, #6d7b94 308deg, #fdfeff 360deg);
+}
+
+/* The arm turns about its pivot, at 354, 602. */
+.machine-arm {
+  left: calc(294 * var(--u));
+  top: calc(588 * var(--u));
+  width: calc(74 * var(--u));
+  height: calc(28 * var(--u));
+  transform-origin: 81.08% 50%;
+}
+
+.machine-hand {
+  left: calc(550 * var(--u));
+  top: calc(522 * var(--u));
+  width: calc(20 * var(--u));
+  height: calc(60 * var(--u));
+  transform-origin: 50% 73.33%;
+}
+
+.machine-signals {
+  inset: 0;
+  pointer-events: none;
+}
+
+.machine-signal {
+  left: calc(-32 * var(--u));
+  top: calc(-32 * var(--u));
+  width: calc(64 * var(--u));
+  height: calc(64 * var(--u));
+}
+
+.machine-signal svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.machine-signal.is-lost::after {
+  content: "";
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px #ff4d42;
+}
+
+/* The processor lights up when something reaches it. */
+.machine-flash {
+  left: calc(230 * var(--u));
+  top: calc(249 * var(--u));
+  width: calc(180 * var(--u));
+  height: calc(102 * var(--u));
+  border-radius: calc(8 * var(--u));
+  box-shadow: 0 0 calc(16 * var(--u)) calc(5 * var(--u)) #7fb0ff, inset 0 0 calc(8 * var(--u)) #4a8af0;
+  opacity: 0;
+}
+
+.machine-driver,
+.machine-card,
+.machine-push {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+}
+
+.machine-driver,
+.machine-push {
+  left: calc(var(--x) * var(--u));
+  top: calc(var(--y) * var(--u));
+  width: calc(var(--bw) * var(--u));
+  height: calc(var(--bh) * var(--u));
+}
+
+.machine-driver,
+.machine-card {
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+  will-change: transform;
+}
+
+.machine-driver svg,
+.machine-card svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.machine-driver {
+  border-radius: calc(8 * var(--u));
+}
+
+.machine-glow {
+  opacity: 0;
+}
+
+.machine-card {
+  left: 0;
+  top: 0;
+  width: calc(138 * var(--u));
+  height: calc(48 * var(--u));
+  border-radius: calc(6 * var(--u));
+}
+
+/* A finger may be a little beside the card. */
+.machine-card::after {
+  content: "";
+  position: absolute;
+  inset: calc(-3.5 * var(--u)) 0;
+}
+
+.machine-card.is-away {
+  pointer-events: none;
+}
+
+.machine-strip {
+  fill: #1f6bdc;
+}
+
+.is-working .machine-strip {
+  fill: #17a673;
+}
+
+.machine-push {
+  border-radius: calc(11 * var(--u));
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* The clock is round. */
+.machine-push[data-push="clock"] {
+  border-radius: 50%;
+}
+
+/* These lie on the machine, and the machine is the same in the dark. */
+@media (hover: hover) {
+  :is(.machine-push, .machine-driver, .machine-card):hover {
+    box-shadow: 0 0 0 3px #1f6bdc;
+  }
+}
+
+:is(.machine-push, .machine-driver, .machine-card):focus-visible {
+  outline: 3px solid #0b57c9;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #ffffff;
+}
+
+/* Room for the longest sentence, so nothing below it moves. */
+.object[data-object="machine"] .object-note {
+  min-height: 6.4em;
+}
+
+@container (min-width: 32em) {
+  .object[data-object="machine"] .object-note {
+    min-height: 3.2em;
+  }
+}
+
+/* With very large text the sentence takes the whole width, above the pause button. */
+@container (max-width: 15em) {
+  .object[data-object="machine"] .object-note {
+    min-height: 16em;
+    padding: 0 0 3.5rem;
+  }
 }
 
 /* ---------------------------------------------------------------- sprint -- */
