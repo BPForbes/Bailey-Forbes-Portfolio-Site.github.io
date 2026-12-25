@@ -869,7 +869,7 @@ A subscription covers every project by default. The form has no project checkbox
 its own: it follows the page's topic filter (B4, `src/topics.ts`, which announces each
 change as a `topicfilterchange` event), and a line above the address says which
 projects the current selection would email, using the same OR match the filter shows.
-Only the four tiles marked `data-newsletter-project` count, because only those projects
+Only the five tiles marked `data-newsletter-project` count, because only those projects
 ship releases. The contact form's box always signs up for every project. The welcome
 email's link opens the same form in preferences mode (`#newsletter-manage=<token>`,
 read and then removed from the address bar): the address fields hide, "Save my choice"

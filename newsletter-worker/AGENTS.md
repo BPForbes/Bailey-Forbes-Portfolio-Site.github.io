@@ -37,6 +37,11 @@ no route on the domain.
   "every project" stays the default whatever a topic's own default is. A release goes out
   as one broadcast per project with that project's `topic_id`; an event whose project has
   no topic is skipped and reported, never sent to the whole segment.
+- A project added after people have subscribed gets a topic created Opt-out (it cannot be
+  changed later) and its id in `OFF_UNTIL_CHOSEN` in `index.mjs`, so nobody is added
+  without choosing it and the preferences page reads an unset setting as off. `devops-team`
+  is the first. Deploy the Worker before the site marks the project's tile: until then a
+  choice that names it is a 400.
 - Experience updates are a second kind of choice. The Resend topic is listed as `experience`
   in `NEWSLETTER_TOPICS`, is not a project, and must be created with default subscription
   Opt-out (it cannot be changed later). Unset means off: read it only as `=== 'opt_in'`,

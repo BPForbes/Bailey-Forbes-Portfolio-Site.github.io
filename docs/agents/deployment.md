@@ -81,7 +81,7 @@ repository. Do not change `CNAME` on your own.
   are Resend contacts in one segment (`NEWSLETTER_SEGMENT_ID`), never in this repository.
 - Confirmed opt-in: the email link opens a page, and only its button adds the contact.
   Updates are Resend broadcasts to the segment, one per project and scoped to that
-  project's Resend topic (`NEWSLETTER_TOPICS`, on by default), with Resend's per-reader
+  project's Resend topic (`NEWSLETTER_TOPICS`, on by default except a project added later), with Resend's per-reader
   unsubscribe link. Visitors narrow what they get with the form's "Newsletter topics"
   boxes (which start from the site's topic filter); the confirm and welcome emails show
   the choice (`CHOICE_HTML`, `CHOICE_TEXT`).

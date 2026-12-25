@@ -457,3 +457,36 @@ test('confirmation keys differ per choice, and a choice without roles or topics 
   const projectsOnly = createHash('sha256').update('*').digest('hex').slice(0, 8);
   assert.equal(keys[5], projectsOnly);
 });
+
+const withDevops = () => environmentWith({ ...projectTopics, 'devops-team': 'topic-devops' });
+
+test('a project added later: a sign-up for every project includes it, and it can be chosen alone', async (t) => {
+  const env = withDevops();
+  const cases = [
+    [{}, ['opt_in', 'opt_in', 'opt_in', 'opt_in', 'opt_in']],
+    [{ t: ['devops-team'] }, ['opt_out', 'opt_out', 'opt_out', 'opt_out', 'opt_in']],
+    [{ t: ['qpu'] }, ['opt_out', 'opt_out', 'opt_in', 'opt_out', 'opt_out']],
+  ];
+  for (const [claims, expected] of cases) {
+    const calls = mockProviders(t);
+    assert.equal((await worker.fetch(confirmForm(await confirmToken(env, claims)), env)).status, 200);
+    const { topics } = resendCalls(calls).find((call) => call.route === 'POST /contacts').body;
+    assert.deepEqual(subscriptions(topics), expected);
+    assert.equal(topics.at(-1).id, 'topic-devops');
+    t.mock.restoreAll();
+  }
+});
+
+test('a project added later reads as off for a reader who never chose it', async (t) => {
+  const env = withDevops();
+  const read = async (topics) => {
+    mockProviders(t, { 'GET /contacts/reader%40example.com': { id: 'c-1' }, 'GET /contacts/reader%40example.com/topics': { data: topics } });
+    const body = await (await worker.fetch(preferences({ t: await manageToken(env), action: 'read' }), env)).json();
+    t.mock.restoreAll();
+    return [body.projects, body.all];
+  };
+  const older = Object.keys(projectTopics);
+  assert.deepEqual(await read([]), [older, false]);
+  assert.deepEqual(await read([{ id: 'topic-devops', subscription: 'opt_out' }]), [older, false]);
+  assert.deepEqual(await read([{ id: 'topic-devops', subscription: 'opt_in' }]), [[...older, 'devops-team'], true]);
+});

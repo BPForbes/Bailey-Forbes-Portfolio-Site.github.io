@@ -60,7 +60,7 @@ test("mirrorMatches compares the boxes with the filter regardless of order", () 
 test("the home page's roles and release tiles are what the Worker knows", () => {
   assert.deepEqual(roles.map((role) => role.id).sort(), Object.keys(ROLE_LABELS).sort());
   assert.ok(roles.every((role) => role.topics.length > 0), "every role carries a topic");
-  assert.deepEqual(projects.map((project) => project.id), ["flinstone", "qpu", "keyquorum", "homework-central"]);
+  assert.deepEqual(projects.map((project) => project.id), ["flinstone", "qpu", "keyquorum", "homework-central", "devops-team"]);
 });
 
 test("roles and projects match any chosen topic; no topic is everything", () => {

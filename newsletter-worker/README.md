@@ -33,7 +33,9 @@ A subscription covers every project. A visitor can narrow it with the form's own
 changes one and never change the filter: the projects and experience roles tagged with
 any chosen topic are the ones emailed. Each project that ships releases is a Resend
 topic, on by default (`NEWSLETTER_TOPICS`), and each release is one email sent only to its
-project's topic. Each experience role is a topic too (see "Role topics and the choice
+project's topic. The DevOps Multi-Agent Team topic is the exception: it was added after
+people had subscribed, so it was created **Opt-out** and nobody already on the list gets it
+until they save a choice that includes it. A new sign-up for every project does include it. Each experience role is a topic too (see "Role topics and the choice
 block").
 
 Resend keeps the subscriber list (a segment of contacts). When someone unsubscribes, Resend
