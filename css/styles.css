@@ -999,7 +999,11 @@ html:not(.js) .choices {
 }
 
 @supports not selector(:has(*)) {
-  .choices {
+  .choices:not(.build-switch) {
+    display: none;
+  }
+
+  .flight-hint {
     display: none;
   }
 }

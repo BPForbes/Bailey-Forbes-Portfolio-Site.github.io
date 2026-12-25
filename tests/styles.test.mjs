@@ -598,7 +598,7 @@ test("everything a page says can be reached with scripting off, before the scrip
         const link = closest(el, (one) => links.includes(one));
         if (link && (pageOf(link) === here || links.some((one) => pageOf(one) === pageOf(link) && !hiddenBy(one, view)))) continue;
         // Advice about a control that only a script can bring, or for the other sort of pointer.
-        if (rule.selector.includes(":not(.js)") || /^\.by-(mouse|touch)$/.test(rule.selector)) continue;
+        if (rule.selector.includes(":not(.js)") || /^\.(by-(mouse|touch)|flight-hint)$/.test(rule.selector)) continue;
         const problem = `${size.on}, scripting ${script ? "on" : "off"}, :has() ${has ? "known" : "unknown"}: ${rule.where} hides`;
         problems.set(problem, [...(problems.get(problem) ?? []), el.where]);
       }

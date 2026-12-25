@@ -16,7 +16,7 @@ function goTo(part, behavior) {
 function holdPart() {
   const part = partInAddress();
   const at = part?.getBoundingClientRect().top ?? -1;
-  if (!part?.checkVisibility() || at < 0 || at > window.innerHeight) return () => {
+  if (!part || part.checkVisibility?.() === false || at < 0 || at > window.innerHeight) return () => {
   };
   return () => window.scrollBy({ top: part.getBoundingClientRect().top - at, behavior: "instant" });
 }

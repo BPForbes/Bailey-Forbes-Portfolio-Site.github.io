@@ -3,7 +3,7 @@ const SLIDE = { duration: 460, easing: "cubic-bezier(0.2, 0, 0, 1)" };
 const cutAt = (less) => `inset(-6rem -6rem ${less} -6rem)`;
 const WHOLE = cutAt("0px");
 const CLEAR = "rgba(0, 0, 0, 0)";
-let seenAt = 0;
+let seenAt = globalThis.scrollY ?? 0;
 globalThis.addEventListener?.("scroll", () => seenAt = window.scrollY, { passive: true });
 function placesOf(rows, box) {
   const first = rows.find((row) => !row.hidden)?.offsetTop ?? 0;
@@ -89,6 +89,7 @@ function settleRows({ rows, box, before, chosen, panels = [], was = -1, picture,
   panels.forEach(stopLeaving);
   box.querySelectorAll("[data-picture]").forEach((one) => one.remove());
   if (hold) window.scrollBy({ top: (now.tops[chosen] ?? 0) - (before.tops[chosen] ?? 0), behavior: "instant" });
+  if (hold && panels.length > 0) rows[chosen]?.scrollIntoView({ block: "nearest", behavior: "instant" });
   const scrolled = window.scrollY - seenAt;
   seenAt = window.scrollY;
   if (prefersReducedMotion()) return;

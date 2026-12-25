@@ -62,7 +62,8 @@ function draw(list: HTMLElement, current: HTMLElement | null): HTMLElement {
 /** Draw the line before the first paint, so a page change can carry it across. */
 export function placeNavMarker(): void {
   const list = document.querySelector<HTMLElement>(".nav-links");
-  if (list) draw(list, startingLink(list));
+  // A page out of memory has its line already, under what is being read.
+  if (list && !list.querySelector(".nav-marker")) draw(list, startingLink(list));
 }
 
 export function mountNavMarker(): void {

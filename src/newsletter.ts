@@ -333,6 +333,12 @@ if (form && status && NEWSLETTER_API) {
   experienceBox.addEventListener('change', kindChange);
 
   form.hidden = false;
+  // Every e-mail links here. The picker passed the form by while it was hidden.
+  // After Back or a reload, what the visitor had open wins.
+  if (!manageToken && window.location.hash === '#newsletter-form' && !Array.isArray(window.history.state?.open)) {
+    openPanelOf(form);
+    form.scrollIntoView({ block: 'start' });
+  }
 
   if (manageToken) {
     // Out of the address bar, history and any link shared from here.

@@ -44,7 +44,7 @@ function draw(list, current) {
 }
 function placeNavMarker() {
   const list = document.querySelector(".nav-links");
-  if (list) draw(list, startingLink(list));
+  if (list && !list.querySelector(".nav-marker")) draw(list, startingLink(list));
 }
 function mountNavMarker() {
   const list = document.querySelector(".nav-links");

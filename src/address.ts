@@ -31,6 +31,7 @@ export function goTo(part: HTMLElement, behavior: ScrollBehavior): void {
 export function holdPart(): () => void {
   const part = partInAddress();
   const at = part?.getBoundingClientRect().top ?? -1;
-  if (!part?.checkVisibility() || at < 0 || at > window.innerHeight) return () => {};
+  // Older browsers cannot say whether it is visible; they are taken to say yes.
+  if (!part || part.checkVisibility?.() === false || at < 0 || at > window.innerHeight) return () => {};
   return () => window.scrollBy({ top: part.getBoundingClientRect().top - at, behavior: "instant" });
 }

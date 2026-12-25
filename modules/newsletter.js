@@ -262,6 +262,10 @@ if (form && status && NEWSLETTER_API) {
   projectsBox.addEventListener("change", kindChange);
   experienceBox.addEventListener("change", kindChange);
   form.hidden = false;
+  if (!manageToken && window.location.hash === "#newsletter-form" && !Array.isArray(window.history.state?.open)) {
+    openPanelOf(form);
+    form.scrollIntoView({ block: "start" });
+  }
   if (manageToken) {
     window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}#newsletter-form`);
     for (const part of Array.from(form.querySelectorAll("[data-newsletter-signup]"))) {

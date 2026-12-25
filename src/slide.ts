@@ -25,9 +25,10 @@ const CLEAR = "rgba(0, 0, 0, 0)";
 
 /**
  * How far down the page was when the visitor last saw it. By the time a choice
- * is heard, a page that became shorter has been pulled up already.
+ * is heard, a page that became shorter has been pulled up already. After Back or
+ * a reload the browser may have scrolled before this runs.
  */
-let seenAt = 0;
+let seenAt = globalThis.scrollY ?? 0;
 globalThis.addEventListener?.("scroll", () => (seenAt = window.scrollY), { passive: true });
 
 /** Where the rows of a list stand, to compare with after a change. */
@@ -185,6 +186,8 @@ export function settleRows({ rows, box, before, chosen, panels = [], was = -1, p
   box.querySelectorAll("[data-picture]").forEach((one) => one.remove());
 
   if (hold) window.scrollBy({ top: (now.tops[chosen] ?? 0) - (before.tops[chosen] ?? 0), behavior: "instant" });
+  // A key press or the rocket can choose a row that is not on the screen.
+  if (hold && panels.length > 0) rows[chosen]?.scrollIntoView({ block: "nearest", behavior: "instant" });
   const scrolled = window.scrollY - seenAt;
   seenAt = window.scrollY;
   if (prefersReducedMotion()) return;
