@@ -10,7 +10,7 @@ import type { GeneratedProjectMetadata } from "../types.js";
 
 export const GENERATED_PROJECT_METADATA: GeneratedProjectMetadata = {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-25T12:15:30.251Z",
+  "generatedAt": "2026-12-26T11:42:09.028Z",
   "projects": {
     "devops-team": {
       "repository": "BPForbes/Devops-Multi-Agent-Team-Skill",
@@ -117,7 +117,7 @@ export const GENERATED_PROJECT_METADATA: GeneratedProjectMetadata = {
         }
       ],
       "source": "github",
-      "fetchedAt": "2026-12-25T12:15:30.251Z"
+      "fetchedAt": "2026-12-26T11:42:09.028Z"
     },
     "flinstone": {
       "repository": "BPForbes/Bailey-Forbes-Flinstone",
@@ -126,10 +126,10 @@ export const GENERATED_PROJECT_METADATA: GeneratedProjectMetadata = {
       "name": "Bailey-Forbes-Flinstone",
       "defaultBranch": "main",
       "createdAt": "2025-05-28T17:51:02Z",
-      "pushedAt": "2026-12-11T12:23:43Z",
+      "pushedAt": "2026-12-25T12:23:30Z",
       "commitCount": 525,
       "mergedPullRequestCount": 191,
-      "pullRequestCount": 253,
+      "pullRequestCount": 254,
       "latestVersion": "5.2.2",
       "latestVersionSource": "version-manifest:version/locked",
       "languages": [
@@ -379,7 +379,7 @@ export const GENERATED_PROJECT_METADATA: GeneratedProjectMetadata = {
         }
       ],
       "source": "contract",
-      "fetchedAt": "2026-12-25T12:15:26.871Z"
+      "fetchedAt": "2026-12-26T11:42:05.270Z"
     },
     "homework-central": {
       "repository": "BPForbes/Homework-Central",
@@ -551,7 +551,7 @@ export const GENERATED_PROJECT_METADATA: GeneratedProjectMetadata = {
         }
       ],
       "source": "github",
-      "fetchedAt": "2026-12-25T12:15:28.490Z"
+      "fetchedAt": "2026-12-26T11:42:07.019Z"
     },
     "keyquorum": {
       "repository": "BPForbes/KeyQuorum",
@@ -718,7 +718,7 @@ export const GENERATED_PROJECT_METADATA: GeneratedProjectMetadata = {
         }
       ],
       "source": "github",
-      "fetchedAt": "2026-12-25T12:15:29.580Z"
+      "fetchedAt": "2026-12-26T11:42:08.387Z"
     },
     "qpu": {
       "repository": "BPForbes/BPForbes.QPU.github.io",
@@ -755,7 +755,7 @@ export const GENERATED_PROJECT_METADATA: GeneratedProjectMetadata = {
       ],
       "generatedTimelineEvents": [],
       "source": "contract",
-      "fetchedAt": "2026-12-25T12:15:27.716Z"
+      "fetchedAt": "2026-12-26T11:42:06.166Z"
     }
   }
 };
