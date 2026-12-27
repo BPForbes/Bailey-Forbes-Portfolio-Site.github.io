@@ -581,7 +581,18 @@ header and footer come from `tools/page-shell.mjs`.
 
 ## B5. Verified / not verified
 
-**2026-12-25, for the current look**, against the rendered pages in Chromium unless it says
+**2026-12-27, for the flat drawings, the choices without circles, the wide titles and the pages'
+own openings:**
+
+- **Tests.** `npm test` passes: 404 tests. `tools/contrast.py`: no failures.
+- **By eye**, on the branch's preview: home and the seven project pages in light at 1,280 px and in
+  dark at 500 px; the project index in dark at 500 px. A choice was changed with an arrow key, and
+  its focus ring shows.
+- **Not re-run:** the rendered audit, axe, Lighthouse, WebKit, Firefox and widths under 500 px. The
+  build environment had no browser of its own. What follows on those is from 25 December, before
+  this change. Run `node tools/audit-a11y.mjs` before this goes to `main`.
+
+**2026-12-25, for the look before that**, against the rendered pages in Chromium unless it says
 otherwise:
 
 - **Tests.** `npm test` passes: 347 tests. Each of the three new rules in `tests/styles.test.mjs`
