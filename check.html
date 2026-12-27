@@ -8,6 +8,9 @@ const prefs={}; if(q.get("theme"))prefs.theme=q.get("theme"); if(q.get("motion")
 localStorage.setItem("bf-display",JSON.stringify(prefs));
 const open=(p,w,h)=>new Promise((done)=>{const f=document.createElement("iframe");f.width=w;f.height=h;f.src=p;f.onload=()=>done(f);row.append(f)});
 const run=q.get("run")||"show";
+if(run==="gl"){ say(navigator.userAgent); say("cores "+navigator.hardwareConcurrency+" reduced "+matchMedia("(prefers-reduced-motion: reduce)").matches);
+  for(const k of ["webgl2","webgl","webgpu"]) for(const o of [{}, {failIfMajorPerformanceCaveat:false,powerPreference:"low-power",antialias:false}]){ const c=document.createElement("canvas"); c.addEventListener("webglcontextcreationerror",e=>say("  error: "+e.statusMessage)); let g=null; try{g=c.getContext(k,o)}catch(e){say(e.message)} say(k+": "+(g?"yes":"no")); if(g&&g.getExtension){const x=g.getExtension("WEBGL_debug_renderer_info"); say("  "+g.getParameter(x?x.UNMASKED_RENDERER_WEBGL:g.RENDERER))} }
+  say("DONE") }
 if(run==="show"){
   const [w,h]=[+(q.get("w")||390),+(q.get("h")||844)];
   for(const y of (q.get("y")||"0").split(",")){
