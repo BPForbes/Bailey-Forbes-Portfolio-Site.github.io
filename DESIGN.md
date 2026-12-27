@@ -90,17 +90,18 @@ existing_components_and_tokens:
   - "src/guestWindow.ts — the live-lab guest window (titlebar, dock, stage, states)"
   - "Components: .btn, .section-head, .picker with .choices and .panel, .flight with .stop, .ledger-row, .chip, .stat-list, .spec-list, .deck with .note-card, .transcript, .guest-window, .sheet, .disclosure, .breadcrumb. Part B3 says which to use when"
 visual_direction: >
-  CLEAN AND MINIMAL (2026-12-25). A white page, or a blue-black one in the dark
-  theme, one typeface (Archivo), one blue accent for links and for "you are
-  here", and ink for the one filled button. Space and type do the grouping, so
-  there are no boxes, tags, icons or numbers that only decorate. One thing at a
-  time: where the page would repeat the same block, a radio button picks one.
-  The career is a rocket's flight, the site's one object, with everything around it
-  kept plain. Motion says where something went: the rocket flies to the stop you
-  pick, a panel arrives from the side of its button, and a project takes its
-  name and picture along to its own page. All of it collapses to the final state
-  under reduced motion or the Display control. The one photograph of Bailey is
-  the opening of the home page.
+  A SPACE JOURNEY, DRAWN FLAT (2026-12-27). The home page is one trip, told by
+  scrolling: home orbit, seven planets, the career as a constellation, a station
+  with the skills, the moon, and a ground station to write from. Between the
+  places it is night; each place is a plain white ground (blue-black in the dark
+  theme) with a round horizon, and there the page is as clean as before: one
+  typeface (Archivo), one blue accent, ink for the filled button, space instead
+  of boxes. Everything in the sky is drawn like the site's other objects, in
+  flat colour with one outline and one shaded side, and says something true: a
+  planet shows what its project is, and the stars are the real sky over
+  Sellersburg. A rocket covers the way as you scroll. Whoever is in a hurry
+  jumps from the star map through hyperspace. All of it collapses to the final
+  state under reduced motion or the Display control.
 references:
   - url: "https://www.jpmorganchase.com/"
     borrow: "The clean Fortune 500 page: one flat ground, one accent, a large plain headline, few words a screen, nothing boxed. Its history page: eras on a thin line, one open at a time"
@@ -282,7 +283,9 @@ and provide a usable static alternative to decorative movement.
 **R27 — SHOULD use motion to explain change.** Animate feedback, expansion, or
 spatial continuity where it helps. Avoid staggered reveals on every block,
 continuous decorative motion beside reading content, scroll hijacking, and
-animation that delays access to controls.
+animation that delays access to controls. A drawing without words may follow the
+visitor's own scrolling, where there is nothing to read beside it (B4, the
+rocket between the places).
 
 **R28 — MUST prioritize active work over decoration.** If an interface includes
 a simulation, large visualization, or other intensive task, reduce or pause
@@ -413,20 +416,30 @@ Everything below is project-specific. It is the record R12, R08 and the
 "Maintenance" note ask for. `css/styles.css` is the implementation; if the two
 disagree, one of them is wrong and must be fixed.
 
-**The current look dates from 2026-12-25.** Bailey asked for the original site, less
-"vibe coded": clean and minimal like the clearest Fortune 500 sites, smooth animation, an
-rocket for the career timeline, transitions between pages, and repeated blocks behind
-radio buttons. It replaced the commit-log look (a cream or near-black page, three typefaces,
-glass tiles, section numbers, a side trunk, counters that ran on scroll). Four rules carry
-it, and a change that breaks one needs a reason in B4:
+**The current look dates from 2026-12-27.** Bailey asked to "gamify the site a bit" and to theme it
+on space exploration: one continuous story, the parts of the site as planets and stars, a hyperspace
+jump for whoever wants to go straight to a part, and timelines drawn as stars. It stands on the look
+of 2026-12-25 (clean and minimal, one typeface, repeated blocks behind radio buttons), which still
+rules every ground. Five rules carry it, and a change that breaks one needs a reason in B4:
 
-1. **White page, one typeface, one accent.** No gradients, glass, textures or glow on any
-   surface. The few gradients in the stylesheet draw a thing: the stars behind the rocket, the lines
-   of a card or a list, the fade that says a box has more below.
-2. **Space and type do the grouping.** Not boxes, tags, icons or numbers.
-3. **One thing at a time.** Where the page would repeat the same block, the visitor picks
+1. **Night between the places, a plain ground at each.** Reading happens on the ground, or on a flat
+   night with the dark theme's own colours. No gradients, glass, textures, glow, nebulas or twinkling.
+2. **Everything in the sky is drawn, and true.** Flat colour, one outline, one shaded side. A planet
+   shows something its project is; the stars are measured positions. No sparkles.
+3. **Space and type do the grouping.** Not boxes, tags, icons or numbers.
+4. **One thing at a time.** Where the page would repeat the same block, the visitor picks
    one with a radio button.
-4. **Motion says where something went.** It is never decoration.
+5. **The visitor flies.** The rocket goes as far as they scroll or to the stop they pick; the jump
+   happens because they pressed a link. Nothing holds the scrolling, and no word waits for a drawing.
+
+| Part of the site | Place | Why it comes here |
+|---|---|---|
+| Opening | Home orbit: his photograph is the world the trip starts from | Who this is, before anything flies |
+| Projects | Seven planets | The work is what a visitor came for, so it is the first landing |
+| Experience | A constellation, a star for each stop | From where the work was done to how he got there |
+| Skills | A station with four modules | What was picked up on the way, kept in one place |
+| Off the clock | The moon | A landing with nothing to do |
+| Contact | The ground station, back on Earth | The trip ends where a message can be sent |
 
 ## B1. Token roles (R12)
 
@@ -453,6 +466,8 @@ turned dark by setting `color-scheme: dark` on it (the Experience section, termi
 | `--focus` | The focus ring on everything that takes focus |
 | `--status-ok`, `--status-wait`, `--status-error` | Lab and form status, always with words |
 | `--edge` | An outline for a quiet fill, transparent except in high contrast, where the fill is gone |
+| `--night` | What is between the places, in both themes. The dark theme's page colour |
+| `--ground`, `--limb` | The ground of a place on home, and the line of its horizon |
 | `--line-art`, `--line-blend` | Turn a black-on-white drawing (the QPU circuit) over in the dark theme |
 | `--sky`, `--hull(-shade)`, `--flame(-core)` | The rocket and its sky |
 
@@ -538,6 +553,18 @@ project's own. Right under the name stands the thing that says most about it (`.
 | MiTM lab | The demo, beside the legal note |
 | EMR | Why the hospital asked, beside the two figures that matter |
 
+Each project is a planet, the same drawing everywhere (`images/worlds/`):
+
+| Project | Its planet |
+|---|---|
+| KeyQuorum | Three moons on a ring, two of them in: two of three |
+| Flinstone | A rough stone |
+| QPU | A qubit's state, on the sphere it is drawn on |
+| Homework Central | Ruled paper |
+| DevOps team | Twelve roles going round one goal |
+| MiTM lab | Something standing in between |
+| EMR | 26 lights, one for each hospital location |
+
 One order for all seven made them read like one template. A figure is on a page only where it says
 something about the work: no row of four for its own sake, and no commit counts. The shared `<head>`,
 header and footer come from `tools/page-shell.mjs`.
@@ -546,7 +573,12 @@ header and footer come from `tools/page-shell.mjs`.
 
 | Decision | Reason | What must stay true |
 |---|---|---|
-| **The career is a rocket's flight** (`[data-flight]`, `src/rocket.ts`) | Asked for ("replace it with a rocket instead and not use my face"). A career is a list with an order and a "now": education is the launch pad and today's job is the top. Each stop is a real radio button; the rocket flies to the stop you pick, engine burning while it moves, nose up both ways. Its sky is dark in both themes. The first flight of a visit waits until the rocket is on the screen, so nobody misses it. | The stylesheet opens the panel (`:has(:checked)`), so the choice works before the script loads. The script only flies the rocket. Arrow keys, a click and a drag all reach every stop, and the drag is never the only way (WCAG 2.5.7). A finger has to rest on the rocket for a moment to pick it up; a swipe that starts there scrolls the page. Reduced motion puts the rocket there at once, engine off. Without scripting, and in print, it is a list, newest first. |
+| **One story down the home page** (`.space`, `.ground`, `src/ship.ts`) | Asked for ("we tell a contiguous story, no need to jump around menus"). The rocket covers the way from one place to the next as far as the visitor has scrolled, leaves nose first, turns round and lands tail first. This is the one movement tied to scrolling, and it replaces the rule in `src/AGENTS.md` that there is none: it is the visitor's own hand that flies it, and it lies between the places, where there is nothing to read. | The scrolling is the browser's own: no holding, no snapping, no pinned section. The browser runs the animation (a view timeline), no script runs while scrolling, and nothing with words or with a height moves. Reduced motion, no script or no scroll timelines: the rocket has landed. All text is in the HTML in the same order as before. |
+| **The jump** (`src/warp.ts`, `src/jump.ts`, `src/page-motion.ts`) | Asked for ("a hyperspace animation appears and it will take the person to the planet"). A link in the header or on the star map, and any link between home, the projects and a project's page, goes through hyperspace: the page goes dark, lines run out of the middle, and the place's own drawing grows to where it stands. A planet you picked flies along. It is the browser's view transition, so the new page is loaded and ready before it starts, and it only moves pictures. | Under a second. Any key, click, swipe or turn of the wheel ends it. Back and forward keep the short step, because somebody who goes back wants to be there. Reduced motion, or a browser without view transitions, goes straight there. The dark comes and goes once, so nothing flashes. |
+| **The star map** (`src/star-map.ts`) | It is the menu: every place in the order of the story, each project included. On a phone it opens from "Menu", on a wide screen from "Star map" beside the four plain links, which stay (R09). | Real links in lists, named by the page's own section names; what a place is out there stands beside it in small. A bottom sheet on a phone, so a thumb reaches it. |
+| **The stars are the real ones** (`src/stars.ts`, `src/star-catalogue.ts`) | A made-up starfield is what every generated space page has. These are the 286 stars brighter than magnitude 3.65, where they stand over Sellersburg, Indiana, when the page is opened, each night part looking its own way. | Drawn once, never moving. None lies under words (`data-clear`). `tests/stars.test.mjs` checks the sums against a published example. Without script the night is plain. |
+| **The skills are a station's modules** | The four radio buttons are the drawing: nothing is drawn twice, and the thing you see is the thing you press. | They keep their names, their order and 64 px of height. |
+| **The career is a constellation the rocket flies along** (`[data-flight]`, `src/rocket.ts`) | Asked for ("replace it with a rocket instead and not use my face", then "use timelines as stars imagery"). A career is a list with an order and a "now": education is the launch pad and today's job is the top. Each stop is a real radio button and a star; the rocket flies along the lines to the stop you pick, engine burning while it moves, nose up both ways. It is night in both themes. The first flight of a visit waits until the rocket is on the screen, so nobody misses it. | The stylesheet opens the panel (`:has(:checked)`), so the choice works before the script loads. The script only flies the rocket. Arrow keys, a click and a drag all reach every stop, and the drag is never the only way (WCAG 2.5.7). A finger has to rest on the rocket for a moment to pick it up; a swipe that starts there scrolls the page. Reduced motion puts the rocket there at once, engine off. Without scripting, and in print, it is a list, newest first. |
 | **Things that move stand for the projects** (`[data-object]`, `src/objects/`) | Asked for ("use some of the 3D objects and animations we had earlier"). KeyQuorum is nine people's USB keys, three departments and a master lock; a key dragged into the wrong department gets a red light and opens nothing. Flinstone is an open hard drive, Homework Central a notebook. Further down the two project pages a file's history forks and merges, the inside of a running computer shows drivers, kernel and waiting work, computers send each other files, and papers are cut into blocks on a disk. Shell commands belong in the live lab: only the messages still show the line that sends them. They are never a slide show: they move by themselves and answer to the hand, with no steps to go through. What they show is what the project's own code does; only the people and the files are made up. | Each runs only on the screen, has a Pause button and works by keyboard. With reduced motion nothing moves by itself and an action goes straight to its result. The red light is never alone: the lock stays shut and a sentence says why. Without scripting the capture is there instead. They are drawn flat (`src/objects/flat.ts`): plain colour, one outline, one plain side where a thing is thick, and blue for what moves or can be moved. No gradients, shine, grain or shadows. The hard drive is the one exception, because a polished platter is what the thing is; it has its own materials in `disk.ts`. The colours are the same in the dark, because steel is steel. |
 | Its layout follows **the width of its own box**, not of the window (`@container career`) | Larger text and a narrow window are the same problem, and only the box knows about both. From 66 rem the stops and the open panel stand side by side; under that a stop opens in place, under its button; under 19 rem the year goes above the name; under 13 rem the sky goes and the list stays. | The rocket must be level with its stop in every one of them. `tools/audit-a11y.mjs` measures it. |
 | **Radio buttons for repeated blocks** | Asked for ("any duplicate divs that can be hidden behind radio buttons, hide"). Google's guidance suggests five options or fewer. The projects and the career have seven, all visible, because leaving two out would hide work. | Native radios in a `<fieldset>` with a `<legend>`, one already chosen (the career's stops are a named `role="radiogroup"`, because they share one grid with the panels). Every panel stays in the HTML. Without scripting, in print, and in a browser without `:has()`, every panel shows. No panel holds the only copy of something a visitor must see. No circle is drawn: 22 of them made home read like a form. The input is stretched over its label, so the focus ring goes round the whole choice, and the chosen one has a blue bar and heavier words, never colour alone. |
@@ -561,14 +593,13 @@ header and footer come from `tools/page-shell.mjs`.
 | **Filter by topic** on home (`src/topics.ts`); the projects index follows it | Asked for. Toggle buttons with `aria-pressed`, grouped, each with its count. Any match counts, so adding a topic never hides more. It is a closed disclosure, because 22 buttons fill a screen and most visitors do not need them. A project the filter hides takes its radio button with it. The choice travels as `?topics=` on every same-origin page link (`src/topics-carry.ts`); the index shows a status line and a way back. Nothing is stored on the device. | `tests/topics.test.mjs`. With scripting off nothing is hidden and neither the control nor the status line shows. |
 | **Topic assignments** | Each tag is evidenced. Languages come from the repositories' Linguist splits (`data/project-metadata.json`): Flinstone C and Assembly; KeyQuorum Rust and TypeScript (its lab); Homework Central C#, TypeScript and Rust (its `rust/` kernels); QPU TypeScript; the EMR's Kotlin and Java are the curated estimate. Platforms and practice come from each repository's code and docs: Flinstone's Cloudflare Worker and Durable Object, Emscripten shell (WebAssembly), TCP/IP and Wi-Fi stack (networking) and kernel (systems programming); KeyQuorum's SQLite store, Cloudflare Workers, R2 and Access, WebAssembly lab, security model, and relay operations with Terraform, backups and secrets (system administration); Homework Central's React frontend, PostgreSQL, Docker Compose and Kubernetes layout (Docker, system administration) and neural moderation model (machine learning); QPU's React workbench, compiler and quantum simulator; the EMR's Firebase and HIPAA-focused testing (security); the MiTM lab's ARP spoofing and reverse-shell attack-and-defense work (security, networking) and its router port-forwarding setup (system administration); the DevOps team's TypeScript mod (13% of its repository), its Security Engineer role with code, dependency and secret scans (security), and its CI Engineer role, push gate and own GitHub Actions checks (CI/CD). Roles carry the stack the résumé names: Baker Hill C#, TypeScript and CI/CD; the EMR team Kotlin, Java, Firebase and security. Tutoring carries security because the role on the page included cybersecurity; the résumé does not list it. HTML is not a topic: it is a fraction of a percent of every repository. | A new tag needs the same kind of evidence. Do not tag an item with a topic its repository or the résumé does not show. |
 | Three projects show a **text transcript** (Flinstone, KeyQuorum, DevOps), not a screenshot | R15 asks for evidence of the product running, and for a terminal that evidence is text. As text it can be selected, searched, zoomed and reflowed. | A transcript is the output of a local run. Never tidy one: where something is left out, the note beside it says so. The boxes on the MiTM page look alike but hold the report's commands, not output, and say that. |
-| **The timeline shows five commits at a time** (`src/timeline.ts`) | A long history stays scannable as dates and titles while one is readable. Picking is explicit (click, arrow keys, pager) and never follows the scroll: an earlier version did, and the page jittered. The marks are plain, with the open one filled in blue: a rocket beside every commit list made the career's own rocket look like part of a template. From 72 rem the list stays on the screen beside the write-up, under the header, and its heading scrolls away. | At most one row shows its summary and at most one its card. "Show details" is offered only where there is more to read than the summary, and a link says what it opens: a commit, a pull request, or GitHub. "n of m" and the range say that there is more. `aria-current` says what the blue mark says. |
+| **The timeline shows five commits at a time** (`src/timeline.ts`) | A long history stays scannable as dates and titles while one is readable. Picking is explicit (click, arrow keys, pager) and never follows the scroll: an earlier version did, and the page jittered. It is a constellation (asked for): a large star for a release, a small one for a change, joined in order, the open one blue with a ring. There is no rocket: one beside every commit list made the career's own look like part of a template. From 72 rem the list stays on the screen beside the write-up, under the header, and its heading scrolls away. | At most one row shows its summary and at most one its card. "Show details" is offered only where there is more to read than the summary, and a link says what it opens: a commit, a pull request, or GitHub. "n of m" and the range say that there is more. `aria-current` says what the blue mark says. |
 | Commit bodies are rendered with react-markdown and KaTeX, behind a dynamic import | They are pull request text: lists, tables, maths. The cost is real (about 190 KB compressed), so nothing of it loads until a visitor opens a card. | Never pull `commitBody` into the main bundle. Never enable `rehype-raw`: this is other people's writing and must stay text. `tests/commitbody.test.mjs`. |
 | **The index cards are dealt in steps, about 24 a second** (`src/deck.ts`) | Asked for, and the one place on the site where motion is not smooth on purpose: it reads as cards being dealt one at a time. A drag follows the finger at full speed. | `FRAMES_PER_SECOND` is the one place to change it. Derive the step from elapsed time, not from counting frames. |
 | The card stack's geometry is in `src/deck.ts`, not the stylesheet | Every card is posed from one progress value, so a drag and a button press run the same code. | The stylesheet owns how a card looks. Without scripting the cards are a plain list. |
 | The arrows of a deck have no visible text, and tapping a card behind the front one is pointer-only | Previous and next either side of a visible "n of m" are familiar controls. The tap is a shortcut; the arrows and the arrow keys reach every card. | Each arrow names its deck ("Next game") and is 48 px. The count stays: a pile that goes round has no other end. |
 | Links inside a sentence are under 24 px high | WCAG 2.5.8's inline exception. | Every link that stands alone has a real target box. |
 | **A link to the site shows a name and a picture** (`tools/page-shell.mjs`) | A message or a post draws a card from these tags; without them the card is a bare address. Every page also names its one address (`rel="canonical"`), so a topic filter or `/index.html` is not a second page. | The picture is `images/share.jpg`, taken from the home page's opening by `tools/share-picture.mjs`. Take it again when the opening changes. The 404 page has neither. |
-| **The opening on home stops at 160 rem** | The photograph has only so many pixels. Beyond that a wider window gets more white, not a blurred picture. | |
 | **Paper** gets the content and nothing else | Every closed panel and fold-out is printed. Menus, controls, forms, the sky and the lab windows are not. | `tests/styles.test.mjs` checks that closed panels print. |
 | **An animated sprint on the DevOps team page** (`src/sprint.ts`) | Asked for: motion that shows how a DevOps and Agile system works. One ordered list of steps drives the loop, the board and the ten days. It includes a goal failing a test and going back. It plays once when reached and stops off screen. The goals are invented and the caption says so; the rules are the project's, at the commit it names. | With scripting off the loop, the finished board and every step are readable. Reduced motion plays nothing by itself. Any control stops the autoplay for good. Stepping never changes the page's height. `tests/sprint.test.mjs` checks every move against the board's rules. |
 | That board **switches to a visitor's project** (`src/whatif.ts`) | Asked for: one board instead of two. Everything happens in the browser, so the site's servers never fetch an address a visitor types. Loading reads file names only. | The caption says that the sprint is scripted, that no agent ran and that the project is unchanged. Files that may hold secrets are left out. A failed reading keeps the board as it was. |

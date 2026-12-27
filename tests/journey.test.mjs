@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { projectAt, projectBetween, wentBack } from "../modules/journey.js";
+import { isPlace, projectAt, projectBetween, wentBack } from "../modules/journey.js";
 
 const at = (path) => `https://bailey-forbes.com${path}`;
 const HOME = at("/home/");
@@ -50,4 +50,9 @@ test("back is the Back button, up a level, or the project before this one", () =
   assert.equal(went(INDEX, KEYQUORUM, { steps: -1 }), true);
   assert.equal(went(KEYQUORUM, INDEX, { steps: 1 }), false);
   assert.equal(went(FLINSTONE, KEYQUORUM, { steps: 1, nextIsWhereYouWere: true }), false);
+});
+
+test("home, the projects and each project are places to jump between, and nothing else is", () => {
+  for (const place of [HOME, INDEX, KEYQUORUM, at("/home/#contact"), at("/projects/qpu/index.html?topics=rust")]) assert.equal(isPlace(place), true, place);
+  for (const other of [at("/"), at("/projects/flinstone/releases/5.2.2/"), at("/bailey-forbes-resume.pdf"), at("/404.html"), at("/homework/")]) assert.equal(isPlace(other), false, other);
 });
