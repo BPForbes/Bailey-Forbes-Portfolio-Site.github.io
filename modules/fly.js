@@ -47,6 +47,7 @@ function mountFlight() {
         document.body.append(ready.root);
       }
       if (at === void 0 && early && busy) return;
+      const pressed = !early;
       early = false;
       scrolled = window.scrollY;
       ready.root.hidden = false;
@@ -54,6 +55,7 @@ function mountFlight() {
       main.inert = true;
       if (footer) footer.inert = true;
       ready.open(PLACES.find(({ id }) => id === at));
+      if (pressed) ready.root.querySelector("canvas")?.focus({ preventScroll: true });
     } catch (error) {
       scene = void 0;
       console.error("The scene did not open", error);

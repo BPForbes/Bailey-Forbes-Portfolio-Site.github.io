@@ -6809,8 +6809,8 @@ html:not(.js) :is(.object-live, .object-about) {
 
 /*
  * The 3D scene over the home page (src/fly.ts, src/scene/). It fills the window
- * under the header, and the page is put away while it is open. Night in both
- * themes, except the panel with the words, which is the page's own ground.
+ * under the header, and the page is put away while it is open. It is night in
+ * both themes, the panel with the words included.
  */
 :root[data-view="scene"] {
   overflow: hidden;

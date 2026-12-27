@@ -68,6 +68,7 @@ export function mountFlight(): void {
         document.body.append(ready.root);
       }
       if (at === undefined && early && busy) return;
+      const pressed = !early;
       early = false;
       scrolled = window.scrollY;
       ready.root.hidden = false;
@@ -75,6 +76,8 @@ export function mountFlight(): void {
       main.inert = true;
       if (footer) footer.inert = true;
       ready.open(PLACES.find(({ id }) => id === at));
+      // The page has just been put away, and the button that was pressed with it.
+      if (pressed) ready.root.querySelector<HTMLElement>("canvas")?.focus({ preventScroll: true });
     } catch (error) {
       scene = undefined;
       console.error("The scene did not open", error);
