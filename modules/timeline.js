@@ -1,5 +1,4 @@
 import { prefersReducedMotion } from "./display.js";
-import { createFlight, onFirstSight, ROCKET, thrust } from "./rocket.js";
 import { icon } from "./icons.js";
 import { SLIDE, pictureOf, placesOf, settleRows, turnPage } from "./slide.js";
 const WINDOW_SIZE = 5;
@@ -45,16 +44,9 @@ function mountTimelineWindow(mount, cards, options = {}) {
   const lastStart = Math.max(0, cards.length - size);
   const graph = document.createElement("div");
   graph.className = "tl-graph";
-  const sky = document.createElement("div");
-  sky.className = "tl-sky";
-  sky.setAttribute("aria-hidden", "true");
-  const rocket = document.createElement("div");
-  rocket.className = "tl-rocket";
-  rocket.innerHTML = ROCKET;
-  sky.appendChild(rocket);
   const list = document.createElement("ol");
   list.className = "tl-list";
-  graph.append(sky, list);
+  graph.append(list);
   const mountKey = mount.getAttribute("data-timeline-id") ?? mount.getAttribute("data-project") ?? "all";
   const mountId = `tl-${mountKey.replace(/[^a-z0-9-]/gi, "")}`;
   const rows = [];
@@ -136,15 +128,6 @@ function mountTimelineWindow(mount, cards, options = {}) {
   let selected = 0;
   let expandedIndex = -1;
   const items = rows.map((row) => row.item);
-  const flight = createFlight({
-    draw(at, speed) {
-      sky.style.setProperty("--at", `${at.toFixed(2)}px`);
-      sky.style.setProperty("--thrust", thrust(speed).toFixed(3));
-    },
-    moving: (yes) => sky.toggleAttribute("data-moving", yes)
-  });
-  const markOf = (row) => row ? row.item.offsetTop + row.markEl.offsetTop : 0;
-  const goal = () => markOf(rows[waiting ? size - 1 : selected - start]);
   const rail = mount.closest(".project-rail > *");
   const holds = () => rail === null || getComputedStyle(rail).position !== "sticky";
   function measureRail() {
@@ -169,20 +152,17 @@ function mountTimelineWindow(mount, cards, options = {}) {
   }
   let places = placesOf(items, list);
   let width = 0;
-  let waiting = false;
   function settle(opened = null, closed) {
     const before = places;
     places = placesOf(items, list);
     if (list.offsetWidth !== width) {
       width = list.offsetWidth;
       measureRail();
-      flight.put(goal());
       return;
     }
     fitRail();
-    settleRows({ rows: items, box: list, before, chosen: selected - start, ...closed, sky, hold: holds() });
+    settleRows({ rows: items, box: list, before, chosen: selected - start, ...closed, hold: holds() });
     if (!prefersReducedMotion()) opened?.animate([{ opacity: 0 }, { opacity: 1 }], SLIDE);
-    flight.to(goal());
   }
   function openEntry() {
     const was = selected - start;
@@ -194,7 +174,6 @@ function mountTimelineWindow(mount, cards, options = {}) {
     places = placesOf(items, list);
     fitRail();
     turnPage(items, list, before, direction, holds());
-    flight.to(goal());
   }
   function render() {
     rows.forEach((row, offset) => {
@@ -251,7 +230,6 @@ function mountTimelineWindow(mount, cards, options = {}) {
     const clamped = Math.min(cards.length - 1, Math.max(0, next));
     const from = start;
     const closed = openEntry();
-    waiting = false;
     if (clamped !== selected) {
       expandedIndex = -1;
     }
@@ -279,7 +257,6 @@ function mountTimelineWindow(mount, cards, options = {}) {
     start = next;
     selected = Math.min(cards.length - 1, Math.max(start, Math.min(selected, start + size - 1)));
     expandedIndex = -1;
-    waiting = false;
     const pressed = document.activeElement;
     render();
     pass(delta);
@@ -291,7 +268,6 @@ function mountTimelineWindow(mount, cards, options = {}) {
     if (card === void 0 || !hasMore(card)) return;
     const closed = openEntry();
     expandedIndex = expandedIndex === index ? -1 : index;
-    waiting = false;
     render();
     const row = rows[index - start];
     settle(expandedIndex === index ? row?.card : row?.detail, closed);
@@ -362,18 +338,6 @@ function mountTimelineWindow(mount, cards, options = {}) {
     }
   });
   render();
-  const onMotionChange = () => {
-    if (!prefersReducedMotion()) return;
-    waiting = false;
-    flight.put(goal());
-  };
-  document.addEventListener("display-change", onMotionChange);
-  window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", onMotionChange);
-  waiting = onFirstSight(sky, () => {
-    if (!waiting) return;
-    waiting = false;
-    flight.to(goal(), 250);
-  });
   new ResizeObserver(() => settle()).observe(list);
 }
 async function fillCard(row, card, hideProjectChip) {

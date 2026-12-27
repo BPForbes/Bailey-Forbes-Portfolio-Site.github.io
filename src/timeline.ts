@@ -1,9 +1,8 @@
 /**
- * The project timeline: a small rocket, five commits at a time.
+ * The project timeline: five commits at a time on a plain line.
  *
- * The commits are its stops. The rocket in the sky beside them flies to the one
- * that is open, on the same loop as the home page's rocket, and paging sends
- * the stops past it. The rocket is a drawing: `aria-current` says the same thing.
+ * The mark of the open one is filled in blue, and `aria-current` says the same
+ * thing. The rocket belongs to the career on the home page alone (src/rocket.ts).
  *
  * This replaces a scroll-driven deck. That version derived which entry was open
  * from scroll position on a 24fps clock, which read well going slowly and badly
@@ -28,7 +27,6 @@
  */
 
 import { prefersReducedMotion } from "./display.js";
-import { createFlight, onFirstSight, ROCKET, thrust } from "./rocket.js";
 import { icon, type IconName } from "./icons.js";
 import { SLIDE, pictureOf, placesOf, settleRows, turnPage } from "./slide.js";
 
@@ -168,17 +166,9 @@ export function mountTimelineWindow(
   const graph = document.createElement("div");
   graph.className = "tl-graph";
 
-  const sky = document.createElement("div");
-  sky.className = "tl-sky";
-  sky.setAttribute("aria-hidden", "true");
-  const rocket = document.createElement("div");
-  rocket.className = "tl-rocket";
-  rocket.innerHTML = ROCKET;
-  sky.appendChild(rocket);
-
   const list = document.createElement("ol");
   list.className = "tl-list";
-  graph.append(sky, list);
+  graph.append(list);
 
   // Ids are per-mount: a page can hold more than one timeline, and duplicate
   // ids would point every control at the first card on the page.
@@ -289,17 +279,6 @@ export function mountTimelineWindow(
   // --- motion --------------------------------------------------------------
 
   const items = rows.map((row) => row.item);
-  const flight = createFlight({
-    draw(at, speed) {
-      sky.style.setProperty("--at", `${at.toFixed(2)}px`);
-      sky.style.setProperty("--thrust", thrust(speed).toFixed(3));
-    },
-    moving: (yes) => sky.toggleAttribute("data-moving", yes),
-  });
-  /** Where a row's mark is. By way of the row, because a row on its way to a new place counts as there. */
-  const markOf = (row: Row | undefined): number => (row ? row.item.offsetTop + row.markEl.offsetTop : 0);
-  /** Where the rocket stops: level with the mark of the open row, or, before its first flight, of the last one. */
-  const goal = (): number => markOf(rows[waiting ? size - 1 : selected - start]);
   /** The part of the rail that holds this list: the list itself, or the build panel around it. */
   const rail = mount.closest<HTMLElement>(".project-rail > *");
   /** Beside the write-up it is sticky, and scrolling would not move it. */
@@ -330,14 +309,11 @@ export function mountTimelineWindow(
   }
   let places = placesOf(items, list);
   let width = 0;
-  /** Until it is first seen, the rocket waits at the lowest row, to come up from there. */
-  let waiting = false;
 
   /**
-   * After any change: rows slide to their new places and the rocket flies to the
-   * open one. `opened` is the part that just appeared, `closed` the row that was
-   * open and how it looked. The same function runs when a card grows because its
-   * text has arrived.
+   * After any change: rows slide to their new places. `opened` is the part that
+   * just appeared, `closed` the row that was open and how it looked. The same
+   * function runs when a card grows because its text has arrived.
    */
   function settle(opened: HTMLElement | null = null, closed?: { was: number; picture: HTMLElement }): void {
     const before = places;
@@ -346,13 +322,11 @@ export function mountTimelineWindow(
       // A new width, or the first time the list is shown: nothing travelled.
       width = list.offsetWidth;
       measureRail();
-      flight.put(goal());
       return;
     }
     fitRail();
-    settleRows({ rows: items, box: list, before, chosen: selected - start, ...closed, sky, hold: holds() });
+    settleRows({ rows: items, box: list, before, chosen: selected - start, ...closed, hold: holds() });
     if (!prefersReducedMotion()) opened?.animate([{ opacity: 0 }, { opacity: 1 }], SLIDE);
-    flight.to(goal());
   }
 
   /** The open entry before a change, for settle(). */
@@ -368,7 +342,6 @@ export function mountTimelineWindow(
     places = placesOf(items, list);
     fitRail();
     turnPage(items, list, before, direction, holds());
-    flight.to(goal());
   }
 
   function render(): void {
@@ -440,7 +413,6 @@ export function mountTimelineWindow(
     const clamped = Math.min(cards.length - 1, Math.max(0, next));
     const from = start;
     const closed = openEntry();
-    waiting = false;
     if (clamped !== selected) {
       // Collapsing on move is what keeps the rail a rail: two open cards would
       // put the fifth entry off-screen, which is what the window is avoiding.
@@ -473,7 +445,6 @@ export function mountTimelineWindow(
     // paging is a way to look around without losing your place entirely.
     selected = Math.min(cards.length - 1, Math.max(start, Math.min(selected, start + size - 1)));
     expandedIndex = -1;
-    waiting = false;
     const pressed = document.activeElement;
     render();
     pass(delta);
@@ -487,7 +458,6 @@ export function mountTimelineWindow(
     if (card === undefined || !hasMore(card)) return;
     const closed = openEntry();
     expandedIndex = expandedIndex === index ? -1 : index;
-    waiting = false;
     render();
     const row = rows[index - start];
     settle(expandedIndex === index ? row?.card : row?.detail, closed);
@@ -565,19 +535,6 @@ export function mountTimelineWindow(
 
   render();
 
-  const onMotionChange = (): void => {
-    if (!prefersReducedMotion()) return;
-    waiting = false;
-    flight.put(goal());
-  };
-  document.addEventListener("display-change", onMotionChange);
-  window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", onMotionChange);
-
-  waiting = onFirstSight(sky, () => {
-    if (!waiting) return;
-    waiting = false;
-    flight.to(goal(), 250);
-  });
   new ResizeObserver(() => settle()).observe(list);
 }
 

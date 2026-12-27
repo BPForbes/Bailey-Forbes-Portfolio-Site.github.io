@@ -2,8 +2,7 @@ import { prefersReducedMotion } from "./display.js";
 import { choose } from "./picker.js";
 
 /**
- * The rocket in the Experience section, and the flight it shares with the
- * small one beside every project timeline (src/timeline.ts).
+ * The rocket in the Experience section, the only one on the site.
  *
  * The stops are radio buttons and the stylesheet opens the one that is
  * chosen; src/picker.ts slides them where a stop opens in place. So this
@@ -18,7 +17,7 @@ import { choose } from "./picker.js";
  */
 
 /** The drawing. Its box is the rocket itself: the flame hangs out below. */
-export const ROCKET = `<svg class="rocket-art" viewBox="0 0 48 60" aria-hidden="true" focusable="false">
+const ROCKET = `<svg class="rocket-art" viewBox="0 0 48 60" aria-hidden="true" focusable="false">
   <path class="rocket-flame" d="M16 57h16c0 9-4 13-8 19-4-6-8-10-8-19z" /><path class="rocket-core" d="M20 57h8c0 5-2 7-4 11-2-4-4-6-4-11z" />
   <path class="rocket-fin" d="M13 34 4 47v11l10-6zM35 34l9 13v11l-10-6z" />
   <path class="rocket-hull" d="M24 2c8 7 12 17 12 28 0 9-2 17-5 25H17c-3-8-5-16-5-25C12 19 16 9 24 2z" />
@@ -57,7 +56,7 @@ export function step(at: number, goal: number, speed: number, dt: number): [numb
 }
 
 /** One loop that owns the position of a rocket. */
-export interface Flight {
+interface Flight {
   /** Where the rocket is, in pixels from the top of its sky. */
   readonly at: number;
   /** Whether it is on its way somewhere. */
@@ -75,7 +74,7 @@ export interface Flight {
  * when it leaves and when it arrives, which is when the engine starts and
  * stops. With reduced motion it is simply there.
  */
-export function createFlight(on: { draw(at: number, speed: number): void; moving(yes: boolean): void }): Flight {
+function createFlight(on: { draw(at: number, speed: number): void; moving(yes: boolean): void }): Flight {
   let at = 0;
   let speed = 0;
   let goal = 0;
@@ -137,7 +136,7 @@ export function createFlight(on: { draw(at: number, speed: number): void; moving
 }
 
 /** How long the flame is, 0 to 1: longer the faster it goes, and never quite still. */
-export function thrust(speed: number): number {
+function thrust(speed: number): number {
   const fast = Math.min(1, Math.abs(speed) / TOP_SPEED);
   return fast === 0 ? 0 : 0.35 + 0.55 * fast + 0.1 * Math.sin(performance.now() / 28);
 }
@@ -292,7 +291,7 @@ export function mountRocket(): void {
  * its rocket leaves for the first flight, from where it waited. Returns whether
  * there will be one. There is none with reduced motion.
  */
-export function onFirstSight(sky: Element, run: () => void): boolean {
+function onFirstSight(sky: Element, run: () => void): boolean {
   if (prefersReducedMotion() || !("IntersectionObserver" in window)) return false;
   const watch = new IntersectionObserver(
     (entries) => {

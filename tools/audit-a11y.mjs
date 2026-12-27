@@ -85,13 +85,11 @@ const RING_SCRIPT = (scope) => {
   return out;
 };
 
-/** How far the rocket, or a timeline's, is from the row it belongs at: level with the row, or with the top of its mark. */
+/** How far the rocket is from the row it belongs at: level with the row. */
 const CAR_SCRIPT = (selector) => {
   const row = document.querySelector(selector);
-  const car = row.closest("[data-flight], .tl-graph")?.querySelector("[data-rocket], .tl-rocket")?.getBoundingClientRect();
+  const car = row.closest("[data-flight]")?.querySelector("[data-rocket]")?.getBoundingClientRect();
   if (!car) return 0;
-  const mark = row.querySelector(".tl-mark")?.getBoundingClientRect();
-  if (mark) return Math.round(car.top - mark.top);
   const floor = row.getBoundingClientRect();
   return Math.round(car.top + car.height / 2 - floor.top - floor.height / 2);
 };

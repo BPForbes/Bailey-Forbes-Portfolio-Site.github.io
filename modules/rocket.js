@@ -222,10 +222,6 @@ function onFirstSight(sky, run) {
   return true;
 }
 export {
-  ROCKET,
-  createFlight,
   mountRocket,
-  onFirstSight,
-  step,
-  thrust
+  step
 };

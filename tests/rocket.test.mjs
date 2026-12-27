@@ -1,8 +1,7 @@
 /**
  * The rocket's flight, frame by frame and without a browser. step() is the
- * whole of its physics: the rocket on the home page and the small ones beside the
- * project timelines all move by it. Pixels count down the page, so a flight up
- * goes to a smaller number.
+ * whole of its physics. Pixels count down the page, so a flight up goes to a
+ * smaller number.
  */
 
 import assert from "node:assert/strict";

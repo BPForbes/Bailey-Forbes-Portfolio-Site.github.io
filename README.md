@@ -18,7 +18,7 @@ The site is clean and minimal: a white page (a blue-black one in the dark theme)
 typeface, one accent, and space instead of boxes. Where the same block would repeat, a
 radio button picks one: the projects, the skills, the off-the-clock decks, the two contact
 forms. The career is a rocket's flight whose stops are radio buttons (`src/rocket.ts`), and
-the same rocket, smaller, runs beside every project's timeline. A link carries you to the
+every project's timeline is a plain line of commits. A link carries you to the
 next page: the header holds still, and a project takes its name and its picture along
 (`src/page-motion.ts`). All of it is still under reduced motion or the Display control's
 choice, and works as a plain page with scripting off. DESIGN.md B4 records each piece and
