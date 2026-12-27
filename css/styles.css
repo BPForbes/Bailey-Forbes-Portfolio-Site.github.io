@@ -1835,8 +1835,18 @@ section {
 /* ----------------------------------------------------------------- about -- */
 
 /* A tilted card may lean past the edge; the page still never scrolls sideways. */
-#about {
+#off-the-clock {
   overflow-x: clip;
+}
+
+/* The story beside the way of working; one above the other on a phone. */
+.about-parts {
+  display: grid;
+  gap: var(--space-7) var(--space-8);
+}
+
+.about-parts > .prose > h3 {
+  margin-top: 0;
 }
 
 .about-copy {
@@ -1851,7 +1861,7 @@ section {
 }
 
 @media (min-width: 56rem) {
-  .about-copy {
+  :is(.about-parts, .about-copy) {
     grid-template-columns: 1fr 1fr;
   }
 }

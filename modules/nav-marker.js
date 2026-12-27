@@ -3,6 +3,7 @@ const SECTIONS = {
   experience: "experience",
   skills: "experience",
   about: "about",
+  "off-the-clock": "about",
   contact: "contact"
 };
 const LINE = 0.4;
