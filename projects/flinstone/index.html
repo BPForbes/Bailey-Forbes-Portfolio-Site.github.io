@@ -83,9 +83,9 @@
           <h1>Flinstone Kernel</h1>
           <p class="page-meta">Creator · 2023 – present</p>
           <p class="lede">
-            A portable kernel built from first principles in C and Assembly. Hardware abstraction,
-            filesystems, process control, and device I/O sit behind versioned subsystem contracts
-            so a release can move without silently breaking the last one.
+            A portable kernel built from first principles in C and Assembly. Each part, such as the
+            filesystem or process control, has a written, versioned contract, so a new release
+            doesn't break the last one.
           </p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="#live-lab">Run the kernel lab</a>
@@ -115,11 +115,7 @@
 
       <div class="project-facts">
         <div class="strength">
-          <p class="strength-label">Systems programming from the metal up</p>
-          <p class="strength-evidence">
-            A C/Assembly kernel with 100 versioned subsystem contracts, a first-principles
-            TCP/IP and Wi-Fi stack, and 17 backward-compatible releases since 4.0.0.
-          </p>
+          <p class="strength-label">Systems programming</p>
         </div>
         <dl class="stat-list">
           <div>
@@ -146,23 +142,21 @@
           <section class="prose" aria-labelledby="fl-why-title">
             <h2 id="fl-why-title">Why it exists</h2>
             <p>
-              Flinstone began as a disk-operations exercise for a school assignment — a simple drive
-              simulator meant to run against real hardware rather than an emulator. I came back to
-              it later to learn computer architecture, Linux internals, and low-level systems in
-              support of infrastructure work. That’s what turned the exercise into an actual
-              kernel: hardware abstraction, a scheduler, and a network stack built from first
-              principles, one subsystem at a time.
+              Flinstone began as a disk-operations exercise for a school assignment — a simple
+              drive simulator meant to run against real hardware rather than an emulator. I came
+              back to it later to learn computer architecture, Linux internals, and low-level
+              systems in support of infrastructure work. That’s what turned the exercise into a
+              kernel with its own scheduler and network stack.
             </p>
             <p>
-              A few terms this page uses, for anyone who hasn't worked at this level before: a
-              <strong>kernel</strong> is the core program an operating system is built around — it
-              decides what runs, when, and what each program is allowed to touch. A
-              <strong>driver</strong> is the small piece of software that lets the kernel talk to one
-              specific piece of hardware — a disk, a keyboard, a network card — so the rest of the
-              system never has to know that hardware's specifics. A <strong>scheduler</strong> decides
-              which program gets the processor next. A <strong>contract</strong>, below, just means a
-              written, versioned description of what one piece of the kernel promises to do, so a
-              later version can change what's inside without breaking whatever already depends on it.
+              A few terms first: a <strong>kernel</strong> is the core program an operating system
+              is built around — it decides what runs, when, and what each program is allowed to
+              touch. A <strong>driver</strong> is the small piece of software that lets the kernel
+              talk to one specific piece of hardware — a disk, a keyboard, a network card — so the
+              rest of the system never has to know that hardware's specifics. A
+              <strong>scheduler</strong> decides which program gets the processor next. A
+              <strong>contract</strong> is a written promise of what one part of the kernel does.
+              The code behind it can change as long as the promise holds.
             </p>
           </section>
 
@@ -179,10 +173,9 @@
             <noscript><p class="note">The lab needs JavaScript.</p></noscript>
             <p class="note">
               <strong>Known limitation.</strong> The lab needs cross-origin isolation, which some
-              browsers only grant after the page has been visited on its own origin. If the window
-              above reports that it could not attach, open
-              <a href="https://bpforbes.github.io/Bailey-Forbes-Flinstone/">the lab top-level</a>
-              once and come back — the window has a reload button for exactly this.
+              browsers only grant after the page has been visited on its own origin. If the lab
+              doesn't load, open <a href="https://bpforbes.github.io/Bailey-Forbes-Flinstone/">the
+              lab in its own tab</a> once, then come back and reload it here.
             </p>
             <p class="note">
               <strong>How it is served.</strong> The lab is published over HTTPS and
@@ -310,59 +303,58 @@ contracts: bundle rev 9, P0 foundations rev 5
           <section class="prose">
             <h2>What it is</h2>
             <p>
-              The public kernel repo opens 28 May 2025 as a C filesystem and shell. The résumé dates the project
-              to 2023. The C line grew a versioning machine: <code>version/entries</code>, locked files, and
-              GM=1 promotes onto main.
+              I started the project in 2023, and the public repo opened on 28 May 2025 as a C
+              filesystem and shell. Later I added versioning, with an entry for every version in
+              <code>version/entries</code>, locked files, and GM=1 promotions onto main.
             </p>
             <p>
               100 versioned contracts cover networking, storage, drivers, diagnostics, and
-              identity. Backward compatibility is explicit — metadata and migration notes, not
-              “we’ll fix the callers.” The 4.x train on that policy runs 4.0.0, 4.0.1, 4.1.x, 4.2.0, 4.3.0, 4.4.0 and
-              4.5.0 through 4.5.4, after a 2.x/3.x train that installed the versioning itself.
+              identity. Releases keep older interfaces working and come with migration notes. The
+              4.x train on that policy runs 4.0.0, 4.0.1, 4.1.x, 4.2.0, 4.3.0, 4.4.0 and 4.5.0
+              through 4.5.4, after a 2.x/3.x train that installed the versioning itself.
             </p>
           </section>
 
           <section class="prose">
             <h2>How the system grew</h2>
             <p>
-              <strong>Hosted filesystem, then a machine.</strong> February 2026 turns the shell into
-              an OS sketch: ASM memory primitives, Facade/Strategy/Command file management, port I/O
-              drivers, a thread-safe allocator, an embedded x86 VM (disk, timer, paging, snapshots),
-              and an MLQ scheduler with real vs stub driver capabilities on x86-64 and AArch64.
+              <strong>A kernel around the shell.</strong> In February 2026 I started turning the
+              shell into an operating system: ASM memory primitives, Facade/Strategy/Command file
+              management, port I/O drivers, a thread-safe allocator, an embedded x86 VM (disk,
+              timer, paging, snapshots), and an MLQ scheduler with real vs stub driver capabilities
+              on x86-64 and AArch64.
             </p>
             <p>
-              <strong>Contracts before more surface.</strong> 3.3.0 (12 May) splits audit from
-              command history and documents fs_jail — the boundary that confines a session, like the
-              one running in the browser lab above, to the directory tree it was given, the same way
-              a shipping container keeps its contents from reaching anything outside the box. 4.0.0
-              (18 May) is the major bump: inheritable P0–P9 bundles (foundations through hardening) —
-              the versioned contracts described above, one per subsystem, numbered so a later one can
-              build on an earlier one without redefining it. 4.1.0 wires identity — SQLite users,
-              PBKDF2, login/su/sudo, elevation. 4.1.1 is a 50-issue hardening sweep. 4.2.0 (19 Jun) is the networking
-              milestone, and the September 4.3–4.5 train takes it to production Wi-Fi, a
+              <strong>Contracts.</strong> 3.3.0 (12 May) splits audit from command history and
+              documents fs_jail — the boundary that confines a session, like the one running in the
+              browser lab above, to the directory tree it was given. 4.0.0 (18 May) is the major
+              bump: inheritable P0–P9 bundles (foundations through hardening) — the versioned
+              contracts described above, one per subsystem, numbered so a later one can build on an
+              earlier one without redefining it. 4.1.0 wires identity — SQLite users, PBKDF2,
+              login/su/sudo, elevation. 4.1.1 is a 50-issue hardening sweep. 4.2.0 (19 Jun) is the
+              networking milestone, and the September 4.3–4.5 train takes it to production Wi-Fi, a
               browser-kernel contract, and a freestanding boot path.
             </p>
             <p>
-              <strong>Networking from the metal up.</strong> The 4.2.0 <code>.ver</code> file lists
-              netdev, software loopback, Linux TAP, ARP, IPv4 LPM, ICMP, UDP, TCP shims, DNS,
-              DHCPv4, IPv6/NDP, a Wi-Fi station contract, a multi-device chat/file server, and WSL
-              portproxy hosting. Later PRs add 802.11ax, home-SSID join, macvlan LAN identity, and
-              Dragonfly SAE for WPA3.
+              <strong>Networking.</strong> The 4.2.0 <code>.ver</code> file lists netdev, software
+              loopback, Linux TAP, ARP, IPv4 LPM, ICMP, UDP, TCP shims, DNS, DHCPv4, IPv6/NDP, a
+              Wi-Fi station contract, a multi-device chat/file server, and WSL portproxy hosting.
+              Later PRs add 802.11ax, home-SSID join, macvlan LAN identity, and Dragonfly SAE for
+              WPA3.
             </p>
             <p>
-              <strong>Where that leaves it.</strong> Seventeen core releases since 4.0.0, each shipping
-              with migration notes rather than a break, and a kernel that now speaks TCP/IP and Wi-Fi
-              it implemented itself, down to the driver.
+              <strong>Where that leaves it.</strong> The kernel now runs its own TCP/IP and Wi-Fi
+              code, down to the driver.
             </p>
             <p>
-              <strong>Turning outward.</strong> The 5.0 releases point away from the
-              hardware rather than deeper into it. 5.0.0 adds a project-metadata contract, so this
-              page reads Flinstone's own version and release history directly from the repository
-              instead of a person copying numbers over by hand. 5.1.0 adds a notify-on-publish
-              workflow, so a shipped change reaches this page the same day rather than waiting on
-              the next scheduled check. 5.2.0 adds netlab, a simulated network-security teaching lab
-              that opens no sockets and sits behind a build flag that is off by default, and 5.2.1
-              and 5.2.2 keep the main and In development labs published side by side.
+              <strong>Linking to this site.</strong> 5.0.0 adds a project-metadata contract, so
+              this page reads Flinstone's own version and release history directly from the
+              repository instead of a person copying numbers over by hand. 5.1.0 adds a
+              notify-on-publish workflow, so a shipped change reaches this page the same day rather
+              than waiting on the next scheduled check. 5.2.0 adds netlab, a simulated
+              network-security teaching lab that opens no sockets and sits behind a build flag that
+              is off by default, and 5.2.1 and 5.2.2 keep the main and In development labs
+              published side by side.
             </p>
           </section>
               </div>
@@ -392,10 +384,10 @@ contracts: bundle rev 9, P0 foundations rev 5
               lab, and build 7 gives every share an append-only history.
             </p>
             <p>
-              <strong>Fewer copies, fewer findings.</strong> Builds 8 and 9 replace duplicated helpers
-              (a hex codec, SQLite execution, a wire codec, file staging) with one shared version
-              each, and build 10 fixes what the first full CodeQL scan of <code>develop</code> found.
-              Build 11 gives the kernel workqueue delayed, periodic and durable work.
+              <strong>Cleanup.</strong> Builds 8 and 9 replace duplicated helpers (a hex codec,
+              SQLite execution, a wire codec, file staging) with one shared version each, and build
+              10 fixes what the first full CodeQL scan of <code>develop</code> found. Build 11
+              gives the kernel workqueue delayed, periodic and durable work.
             </p>
             <p>
               <strong>The bare-metal build.</strong> Build 13 makes the freestanding VGA console wrap long

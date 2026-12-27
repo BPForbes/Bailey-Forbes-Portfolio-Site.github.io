@@ -83,9 +83,8 @@
           <h1>KeyQuorum</h1>
           <p class="page-meta">Rust · Aug 2026 – present</p>
           <p class="lede">
-            Secure file sharing centered on hardware key sharing. A file’s data key — or any
-            secret — can be split recursively into a tree. Unlocking means reconstructing that
-            tree, not presenting a single token or password.
+            KeyQuorum can lock a file so that it opens only when enough people bring their hardware
+            keys. The secret is split across people and teams, so one key or password isn’t enough.
           </p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="#live-lab">Run the security lab</a>
@@ -106,9 +105,7 @@
         <div class="strength">
           <p class="strength-label">Applied cryptography and CLI security</p>
           <p class="strength-evidence">
-            A Rust CLI for hardware-key quorum file sharing — recursive M-of-N secret-sharing
-            trees, PIN unlock windows, and a sealed mailbox relay, with secrets never accepted
-            as a command-line argument.
+            It’s a command-line tool in Rust, and it never takes a secret as an argument.
           </p>
         </div>
         <dl class="stat-list">
@@ -136,11 +133,10 @@
           <section class="prose" aria-labelledby="kq-why-title">
             <h2 id="kq-why-title">Why it exists</h2>
             <p>
-              KeyQuorum implements recursive M-of-N secret sharing for hardware-backed keys: a master
-              secret splits into a tree of departmental and team shares, and reconstructing it
-              requires quorum agreement rather than a single password or token. It also includes a
-              sealed mailbox relay for exchanging shares without a central party ever seeing the
-              underlying secret.
+              A master secret splits into shares for departments, and each of those can split again
+              for a team. Rebuilding it takes enough of the shares, which is called M-of-N secret
+              sharing. A relay passes shares between people in sealed envelopes and never sees the
+              secret.
             </p>
           </section>
 
@@ -148,10 +144,9 @@
             <div class="section-head">
               <h2>Run the security lab</h2>
               <p>
-                The KeyQuorum Security Lab compiles the project's real quorum, custody, approval,
-                visibility, sealed-delivery, and eviction logic to WebAssembly. It uses seeded people
-                and mock USB drives so the workflow is safe to explore in the browser. The live build
-                is embedded below from the KeyQuorum repository.
+                This lab runs KeyQuorum's own code in your browser through WebAssembly, with
+                made-up people and pretend USB drives. The live build is embedded below from the
+                KeyQuorum repository.
               </p>
             </div>
             <div data-guest-window data-guest="keyquorum" data-guest-solo id="live-lab-window"></div>
@@ -209,10 +204,10 @@
                 <div class="panel" id="run-split">
                   <h3 class="panel-name">Split a secret and rebuild it</h3>
                   <p>
-                    A 2-of-3 split across three departments, the tree it produces, and a reconstruct that
-                    returns the original secret from two shares while the third is skipped. The prompt on
-                    the last command is the point: the CLI asks for the missing key rather than accepting
-                    it as an argument, so secrets stay out of shell history.
+                    A 2-of-3 split across three departments, the tree it produces, and a
+                    reconstruct that returns the original secret from two shares while the third is
+                    skipped. The last command asks for the missing key, which keeps secrets out of
+                    your shell history.
                   </p>
                   <div class="transcript">
                     <p class="transcript-bar">keyquorum 0.1.0 · throwaway demo database</p>
@@ -237,7 +232,7 @@ Halden (node 1) [2 of 3]
     allowed bridges: Halden.Engineering, Halden.Finance
 
 <b>$ keyquorum reconstruct 1 --share-file engineering.key --share-file finance.key</b>
-Key for &#x27;Halden.Security&#x27; (node 4, hardware key 3; blank to skip): 
+Key for &#x27;Halden.Security&#x27; (node 4, hardware key 3; blank to skip):
 44ccc34d660a918017…
 </code></pre>
                   </div>
@@ -262,8 +257,8 @@ Key for &#x27;Halden.Security&#x27; (node 4, hardware key 3; blank to skip):
                     <p class="transcript-bar">keyquorum 0.1.0 · throwaway demo database · short verbs</p>
                     <pre><code><b>$ keyquorum setup --device ./usb-ilse --label Halden.Ilse</b>
 Initialized ./usb-ilse device fe8be5d905ea7e4dc9988575f0ca7269
-Passphrase for Halden.Ilse: 
-Repeat passphrase for Halden.Ilse: 
+Passphrase for Halden.Ilse:
+Repeat passphrase for Halden.Ilse:
 Provisioned slot Halden.Ilse
 Registered encryption key for Halden.Ilse
 Registered signing key for Halden.Ilse
@@ -276,8 +271,8 @@ note: no relay yet; add one with `keyquorum use --url URL` and `keyquorum loadke
 
 <b>$ keyquorum setup --device ./usb-kwame --label Halden.Kwame</b>
 Initialized ./usb-kwame device 7a3d025e678c2d1a0bdbc3bdcdceffde
-Passphrase for Halden.Kwame: 
-Repeat passphrase for Halden.Kwame: 
+Passphrase for Halden.Kwame:
+Repeat passphrase for Halden.Kwame:
 Provisioned slot Halden.Kwame
 Registered encryption key for Halden.Kwame
 Registered signing key for Halden.Kwame
@@ -301,7 +296,7 @@ Everything checks out.
 
 <b>$ keyquorum send report.txt --to Halden.Ilse</b>
 note: no relay is set up, so the letter is written to ./outbox; see `keyquorum use --url` and `keyquorum loadkey`
-Passphrase for Halden.Kwame: 
+Passphrase for Halden.Kwame:
 Sealed report.txt to Halden.Ilse (delivery a50dbfdd74a257fc8e84593616837b8c)
 Wrote outbox/a50dbfdd74a257fc8e84593616837b8c.kqpb
 </code></pre>
@@ -326,16 +321,15 @@ Wrote outbox/a50dbfdd74a257fc8e84593616837b8c.kqpb
           <section class="prose">
             <h2>What it is</h2>
             <p>
-              The README is unusually precise about status: the CLI covers the concept, quorum
-              split/reconstruct is implemented in software, and USB tokens were at first still on the roadmap. USB device slots landed on 22 Sep (#30).
-              That honesty matches the git pace. The repo is created 24 Aug 2026 and, within days,
-              has a SQLite store, a guarded share schema, a CLI that prompts for secrets instead of
-              taking them as arguments, and review passes that close deletion races and hash leaks.
+              At first the command-line tool split and rebuilt secrets in software only, and USB
+              tokens were still on the roadmap. USB device slots landed on 22 Sep (#30). I created
+              the repo on 24 Aug 2026. Within days it had a SQLite store, a guarded share schema, a
+              CLI that prompts for secrets instead of taking them as arguments, and review passes
+              that close deletion races and hash leaks.
             </p>
             <p>
-              A flat M-of-N quorum is the simplest tree. The interesting case is organizational:
-              a company master key splits across departments, and a department share splits again
-              across a team. <code>tree --node A B</code> finds the lowest common ancestor;
+              A flat M-of-N quorum is the simplest tree. Splitting a department's share again for
+              its team adds a level. <code>tree --node A B</code> finds the lowest common ancestor;
               <code>reconstruct</code> starts there. Bridges let independent employee and manager
               stores sign across a cut without merging private subtrees.
             </p>
@@ -360,9 +354,9 @@ Wrote outbox/a50dbfdd74a257fc8e84593616837b8c.kqpb
               not share a canonical document.
             </p>
             <p>
-              <strong>Mailbox, then restraint.</strong> 1 Sep introduces an Axum mailbox with API
-              keys and Swagger, immediately reverts it, then re-lands a hardened relay (merge, URL,
-              store integrity). 2 Sep adds date-based TTL and a signed provider identity for minting
+              <strong>The mailbox.</strong> 1 Sep introduces an Axum mailbox with API keys and
+              Swagger, immediately reverts it, then re-lands a hardened relay (merge, URL, store
+              integrity). 2 Sep adds date-based TTL and a signed provider identity for minting
               customer keys — and drops network presence checks from the product. The mailbox is a
               sealed-envelope router; it never unwraps <code>.kqpb</code> packages.
             </p>

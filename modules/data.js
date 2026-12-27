@@ -275,14 +275,14 @@ const PORTFOLIO = {
       kind: "feature",
       project: "homework-central",
       title: "Tickets, media, Trial Tutor",
-      detail: "PR #50 adds moderation tickets, media, votes, Trial Tutor, and an assessment pipeline \u2014 the Discord-replacement surface."
+      detail: "PR #50 adds moderation tickets, media, votes, Trial Tutor and assessments."
     },
     {
       date: "2026-07-21",
       kind: "feature",
       project: "homework-central",
       title: "Moderation neural net",
-      detail: "CPU ChatMonitor models, tutor subject processor, concurrent ticket generation, and training-session removal. R\xE9sum\xE9 cites 35,600+ trainable weights."
+      detail: "CPU ChatMonitor models, tutor subject processor, concurrent ticket generation, and training-session removal. The network has more than 35,600 trainable weights."
     },
     {
       date: "2026-07-23",
@@ -354,7 +354,7 @@ const PORTFOLIO = {
       kind: "release",
       project: "flinstone",
       title: "4.4.0 browser-kernel contract",
-      detail: "A schema-versioned P8 browser-kernel artifact contract, an architecture compatibility audit, a static lab harness, and a fail-closed v86/QEMU serial-marker CI promotion gate \u2014 without claiming v86 compatibility before a freestanding boot path existed.",
+      detail: "A schema-versioned P8 browser-kernel artifact contract, an architecture compatibility audit, a static lab harness, and a fail-closed v86/QEMU serial-marker CI promotion gate.",
       href: "https://github.com/BPForbes/Bailey-Forbes-Flinstone/commit/332fea9"
     },
     {
@@ -362,7 +362,7 @@ const PORTFOLIO = {
       kind: "release",
       project: "flinstone",
       title: "4.5.0 freestanding boot boundary",
-      detail: "A fail-closed x86-64 freestanding BIOS boot candidate with long-mode entry, lab identity, concurrent sessions, keyboard and VGA validation, and a main-only Pages deploy of the validated lab. The entry is explicit that the guest is not the hosted ELF: filesystem, networking and server stay unavailable.",
+      detail: "A fail-closed x86-64 freestanding BIOS boot candidate with long-mode entry, lab identity, concurrent sessions, keyboard and VGA validation, and a main-only Pages deploy of the validated lab. This build isn\u2019t the hosted shell, so files, networking and the server don\u2019t work in it yet.",
       href: "https://github.com/BPForbes/Bailey-Forbes-Flinstone/commit/55c5fff"
     },
     {
@@ -450,7 +450,7 @@ const PORTFOLIO = {
       kind: "feature",
       project: "flinstone",
       title: "5.1.0 portfolio notification and curated releases",
-      detail: "The kernel tells this site when a validated lab has actually been published \u2014 gated on the Pages job itself, not just a green run \u2014 and gains a hand-curated `releases[]` list so portfolio-worthy versions are chosen deliberately rather than scraped from the version train.",
+      detail: "The kernel tells this site when a validated lab has been published, once the Pages job itself is done. It also gains a `releases[]` list, so the releases shown here are picked by hand.",
       href: "https://github.com/BPForbes/Bailey-Forbes-Flinstone/commit/e55f8c6"
     },
     {
@@ -506,7 +506,7 @@ const PORTFOLIO = {
       kind: "release",
       project: "qpu",
       title: "PhysicsEngine",
-      detail: "One authoritative physics boundary for every state change: state-vector and density-matrix kernels, X/Y/Z measurement, Kraus noise channels with T1/T2 decoherence, Hamiltonian evolution, calibrated drive pulses and three-level leakage \u2014 validated on every call in development and covered by its own 134-test suite.",
+      detail: "All the physics now runs through one engine: state-vector and density-matrix kernels, X/Y/Z measurement, Kraus noise channels with T1/T2 decoherence, Hamiltonian evolution, calibrated drive pulses and three-level leakage \u2014 validated on every call in development and covered by its own 134-test suite.",
       href: "https://github.com/BPForbes/BPForbes.QPU.github.io/commit/0b0d607"
     },
     {
@@ -539,18 +539,9 @@ const PORTFOLIO = {
       kind: "feature",
       project: "keyquorum",
       title: "Add export support for tracked-file (.kqtf) bundles",
-      detail: "- Provide a portable, sealed `KQXB` export path for complete tracked-file containers (`.kqtf`) so a verified tracked-file can be handed to a recipient without access to the local DB.",
+      detail: "You can now export a tracked file (`.kqtf`) as one sealed `KQXB` file, for someone who can\u2019t reach your database.",
       href: "https://github.com/BPForbes/KeyQuorum/pull/69",
       identity: "pr:BPForbes/KeyQuorum#69"
-    },
-    {
-      date: "2026-10-02",
-      kind: "feature",
-      project: "keyquorum",
-      title: "Feature-gate legacy CLI tests, migrate legacy inbox files, and narrow CI feature set",
-      detail: "- Limit CI to the explicit runtime/profile features the project uses and avoid building unrelated feature sets by removing `--all-features` from CI jobs. - Preserve compatibility for older test code and legacy CLI verbs by introducing an opt-in feature for legacy tests.",
-      href: "https://github.com/BPForbes/KeyQuorum/pull/73",
-      identity: "pr:BPForbes/KeyQuorum#73"
     },
     {
       date: "2026-10-02",
@@ -608,7 +599,7 @@ const PORTFOLIO = {
       kind: "feature",
       project: "keyquorum",
       title: "Add sealed backups, blob storage, packages, and enrollment support",
-      detail: "This PR implements four major features for KeyQuorum: sealed database backups to R2, large letter storage in R2 buckets, provider packages (`.kqpkg`) for client setup, and enrollment requests (`.kqreq`) for key distribution.",
+      detail: "Adds sealed database backups to R2, large letter storage in R2 buckets, provider packages (`.kqpkg`) for client setup, and enrollment requests (`.kqreq`) for key distribution.",
       href: "https://github.com/BPForbes/KeyQuorum/pull/105",
       identity: "pr:BPForbes/KeyQuorum#105"
     },

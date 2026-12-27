@@ -101,9 +101,8 @@
         <div class="strength">
           <p class="strength-label">Language and compiler design</p>
           <p class="strength-evidence">
-            A custom quantum instruction language with its own TypeScript compiler, a physics
-            engine that owns every state change — state vectors, density matrices, noise, and
-            pulse-level timing — and a browser workbench that runs it all live.
+            QPU has its own language, a TypeScript compiler for it, and a physics engine that
+            simulates noise and timing. You can run all of it in your browser.
           </p>
         </div>
         <dl class="stat-list">
@@ -132,12 +131,11 @@
             <h2 id="qpu-why-title">Why it exists</h2>
             <p>
               QPU began as a small Python script I wrote while preparing a presentation on quantum
-              hardware fingerprinting, a topic explored in research on securing NISQ-era cloud quantum
-              computing. Understanding how a quantum computer's own noise and gate errors could be
-              used to identify it meant first understanding how a quantum instruction actually
-              executes — which is what the script became: a compiler and simulator, later rebuilt as
-              a browser workbench so a circuit could be written, compiled, and run without a local
-              Python environment.
+              hardware fingerprinting, a topic explored in research on securing NISQ-era cloud
+              quantum computing. A quantum computer's own noise and gate errors can identify it. To
+              follow that, I first had to learn how a quantum instruction runs. The script grew
+              into a compiler and simulator, and then into this workbench, so you don't need Python
+              to try a circuit.
             </p>
             <p class="standalone-link">
               <a href="https://arxiv.org/abs/2211.07880" target="_blank" rel="noopener">Read the paper that started it ↗</a>
@@ -150,8 +148,8 @@
               <p>
                 The workbench is published from
                 <a href="https://github.com/BPForbes/BPForbes.QPU.github.io">BPForbes.QPU.github.io</a>
-                and loads below as a guest window. It is the real build, not a recording. If it does
-                not attach within twelve seconds the window says so and offers a reload.
+                and loads below as a guest window. This is the live version. If it does not attach
+                within twelve seconds the window says so and offers a reload.
               </p>
             </div>
             <div data-guest-window data-guest="qpu" data-guest-solo id="live-lab-window"></div>
@@ -185,9 +183,8 @@
                     />
                     <figcaption>
                       Captured 26 Sep 2026 from the workbench running locally at commit
-                      <code>0b0d607</code>. Not a mockup: the canvas is the simulator's own run of the
-                      repository's bundled teleportation example — a run in which both measurements
-                      read 1, so both corrections fire.
+                      <code>0b0d607</code>. This is the repository's bundled teleportation example.
+                      In this run both measurements read 1, so both corrections fire.
                     </figcaption>
                   </figure>
                 </div>
@@ -227,33 +224,35 @@
           <section class="prose">
             <h2>What it is</h2>
             <p>
-              <a href="https://github.com/BPForbes/BPForbes.QPU.github.io">BPForbes.QPU.github.io</a>
-              (June 2026, with a second wave from September 2026; originally BPForbes.github.io) is a
-              TypeScript compiler for the QPU process language, a physics engine that owns every
-              state change, and an interactive circuit canvas with file tools, truth-table I/O, and a
-              correction lab.
+              I built the first version in June 2026 and came back to it in September. The code is
+              in
+              <a href="https://github.com/BPForbes/BPForbes.QPU.github.io">BPForbes.QPU.github.io</a>,
+              which used to be BPForbes.github.io. Besides the circuit canvas, the workbench has
+              file tools, truth-table input and output, and a correction lab.
             </p>
           </section>
 
           <section class="prose">
             <h2>What the commits added</h2>
             <p>
-              <strong>Workbench, June 2026.</strong> Forty commits in four days. AST backend and
-              gate-placement validation; interactive workbench; hamburger navigation and
-              <code>.qpucir</code> persistence; progress visualization and PDF docs on Pages;
-              two-bit adder register/output-binding fixes; RESET hidden from UI; <code>pi</code>
-              rotations; Circuit Correction Lab (first WebLLM, then local Ollama); <code>.qpuio</code>
-              truth-table metadata; partial tables; per-file gate modules and a custom-gate engine.
+              <strong>Workbench, June 2026.</strong> I made forty commits in four days. They added
+              the interactive workbench, a compiler backend built on a syntax tree, and checks on
+              where a gate can go. Circuits save as <code>.qpucir</code> files, and truth tables,
+              including partial ones, as <code>.qpuio</code>. The Circuit Correction Lab first ran
+              on WebLLM and then on a local Ollama model. I also added <code>pi</code> rotations,
+              custom gates with a file for each gate, a progress display and PDF docs, hid RESET
+              from the interface, and fixed the two-bit adder.
             </p>
             <p>
-              <strong>Teaching lab and physics, September 2026.</strong> A compact embed mode for this
-              site; textbook circuits, Play Sequence, and mobile-safe playground routes; measurement
-              meters, classical double lines, and boxed CZ/CY; <code>DECLARECHILD</code> binding; a
-              beginner teaching layer with in-app gate help; purity, cycle, and gate concepts; and
-              finally <code>PhysicsEngine</code> as the single authoritative boundary — state vector
-              and density-matrix kernels, X/Y/Z measurement, Kraus noise and T1/T2 decoherence,
-              Hamiltonian evolution, calibrated drive pulses, and three-level leakage, all validated
-              and covered by their own test suite.
+              <strong>Teaching lab and physics, September 2026.</strong> This round made QPU easier
+              to learn from. It added textbook circuits, a Play Sequence button and help for each
+              gate, along with lessons on purity, cycles and gates. Circuits now draw measurement
+              meters, double lines for classical results and boxed CZ and CY gates. The playground
+              works on a phone, a compact mode runs inside this site, and <code>DECLARECHILD</code>
+              binds child processes. The physics moved into one part, <code>PhysicsEngine</code>,
+              with its own tests. It covers state vectors and density matrices, X/Y/Z measurement,
+              Kraus noise and T1/T2 decoherence, Hamiltonian evolution, calibrated drive pulses and
+              three-level leakage.
             </p>
           </section>
               </div>

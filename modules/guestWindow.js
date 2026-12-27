@@ -223,7 +223,7 @@ function createGuestWindow(mount) {
     bootEl.hidden = true;
     iframe.hidden = true;
     errorTitleEl.textContent = `${guest.name} did not respond`;
-    errorNoteEl.textContent = frameLoaded ? `${guest.name} responded but never completed its handshake, so this page cannot tell whether it is running. It may have failed to load inside the frame, or your browser may be blocking it. Opening it on its own origin is the reliable check.` : `${guest.name} is served from ${guest.origin} and did not respond within ${Math.round(ATTACH_TIMEOUT_MS / 1e3)} seconds. It may be offline, or your browser may be blocking the embedded frame.`;
+    errorNoteEl.textContent = frameLoaded ? `${guest.name} answered but didn\u2019t finish starting. Your browser may be blocking it. Open it in a new tab to check.` : `${guest.name} is served from ${guest.origin} and did not respond within ${Math.round(ATTACH_TIMEOUT_MS / 1e3)} seconds. It may be offline, or your browser may be blocking the embedded frame.`;
     errorOpenEl.href = guest.src;
     errorOpenTextEl.textContent = `Open ${guest.name} in a new tab`;
     errorEl.hidden = false;
