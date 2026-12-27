@@ -10,7 +10,7 @@ import type { GeneratedProjectMetadata } from "../types.js";
 
 export const GENERATED_PROJECT_METADATA: GeneratedProjectMetadata = {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-26T11:42:09.028Z",
+  "generatedAt": "2026-12-27T11:49:17.015Z",
   "projects": {
     "devops-team": {
       "repository": "BPForbes/Devops-Multi-Agent-Team-Skill",
@@ -117,7 +117,7 @@ export const GENERATED_PROJECT_METADATA: GeneratedProjectMetadata = {
         }
       ],
       "source": "github",
-      "fetchedAt": "2026-12-26T11:42:09.028Z"
+      "fetchedAt": "2026-12-27T11:49:17.015Z"
     },
     "flinstone": {
       "repository": "BPForbes/Bailey-Forbes-Flinstone",
@@ -379,7 +379,7 @@ export const GENERATED_PROJECT_METADATA: GeneratedProjectMetadata = {
         }
       ],
       "source": "contract",
-      "fetchedAt": "2026-12-26T11:42:05.270Z"
+      "fetchedAt": "2026-12-27T11:49:13.118Z"
     },
     "homework-central": {
       "repository": "BPForbes/Homework-Central",
@@ -551,7 +551,7 @@ export const GENERATED_PROJECT_METADATA: GeneratedProjectMetadata = {
         }
       ],
       "source": "github",
-      "fetchedAt": "2026-12-26T11:42:07.019Z"
+      "fetchedAt": "2026-12-27T11:49:15.340Z"
     },
     "keyquorum": {
       "repository": "BPForbes/KeyQuorum",
@@ -718,7 +718,7 @@ export const GENERATED_PROJECT_METADATA: GeneratedProjectMetadata = {
         }
       ],
       "source": "github",
-      "fetchedAt": "2026-12-26T11:42:08.387Z"
+      "fetchedAt": "2026-12-27T11:49:16.373Z"
     },
     "qpu": {
       "repository": "BPForbes/BPForbes.QPU.github.io",
@@ -755,7 +755,7 @@ export const GENERATED_PROJECT_METADATA: GeneratedProjectMetadata = {
       ],
       "generatedTimelineEvents": [],
       "source": "contract",
-      "fetchedAt": "2026-12-26T11:42:06.166Z"
+      "fetchedAt": "2026-12-27T11:49:14.537Z"
     }
   }
 };
