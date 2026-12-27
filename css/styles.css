@@ -17,6 +17,26 @@
   font-display: swap;
 }
 
+/* Archivo's wide cut, for titles, and its narrow cut, for dates and labels. Each
+   is one weight, and is asked for by its width (--wide, --narrow). */
+@font-face {
+  font-family: "Archivo";
+  src: url("/fonts/archivo-wide-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-stretch: 118%;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Archivo";
+  src: url("/fonts/archivo-narrow-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-stretch: 82%;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* The fallback, fitted to Archivo weight by weight, so the swap moves nothing. */
 @font-face {
   font-family: "Archivo Fallback";
@@ -45,6 +65,28 @@
   size-adjust: 98.9%;
   ascent-override: 88.8%;
   descent-override: 21.2%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Archivo Fallback";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold");
+  font-weight: 400 700;
+  font-stretch: 118%;
+  size-adjust: 115.7%;
+  ascent-override: 75.9%;
+  descent-override: 18.2%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Archivo Fallback";
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans");
+  font-weight: 400 700;
+  font-stretch: 82%;
+  size-adjust: 84.8%;
+  ascent-override: 103.5%;
+  descent-override: 24.8%;
   line-gap-override: 0%;
 }
 
@@ -149,6 +191,9 @@
 
   /* Type */
   --font-body: "Archivo", "Archivo Fallback", "Helvetica Neue", Arial, sans-serif;
+  /* The two other widths of Archivo: titles, and dates and labels. */
+  --wide: 118%;
+  --narrow: 82%;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Segoe UI Mono", Menlo, Consolas, "Liberation Mono", monospace;
 
   /* The outer min() only acts when a visitor's own text size is so large that a word like "KeyQuorum" would run off a phone. */
@@ -378,8 +423,19 @@ h4 {
 
 h1 {
   font-size: var(--type-display);
+  font-stretch: var(--wide);
   line-height: 1.04;
-  letter-spacing: -0.032em;
+  letter-spacing: -0.03em;
+}
+
+/* The names of the home page's sections are titles too. */
+.wrap > .section-head h2 {
+  font-stretch: var(--wide);
+}
+
+:is(.breadcrumb, .stop-year, .stop-panel .when, .tl-date, .tl-step, .tl-facts dt, .spec-list dt) {
+  font-stretch: var(--narrow);
+  font-weight: 500;
 }
 
 h2 {
@@ -1002,7 +1058,7 @@ label:active > .radio:not(:checked)::before {
    the choices after them stay where they are. */
 .choice:has(> :checked) {
   font-weight: 600;
-  letter-spacing: -0.008em;
+  letter-spacing: -0.007em;
 }
 
 :is(.choice, .stop):hover {
@@ -2249,7 +2305,6 @@ section {
 .stop-year {
   color: var(--text-muted);
   font-size: var(--type-small);
-  font-weight: 400;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
 }

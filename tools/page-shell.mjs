@@ -127,6 +127,7 @@ export function head({ title, description, robots, path, expect }) {
     path && sharing({ title, description, path }),
     `  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />`,
     `  <link rel="preload" href="/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin />`,
+    `  <link rel="preload" href="/fonts/archivo-wide-latin.woff2" as="font" type="font/woff2" crossorigin />`,
     `  <link rel="stylesheet" href="/css/styles.css" />`,
     DISPLAY_SCRIPT,
     // The moves between pages: a small script with a source of its own, only loaded here.

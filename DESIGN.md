@@ -132,7 +132,7 @@ target_devices_and_input_methods:
   - "Screen reader over the same DOM; no separate mobile markup"
 performance_constraints:
   - "Static files on GitHub Pages; no render-blocking JS (site.js is type=module, deferred by default)"
-  - "One web font, one variable file, served from the site and preloaded"
+  - "One typeface in three widths, about 62 KB in all, served from the site"
   - "Pictures carry explicit width/height, so nothing shifts"
   - "Labs, captures and the forms' robot check load when the visitor is near them"
 out_of_scope:
@@ -473,10 +473,14 @@ reduced motion, so a rule written with them needs no second rule for it.
 
 ## B2. Typography (R13)
 
-**Archivo**, for everything: one variable file, weights 400 to 700, served from `/fonts/`
-and preloaded. It is set large and plain for headings and at 17 px for reading. The fallback
-is Arial with its metrics fitted weight by weight, so the swap moves nothing. No page asks a
-third party for a font.
+**Archivo**, for everything, in three widths served from `/fonts/`. The normal width is one
+variable file, weights 400 to 700, for reading at 17 px and for headings inside a page. A wide
+cut (118%, 14 KB, `--wide`) is for the page's title and home's section names. A narrow cut
+(82%, 14 KB, `--narrow`) is for dates and labels. So the type has a voice without a second
+typeface. The normal and wide files are preloaded. The fallback is Arial with its metrics fitted
+to each weight and width, so the swap moves nothing. No page asks a third party for a font.
+The two cuts were made from the Archivo project's own variable font (`2111276`), with the
+same letters as the main file.
 
 **Monospace** is the visitor's own system face and appears only where the text came out of a
 terminal or is code. Not for labels, dates or buttons.
