@@ -19,6 +19,17 @@ if(run==="show"){
     f.contentWindow.scrollTo({top:el?el.getBoundingClientRect().top+f.contentWindow.scrollY-+(q.get("off")||80):+y,behavior:"instant"});
   }
 }
+if(run==="fly"){
+  const [w,h]=[+(q.get("w")||390),+(q.get("h")||844)];
+  for(const id of (q.get("at")||"").split(",")){
+    if(id) history.replaceState(history.state,"");
+    const f=await open("/home/",w,h); const W=f.contentWindow,d=f.contentDocument; const t0=performance.now();
+    while(d.documentElement.dataset.view!=="scene"&&performance.now()-t0<40000){ if(performance.now()-t0>3000&&!f.asked){f.asked=1;d.querySelector("[data-fly]").click()} await wait(50)}
+    say(`${id||"start"}: scene after ${(performance.now()-t0).toFixed(0)} ms`);
+    if(id){ await wait(300); const a=[...d.querySelectorAll(".map a")].find(a=>a.getAttribute("href").includes(id)); a.click(); await wait(+(q.get("wait")||4500)); say("  title: "+d.querySelector("#cockpit-title").textContent+" | panel hidden "+d.querySelector(".cockpit-panel").hidden+" | "+d.querySelector("[data-cockpit-status]").textContent)}
+  }
+  say("DONE");
+}
 if(run==="wide"){
   for(const p of ["/home/","/projects/","/projects/keyquorum/","/projects/flinstone/","/projects/qpu/","/projects/homework-central/","/projects/devops-team/","/projects/mitm-lab/","/projects/emr/"])
    for(const w of [320,390,600,900,1280]){

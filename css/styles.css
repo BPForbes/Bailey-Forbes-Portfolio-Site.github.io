@@ -6805,6 +6805,295 @@ html:not(.js) :is(.object-live, .object-about) {
   z-index: 2;
 }
 
+/* ----------------------------------------------------------------- scene -- */
+
+/*
+ * The 3D scene over the home page (src/fly.ts, src/scene/). It fills the window
+ * under the header, and the page is put away while it is open. Night in both
+ * themes, except the panel with the words, which is the page's own ground.
+ */
+:root[data-view="scene"] {
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+
+:root[data-view="scene"] :is(main, .site-footer) {
+  display: none;
+}
+
+.cockpit {
+  position: fixed;
+  inset: var(--nav-h) 0 0;
+  z-index: 10;
+  overflow: clip;
+  color-scheme: dark;
+  background: var(--night);
+  color: var(--text);
+  animation: page-in calc(var(--motion-fast) * 3) linear;
+}
+
+.cockpit[hidden] {
+  display: none;
+}
+
+.cockpit-view {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.cockpit-view:focus-visible {
+  outline-offset: -4px;
+}
+
+/* Who this is, until the first flight. A press goes through it to the scene. */
+.cockpit-start {
+  position: absolute;
+  inset: 0 auto auto max(var(--content-padding), (100% - var(--measure-page)) / 2);
+  display: grid;
+  gap: var(--space-4);
+  justify-items: start;
+  max-width: min(34rem, 100% - var(--content-padding) * 2);
+  padding-top: clamp(1.25rem, 9svh, 6rem);
+  pointer-events: none;
+}
+
+.cockpit-start h1 {
+  font-size: var(--type-display);
+}
+
+.cockpit-start :is(.opening-line, .opening-role) {
+  margin: 0;
+}
+
+.cockpit-start a {
+  pointer-events: auto;
+}
+
+.cockpit:not([data-start]) .cockpit-start {
+  display: none;
+}
+
+/* The names of what can be seen, each a button. */
+.cockpit-name {
+  position: absolute;
+  top: 0;
+  left: 0;
+  min-height: var(--tap-comfortable);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  font-family: inherit;
+  font-size: var(--type-small);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-shadow: 0 0 4px var(--night), 0 0 4px var(--night);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.cockpit-name:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+/* What there is to read here. */
+.cockpit-panel {
+  position: absolute;
+  inset: auto 0 calc(4.75rem + env(safe-area-inset-bottom)) 0;
+  display: flex;
+  flex-direction: column;
+  max-height: 47%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-5) var(--content-padding);
+  border-top: 3px solid var(--limb);
+  background: var(--surface-page);
+  animation: arrive var(--motion-slow) var(--ease-out);
+}
+
+.cockpit-panel[hidden] {
+  display: none;
+}
+
+.cockpit-panel h2 {
+  font-size: var(--type-section);
+}
+
+.cockpit-when {
+  margin: 0 0 var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--type-small);
+}
+
+.cockpit-words > * + *,
+.cockpit-words > div > * + * {
+  margin-top: var(--space-4);
+}
+
+.cockpit-words :is(p, ul, dl) {
+  margin-bottom: 0;
+}
+
+.cockpit-words h3 {
+  margin-top: var(--space-6);
+  font-size: var(--type-heading);
+}
+
+.cockpit-words .entry-head > * {
+  margin: 0;
+}
+
+.cockpit-words dt {
+  font-weight: 600;
+}
+
+.cockpit-words dd {
+  margin: 0 0 var(--space-3);
+}
+
+.cockpit-words .contact-list {
+  margin: var(--space-4) 0 0;
+}
+
+.cockpit-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.cockpit-line .btn {
+  padding-inline: var(--space-4);
+}
+
+/* A project's history: each entry lights its stone. */
+.ring-list details {
+  border-top: var(--rule) solid var(--border);
+}
+
+.ring-list summary {
+  display: grid;
+  gap: 0 var(--space-4);
+  align-content: center;
+  min-height: 3.25rem;
+  padding-block: var(--space-2);
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+.ring-list summary::marker,
+.ring-list summary::-webkit-details-marker {
+  content: none;
+  display: none;
+}
+
+.ring-list time {
+  color: var(--text-muted);
+  font-size: var(--type-small);
+}
+
+.ring-list details[open] summary {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.ring-list details > :is(p, a) {
+  display: block;
+  margin: 0 0 var(--space-4);
+  overflow-wrap: anywhere;
+}
+
+/* One thumb: everything that moves the story on is at the foot. */
+.cockpit-foot {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 4.75rem;
+  padding: var(--space-3) var(--content-padding) calc(var(--space-3) + env(safe-area-inset-bottom));
+  background: var(--night);
+}
+
+.cockpit-foot .btn {
+  min-height: 3.25rem;
+  padding-inline: var(--space-4);
+}
+
+.cockpit-next {
+  flex: 1 1 auto;
+  max-width: 24rem;
+  line-height: 1.2;
+}
+
+.cockpit-next span {
+  margin-right: 0.35em;
+  font-weight: 400;
+}
+
+.cockpit-count {
+  display: none;
+  margin: 0 0 0 auto;
+  color: var(--text-muted);
+  font-size: var(--type-small);
+}
+
+.cockpit-hint {
+  position: absolute;
+  inset: auto var(--content-padding) calc(5.5rem + env(safe-area-inset-bottom));
+  max-width: 34rem;
+  margin: 0;
+  pointer-events: none;
+}
+
+.cockpit-hint[hidden] {
+  display: none;
+}
+
+@media (min-width: 56rem) {
+  .cockpit-panel {
+    inset: 0 0 4.75rem auto;
+    width: min(31rem, 42%);
+    max-height: none;
+    padding: var(--space-6);
+    border-top: 0;
+    border-left: 3px solid var(--limb);
+  }
+
+  .cockpit-next {
+    flex-grow: 0;
+  }
+
+  .cockpit-count {
+    display: block;
+  }
+}
+
+/* A phone on its side: the words stand beside the scene. */
+@media (max-height: 30rem) and (max-width: 55.99rem) {
+  .cockpit {
+    inset: 0;
+    z-index: 21;
+  }
+
+  .cockpit-panel {
+    inset: 0 0 4.75rem auto;
+    width: 48%;
+    max-height: none;
+    border-top: 0;
+    border-left: 3px solid var(--limb);
+  }
+}
+
 /* --------------------------------------------------------------- fingers -- */
 
 /* A finger needs more room than a pointer: nothing here is under 44px. */
