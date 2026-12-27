@@ -102,6 +102,9 @@ visual_direction: >
   Sellersburg. A rocket covers the way as you scroll. Whoever is in a hurry
   jumps from the star map through hyperspace. All of it collapses to the final
   state under reduced motion or the Display control.
+  Over that page lies one 3D scene of the same places (2026-12-27), with a
+  rocket the visitor flies freely. It is the first thing a visitor meets where
+  the device can draw it; the page under it stays whole and one press away.
 references:
   - url: "https://www.jpmorganchase.com/"
     borrow: "The clean Fortune 500 page: one flat ground, one accent, a large plain headline, few words a screen, nothing boxed. Its history page: eras on a thin line, one open at a time"
@@ -136,6 +139,7 @@ performance_constraints:
   - "One typeface in three widths, about 62 KB in all, served from the site"
   - "Pictures carry explicit width/height, so nothing shifts"
   - "Labs, captures and the forms' robot check load when the visitor is near them"
+  - "The 3D scene (three.js, about 165 KB compressed) loads after the page, and not at all where it cannot be drawn. With reduced motion or saved data it waits for its button"
 out_of_scope:
   - "Any CMS, comment system, or analytics"
   - "Rewriting the project prose — copy changes here are limited to control labels, state messages, and source attribution"
@@ -285,7 +289,8 @@ spatial continuity where it helps. Avoid staggered reveals on every block,
 continuous decorative motion beside reading content, scroll hijacking, and
 animation that delays access to controls. A drawing without words may follow the
 visitor's own scrolling, where there is nothing to read beside it (B4, the
-rocket between the places).
+rocket between the places). In the 3D scene everything may move while the
+visitor flies, and comes to rest within seconds of arriving, beside the words.
 
 **R28 — MUST prioritize active work over decoration.** If an interface includes
 a simulation, large visualization, or other intensive task, reduce or pause
@@ -432,6 +437,10 @@ rules every ground. Five rules carry it, and a change that breaks one needs a re
 5. **The visitor flies.** The rocket goes as far as they scroll or to the stop they pick; the jump
    happens because they pressed a link. Nothing holds the scrolling, and no word waits for a drawing.
 
+In the 3D scene (B4) rules 1 and 2 give way in one point: light falls on round worlds, so there is
+shading, and air and stars have an edge of light. There is still no nebula, no lens flare, no
+twinkling and no made-up star.
+
 | Part of the site | Place | Why it comes here |
 |---|---|---|
 | Opening | Home orbit: his photograph is the world the trip starts from | Who this is, before anything flies |
@@ -574,6 +583,7 @@ header and footer come from `tools/page-shell.mjs`.
 | Decision | Reason | What must stay true |
 |---|---|---|
 | **One story down the home page** (`.space`, `.ground`, `src/ship.ts`) | Asked for ("we tell a contiguous story, no need to jump around menus"). The rocket covers the way from one place to the next as far as the visitor has scrolled, leaves nose first, turns round and lands tail first. This is the one movement tied to scrolling, and it replaces the rule in `src/AGENTS.md` that there is none: it is the visitor's own hand that flies it, and it lies between the places, where there is nothing to read. | The scrolling is the browser's own: no holding, no snapping, no pinned section. The browser runs the animation (a view timeline), no script runs while scrolling, and nothing with words or with a height moves. Reduced motion, no script or no scroll timelines: the rocket has landed. All text is in the HTML in the same order as before. |
+| **One 3D scene to fly through** (`src/fly.ts`, `src/scene/`) | Asked for ("free range exploration", "one large scene for everything", "light physics"). It changes four rules. R27: the scene moves as long as somebody flies. R29: it brings a rendering library, three.js, because lit round worlds one can fly round are the thing that was asked for; it is the site's one 3D library and loads after the page. Rules 1 and 2 of B1: real light instead of flat colour. B4's jump under a second: across a scene it takes 1.5 to 3 seconds, and any press ends it. | The plain page is the source: every word in the scene is copied from it, and "Read as a page" is always on the screen. The scene opens by itself only for somebody who has not begun to read, has not asked for less motion or data, and did not come for a part of the page. One hand flies it: hold and steer, or tap a name, or arrow keys and Space, or only "Next stop". Nobody can crash or get stuck. Words are HTML, never drawn. Under reduced motion a jump is a cut. Four seconds after arriving everything stands still and nothing is drawn any more. A slow device gets fewer pixels, then a hint to the page. |
 | **The jump** (`src/warp.ts`, `src/jump.ts`, `src/page-motion.ts`) | Asked for ("a hyperspace animation appears and it will take the person to the planet"). A link in the header or on the star map, and any link between home, the projects and a project's page, goes through hyperspace: the page goes dark, lines run out of the middle, and the place's own drawing grows to where it stands. A planet you picked flies along. It is the browser's view transition, so the new page is loaded and ready before it starts, and it only moves pictures. | Under a second. Any key, click, swipe or turn of the wheel ends it. Back and forward keep the short step, because somebody who goes back wants to be there. Reduced motion, or a browser without view transitions, goes straight there. The dark comes and goes once, so nothing flashes. |
 | **The star map** (`src/star-map.ts`) | It is the menu: every place in the order of the story, each project included. On a phone it opens from "Menu", on a wide screen from "Star map" beside the four plain links, which stay (R09). | Real links in lists, named by the page's own section names; what a place is out there stands beside it in small. A bottom sheet on a phone, so a thumb reaches it. |
 | **The stars are the real ones** (`src/stars.ts`, `src/star-catalogue.ts`) | A made-up starfield is what every generated space page has. These are the 286 stars brighter than magnitude 3.65, where they stand over Sellersburg, Indiana, when the page is opened, each night part looking its own way. | Drawn once, never moving. None lies under words (`data-clear`). `tests/stars.test.mjs` checks the sums against a published example. Without script the night is plain. |
