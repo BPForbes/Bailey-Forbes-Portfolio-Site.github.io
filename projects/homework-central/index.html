@@ -128,10 +128,9 @@
                   loading="lazy"
                 />
                 <figcaption>
-                  Captured 16 Sep 2026 from a local run at commit <code>d3e7878</code>. Every message
-                  shown was written for this capture, not organic chat content: MarieCurie posted the
-                  first two, and DevAdmin posted the third. The accounts are the repository’s own
-                  development seed data, not real members. Each developer persona provisions its own
+                  Captured 16 Sep 2026 from a local run at commit <code>d3e7878</code>. The messages were
+                  written for this capture: MarieCurie posted the first two, and DevAdmin the third. The
+                  accounts are the repository’s own development seed data. Each developer persona provisions its own
                   tenant database, which is the isolation this page describes.
                 </figcaption>
               </figure>
@@ -139,8 +138,7 @@
             <div class="panel" id="run-inbox">
               <h3 class="panel-name">The notification</h3>
               <p>
-                The <code>@mention</code> in the chat room is a real, resolved one, not just styled text. It
-                went through the API, matched a recipient, and created a notification MarieCurie can read in
+                The <code>@mention</code> in the chat room went through the API, matched a recipient, and created a notification MarieCurie can read in
                 her own inbox below. Getting there surfaced a real edge of the tenant isolation: two
                 ordinary personas can only notify each other inside the same tenant database, and each
                 persona here is the sole user of its own. Only DevAdmin (the developer-tools admin account,
@@ -170,7 +168,7 @@
           <section class="prose" aria-labelledby="hc-why-title">
             <h2 id="hc-why-title">Why it exists</h2>
             <p>
-              Homework Central grew out of a 16,000-member study community that had outgrown manual
+              Homework Central grew out of a study community that had outgrown manual
               moderation. With no staff reliably online, rule violations went untracked, tutoring
               requests and staff applications sat unresolved, and students often couldn't get the
               academic help they needed. The platform exists to automate what manual moderation

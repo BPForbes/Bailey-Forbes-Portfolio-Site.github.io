@@ -141,7 +141,7 @@
           <section class="prose" aria-labelledby="mitm-why-title">
             <h2 id="mitm-why-title">Why it exists</h2>
             <p>
-              Built with Deecon Precht on a private lab network we controlled end to end. A victim
+              This was two-person Information Security research at Indiana University Southeast: a victim
               host, a router, and an attacker host, all on addresses we assigned ourselves.
             </p>
             <p>
@@ -233,7 +233,7 @@
                 <div class="panel" id="why-shell">
                   <h3 class="panel-name">Why it needs a reverse shell</h3>
                   <p>
-                    That locality is not a policy choice, it is the protocol itself. ARP operates at Layer
+                    That limit comes from the protocol itself. ARP operates at Layer
                     2 of the OSI model, the Data Link Layer, which only exists within one network segment. A
                     router bridges separate segments at Layer 3 and does not forward ARP traffic between
                     them, so a forged ARP reply simply stops at the router's edge. Spoofing it only ever
@@ -296,7 +296,7 @@
           <section class="prose" aria-labelledby="mitm-lab-title">
             <h2 id="mitm-lab-title">Setting up and watching the lab, in plain terms</h2>
             <p>
-              Three ordinary machines, not three mysteries. The whole lab was a handful of devices
+              The whole lab was a handful of devices
               talking to each other and to one shared router, the same shape as a home Wi-Fi network.
               None of it touched the public internet.
             </p>

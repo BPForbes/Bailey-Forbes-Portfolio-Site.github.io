@@ -536,7 +536,7 @@ project's own. Right under the name stands the thing that says most about it (`.
 | Homework Central | Its screens |
 | DevOps team | A sprint |
 | MiTM lab | The demo, beside the legal note |
-| EMR | Why the hospital asked, beside the three figures that matter |
+| EMR | Why the hospital asked, beside the two figures that matter |
 
 One order for all seven made them read like one template. A figure is on a page only where it says
 something about the work: no row of four for its own sake, and no commit counts. The shared `<head>`,

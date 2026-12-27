@@ -5320,8 +5320,10 @@ html:not(.js) :is(.object-note, .object-controls) {
   }
 }
 
-.object-about {
-  margin: 0 0 var(--space-3);
+/* What is made up in a drawing, said once, as its caption. */
+.prose > .object-about {
+  margin-top: var(--space-2);
+  font-size: var(--type-small);
 }
 
 /* With large letters on a small screen the note needs the whole width: Pause goes under it. */
@@ -5337,7 +5339,7 @@ html:not(.js) :is(.object-note, .object-controls) {
 }
 
 /* Without scripting there is nothing to show, and the text above says it all. */
-html:not(.js) .object-live {
+html:not(.js) :is(.object-live, .object-about) {
   display: none;
 }
 

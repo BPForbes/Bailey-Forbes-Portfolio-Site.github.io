@@ -177,7 +177,7 @@ contracts: bundle rev 9, P0 foundations rev 5
               <strong>driver</strong> is the small piece of software that lets the kernel talk to one
               specific piece of hardware — a disk, a keyboard, a network card — so the rest of the
               system never has to know that hardware's specifics. A <strong>scheduler</strong> decides
-              which program gets the processor next. A <strong>contract</strong>, below, just means a
+              which program gets the processor next. A <strong>contract</strong> just means a
               written, versioned description of what one piece of the kernel promises to do, so a
               later version can change what's inside without breaking whatever already depends on it.
             </p>
@@ -224,15 +224,14 @@ contracts: bundle rev 9, P0 foundations rev 5
               lane joins the end of it.
             </p>
             <div class="object object-live" data-object="machine">
-              <p class="object-about">
-                This is an illustration. It puts parts of different builds of Flinstone in one picture, and it
-                runs far slower than the real thing: the real clock ticks about 100 times a second. The network
-                card stands for a simulated one, and some of the work on the cards is still only planned.
-                Pulling a driver out just shows what it does. The real kernel sets up its drivers when it starts.
-              </p>
               <div class="cover" data-object-stage></div>
               <p class="object-note" data-object-note role="status">Press a key, the disk, the network card or the clock. Pull out a driver, or move a card to another lane.</p>
             </div>
+            <p class="object-about">
+              A drawing, slowed down: the real clock ticks about 100 times a second. It joins parts of different
+              builds, the network card is a simulated one, some of the work on the cards is still only planned, and
+              pulling a driver out is just for show.
+            </p>
           </section>
 
           <section class="prose" aria-labelledby="fl-room-title">
@@ -248,13 +247,13 @@ contracts: bundle rev 9, P0 foundations rev 5
               real shell.
             </p>
             <div class="object object-live" data-object="room">
-              <p class="object-about">
-                This is an illustration with made-up people. The commands in it are the shell’s own.
-              </p>
               <div class="cover" data-object-stage></div>
               <div class="object-controls" data-object-controls></div>
               <p class="object-note" data-object-note role="status">You are at Oksana’s computer. Press another computer to send it the message, or press the host to reach everyone.</p>
             </div>
+            <p class="object-about">
+              The people are made up. The commands are the shell’s own.
+            </p>
           </section>
 
           <section class="prose" aria-labelledby="files-title">
@@ -269,13 +268,12 @@ contracts: bundle rev 9, P0 foundations rev 5
               the volume links each block to the next. When the file is deleted, its blocks are free again.
             </p>
             <div class="object object-live" data-object="files">
-              <p class="object-about">
-                This is an illustration, and the files in it are made up. It shows 32 blocks of 512 bytes. A real volume
-                has many more, and they can be larger.
-              </p>
               <div class="cover" data-object-stage></div>
               <p class="object-note" data-object-note role="status">Press a paper to put a copy on the volume, or to take its copy off. You can also drag the papers and the blocks.</p>
             </div>
+            <p class="object-about">
+              The files are made up. A real volume has many more than 32 blocks, and they can be larger.
+            </p>
           </section>
 
           <div data-lang-bar="flinstone"></div>
