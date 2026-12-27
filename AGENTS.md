@@ -41,7 +41,7 @@ The site presents Bailey's work in seven projects. Five have their own repositor
 
 1. **Every factual claim must trace.** A number, date, version, or quotation on the site
    comes from the résumé, from public git history, or from a project's own docs. "About me" on
-   the home page is Bailey's own account, given on 27 Dec 2026. If you
+   the home page also draws on Bailey's own account, given on 27 Dec 2026. If you
    cannot point to the source, do not write it. Do not invent testimonials, metrics, or
    awards (DESIGN.md R15, R16).
 2. **Never hand-edit generated files.** They are written by the sync job or the build:
