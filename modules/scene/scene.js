@@ -19,6 +19,7 @@ import { buildRocket, buildWorld } from "./worlds.js";
 const SUN = unit([-0.55, 0.42, 0.72]);
 const START = { at: [-58, 34, 235], velocity: [0, 0, 0], yaw: -0.16, pitch: -0.06, yawing: 0, pitching: 0, burning: 0 };
 const FIELD = 58;
+const BEHIND = 17;
 const DUST = 420;
 const BOX = 150;
 const STEPS = [2, 1.5, 1, 0.7, 0.5];
@@ -275,13 +276,18 @@ class Space {
   view() {
     const { at } = this.craft;
     const nose = noseOf(this.craft);
-    const back = 17;
-    const eye = [at[0] - nose[0] * back, at[1] - nose[1] * back + 5.2, at[2] - nose[2] * back];
+    const from = (back2) => [at[0] - nose[0] * back2, at[1] - nose[1] * back2 + back2 * 0.306, at[2] - nose[2] * back2];
     const gaze = [at[0] + nose[0] * 40, at[1] + nose[1] * 40 + 2, at[2] + nose[2] * 40];
-    if (!this.here || this.course) return [eye, gaze];
-    const near = Math.min(1, Math.max(0, (arrives(this.here) * 1.25 - size(sub(at, this.here.at))) / (arrives(this.here) * 1.25 - viewing(this.here) || 1)));
-    const lookAt = (index) => gaze[index] + (this.here.at[index] - gaze[index]) * near * (this.idle > 0 ? 0.92 : 0.4);
-    return [eye, [lookAt(0), lookAt(1), lookAt(2)]];
+    const { here } = this;
+    if (!here || this.course) return [from(BEHIND), gaze];
+    const far = size(sub(at, here.at));
+    const near = Math.min(1, Math.max(0, (arrives(here) * 1.25 - far) / (arrives(here) * 1.25 - viewing(here) || 1)));
+    const lookAt = (index) => gaze[index] + (here.at[index] - gaze[index]) * near * (this.idle > 0 ? 0.92 : 0.4);
+    const free = Math.min(this.width / 2 - Math.abs(this.shift[0]), this.height / 2 - Math.abs(this.shift[1]));
+    const focal = this.height / 2 / Math.tan((FIELD + (this.width < this.height ? 12 : 0)) * Math.PI / 360);
+    const reach = here.radius * (this.worlds.get(here)?.ring ? 1.75 : 1.35);
+    const back = Math.min(BEHIND + viewing(here) * 1.3, Math.max(BEHIND, reach * focal / Math.max(60, free) - far));
+    return [from(BEHIND + (back - BEHIND) * near), [lookAt(0), lookAt(1), lookAt(2)]];
   }
   draw(dt) {
     const { craft, rocket, camera } = this;
