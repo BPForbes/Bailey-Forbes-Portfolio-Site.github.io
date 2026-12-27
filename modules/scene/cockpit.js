@@ -50,7 +50,8 @@ async function createCockpit(leave, detail) {
   const opening = wordsFor(PLACES[0]);
   const h1 = document.createElement("h1");
   h1.textContent = opening.title;
-  find(".cockpit-start").append(h1, opening.body);
+  const start = find(".cockpit-start");
+  start.append(h1, opening.body);
   const visited = /* @__PURE__ */ new Set();
   let sights = [];
   let shown;
@@ -72,7 +73,8 @@ async function createCockpit(leave, detail) {
     sights = seen;
     const taken = [];
     const show2 = /* @__PURE__ */ new Set();
-    const free = panel.hidden ? void 0 : panel.getBoundingClientRect();
+    const shield = root.hasAttribute("data-start") ? start : panel.hidden ? void 0 : panel;
+    const free = shield?.getBoundingClientRect();
     const box = root.getBoundingClientRect();
     for (const sight of seen) {
       const { place, x, y, radius, distance } = sight;
@@ -99,6 +101,11 @@ async function createCockpit(leave, detail) {
     }
   };
   const makeRoom = () => {
+    if (root.hasAttribute("data-start")) {
+      const [wide, high] = [root.clientWidth, root.clientHeight];
+      space.makeRoom(wide > high ? wide * -0.2 : 0, wide > high ? 0 : high * -0.14);
+      return;
+    }
     if (panel.hidden) {
       space.makeRoom(0, 0);
       return;
@@ -106,6 +113,11 @@ async function createCockpit(leave, detail) {
     const [box, own] = [root.getBoundingClientRect(), panel.getBoundingClientRect()];
     const beside = own.width < box.width * 0.7;
     space.makeRoom(beside ? own.width / 2 : 0, beside ? 0 : own.height / 2);
+  };
+  const setOff = () => {
+    if (!root.hasAttribute("data-start")) return;
+    root.removeAttribute("data-start");
+    makeRoom();
   };
   const close = () => {
     if (panel.contains(document.activeElement)) canvas.focus({ preventScroll: true });
@@ -184,7 +196,7 @@ async function createCockpit(leave, detail) {
   await space.build(detail);
   function go(place) {
     asked = true;
-    root.removeAttribute("data-start");
+    setOff();
     if (shown !== place) close();
     space.jump(place);
     if (!space.jumping && shown === void 0) show(place);
@@ -226,7 +238,7 @@ async function createCockpit(leave, detail) {
     pressed = { at: performance.now(), x: event.clientX, y: event.clientY };
     const [right, up] = toward(event);
     holding = window.setTimeout(() => {
-      root.removeAttribute("data-start");
+      setOff();
       engine = false;
       space.steer({ right, up, thrust: true });
     }, TAP_MS);
@@ -262,7 +274,7 @@ async function createCockpit(leave, detail) {
     if (KEYS[key]) {
       event.preventDefault();
       if (space.jumping) return;
-      root.removeAttribute("data-start");
+      setOff();
       held.add(key);
       steerByKeys();
     } else if ((key === " " || key === "Enter") && !from?.closest("button, a") && !event.repeat) {
@@ -271,7 +283,7 @@ async function createCockpit(leave, detail) {
         space.cutShort();
         return;
       }
-      root.removeAttribute("data-start");
+      setOff();
       engine = !engine;
       steerByKeys();
       status.textContent = engine ? "Engine on" : "Engine off";

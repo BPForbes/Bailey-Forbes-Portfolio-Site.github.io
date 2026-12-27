@@ -70,7 +70,8 @@ export async function createCockpit(leave: (place: Place | undefined) => void, d
   const opening = wordsFor(PLACES[0]!);
   const h1 = document.createElement("h1");
   h1.textContent = opening.title;
-  find(".cockpit-start").append(h1, opening.body);
+  const start = find(".cockpit-start");
+  start.append(h1, opening.body);
 
   const visited = new Set<string>();
   let sights: readonly Sight[] = [];
@@ -98,7 +99,8 @@ export async function createCockpit(leave: (place: Place | undefined) => void, d
     sights = seen;
     const taken: (readonly [number, number, number, number])[] = [];
     const show = new Set<Place>();
-    const free = panel.hidden ? undefined : panel.getBoundingClientRect();
+    const shield = root.hasAttribute("data-start") ? start : panel.hidden ? undefined : panel;
+    const free = shield?.getBoundingClientRect();
     const box = root.getBoundingClientRect();
     for (const sight of seen) {
       const { place, x, y, radius, distance } = sight;
@@ -130,6 +132,12 @@ export async function createCockpit(leave: (place: Place | undefined) => void, d
   /* ------------------------------------------------------------- panel -- */
 
   const makeRoom = (): void => {
+    if (root.hasAttribute("data-start")) {
+      // The Earth hangs beside the opening words, or under them on a phone.
+      const [wide, high] = [root.clientWidth, root.clientHeight];
+      space.makeRoom(wide > high ? wide * -0.2 : 0, wide > high ? 0 : high * -0.14);
+      return;
+    }
     if (panel.hidden) {
       space.makeRoom(0, 0);
       return;
@@ -137,6 +145,13 @@ export async function createCockpit(leave: (place: Place | undefined) => void, d
     const [box, own] = [root.getBoundingClientRect(), panel.getBoundingClientRect()];
     const beside = own.width < box.width * 0.7;
     space.makeRoom(beside ? own.width / 2 : 0, beside ? 0 : own.height / 2);
+  };
+
+  /** The first flight: the opening words go. */
+  const setOff = (): void => {
+    if (!root.hasAttribute("data-start")) return;
+    root.removeAttribute("data-start");
+    makeRoom();
   };
 
   const close = (): void => {
@@ -226,7 +241,7 @@ export async function createCockpit(leave: (place: Place | undefined) => void, d
   /** Jump to a place, because the visitor pressed something that names it. */
   function go(place: Place): void {
     asked = true;
-    root.removeAttribute("data-start");
+    setOff();
     if (shown !== place) close();
     space.jump(place);
     if (!space.jumping && shown === undefined) show(place);
@@ -275,7 +290,7 @@ export async function createCockpit(leave: (place: Place | undefined) => void, d
     const [right, up] = toward(event);
     // The engine waits until it is no tap.
     holding = window.setTimeout(() => {
-      root.removeAttribute("data-start");
+      setOff();
       engine = false;
       space.steer({ right, up, thrust: true });
     }, TAP_MS);
@@ -313,7 +328,7 @@ export async function createCockpit(leave: (place: Place | undefined) => void, d
     if (KEYS[key]) {
       event.preventDefault();
       if (space.jumping) return;
-      root.removeAttribute("data-start");
+      setOff();
       held.add(key);
       steerByKeys();
     } else if ((key === " " || key === "Enter") && !from?.closest("button, a") && !event.repeat) {
@@ -322,7 +337,7 @@ export async function createCockpit(leave: (place: Place | undefined) => void, d
         space.cutShort();
         return;
       }
-      root.removeAttribute("data-start");
+      setOff();
       engine = !engine;
       steerByKeys();
       status.textContent = engine ? "Engine on" : "Engine off";
