@@ -12,6 +12,7 @@ import {
   chainOf, CLUSTERS, clustersFor, count, describe, entryOf, FOLDERS, idleNext, PAPERS, perform, placeFor, START,
   type Act, type Desk, type Reply,
 } from "./files-rules.js";
+import { block, box, DARK, DARK_SIDE, FAINT, INK as LINES, OUTLINE, PAPER, STEEL, STEEL_SIDE } from "./flat.js";
 import { between, clamp, ease, Spring, type ObjectKind, type Point } from "./stage.js";
 
 const [WIDTH, HEIGHT] = [640, 684];
@@ -25,6 +26,7 @@ const [WIDE, TALL, SMALL] = [256, 320, 0.54];
 const RAISED = 98;
 /** The colour of each paper's head, of its pieces, and of the chain between them. */
 const INK = ["#1f5fd0", "#0e7c78", "#8a3a8f"] as const;
+const INK_SIDE = ["#123f92", "#075652", "#5f2463"] as const;
 const CHAIN = ["#9dbdf8", "#86d8d2", "#e2ace6"] as const;
 
 /** The wells of the volume, eight to a row. */
@@ -61,32 +63,22 @@ function restOf(desk: Desk, file: number): Pose {
   return { x: TEAM_X, y: 246 - after * 56 - (held === 1 ? 22 : 0), turn: TEAM_TURN[file] ?? 0, size: SMALL };
 }
 
-/** A paper's shadow is this many sheets, each a little wider: it has a soft edge without a filter. */
-const SOFT = [10, 7, 4, 1, -2, -5] as const;
-
 const paper = (file: number, kind: string): string => {
   const { name, bytes } = PAPERS[file] ?? { name: "", bytes: 0 };
-  const sheet = `<rect width="${WIDE}" height="${TALL}" rx="7"`;
   const bars = [[124, 150], [152, 196], [180, 172], [208, 208], [236, 120]];
   return `
 <svg class="object-part files-paper" ${kind}="${file}" viewBox="0 0 ${WIDE} ${TALL}" aria-hidden="true" focusable="false">
-  <g data-shade>${SOFT.map((by) => `<rect x="${7 - by}" y="${9 - by}" width="${WIDE + by * 2}" height="${TALL + by * 2}" rx="${8 + Math.max(0, by)}" fill="#060c1a" opacity=".07"/>`).join("")}</g>
-  <g transform="translate(4 4)">${sheet} fill="#8d9ab0"/></g><g transform="translate(2 2)">${sheet} fill="#dfe5ee"/></g>
-  ${sheet} fill="url(#files-paper)"/>
-  <path d="M0 60V7Q0 0 7 0H${WIDE - 7}Q${WIDE} 0 ${WIDE} 7V60Z" fill="${INK[file]}"/><path d="M0 60V7Q0 0 7 0H${WIDE - 7}Q${WIDE} 0 ${WIDE} 7V60Z" fill="url(#files-shine)"/>
+  ${box(1.5, 1.5, WIDE - 3, TALL - 3, 5, `fill="${PAPER}" stroke="${LINES}" stroke-width="3.5"`)}
+  <path d="M1.5 60V6.5Q1.5 1.5 6.5 1.5H${WIDE - 6.5}Q${WIDE - 1.5} 1.5 ${WIDE - 1.5} 6.5V60Z" fill="${INK[file]}" stroke="${LINES}" stroke-width="3.5"/>
   <text x="13" y="42" font-size="34.5" font-weight="600" fill="#fff">${name}</text>
   <text x="13" y="101" font-size="34" font-weight="500" fill="#10151c">${count(bytes, "byte")}</text>
-  ${bars.map(([y, width]) => `<rect x="18" y="${y}" width="${width}" height="8" rx="4" fill="#a5b0c2"/>`).join("")}
-  ${sheet} fill="none" stroke="url(#o-edge)" stroke-width="2"/>
+  ${bars.map(([y, width]) => `<rect x="18" y="${y}" width="${width}" height="7" fill="${FAINT}"/>`).join("")}
 </svg>`;
 };
 
 /** A block, drawn around its middle. */
 const face = (file: number, piece: number): string => `
-  <rect x="-25" y="-11" width="58" height="34" rx="5" fill="#040914" opacity=".5"/>
-  <rect x="-29" y="-13" width="58" height="34" rx="5" fill="${INK[file]}"/><rect x="-29" y="-13" width="58" height="34" rx="5" fill="#050b1a" opacity=".5"/>
-  <rect x="-29" y="-17" width="58" height="33" rx="5" fill="${INK[file]}"/><rect x="-29" y="-17" width="58" height="33" rx="5" fill="url(#files-shine)"/>
-  <rect x="-28.2" y="-16.2" width="56.4" height="31.4" rx="4.4" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="1.4"/>
+  ${block(-29, -17, 58, 33, 4, 3, INK_SIDE[file] ?? LINES, INK[file] ?? LINES)}
   <text y="7" font-size="21" font-weight="700" text-anchor="middle" fill="#fff">${piece + 1}</text>`;
 const chip = (file: number, piece: number): string =>
   `<svg class="object-part files-chip" data-chip viewBox="-32 -20 66 44" aria-hidden="true" focusable="false">${face(file, piece)}</svg>`;
@@ -94,29 +86,28 @@ const chip = (file: number, piece: number): string =>
 const layer = (inside: string, className = "", more = ""): string =>
   `<svg class="object-layer ${className}" ${more} viewBox="0 0 ${WIDTH} ${HEIGHT}" aria-hidden="true" focusable="false">${inside}</svg>`;
 
+/** The card of the desk folder and of the team folder, in front and inside. */
+const FOLDER = ["#a9b9d6", STEEL_SIDE] as const;
+const FOLDER_INSIDE = ["#6d82ab", "#66748d"] as const;
+
 /** A card folder, its back with the tab and its front, from x to x + width. */
 const back = (x: number, width: number, top: number, tab: number, fill: string): string => {
   const d = `M${x} 326V${top + 10}Q${x} ${top} ${x + 10} ${top}H${x + tab}L${x + tab + 16} ${top + 20}H${x + width - 10}Q${x + width} ${top + 20} ${x + width} ${top + 30}V326Z`;
-  return `<path d="${d}" fill="#0a1222" opacity=".28" transform="translate(7 8)"/><path d="${d}" fill="#0f1c36" transform="translate(4 4)"/><path d="${d}" fill="#a9b7d0" transform="translate(1.6 -1.6)"/><path d="${d}" fill="url(#${fill})"/><path d="${d}" fill="none" stroke="url(#o-edge)" stroke-width="2"/>`;
+  return `<path d="${d}" fill="${fill}" ${OUTLINE}/>`;
 };
 const front = (x: number, width: number, top: number, fill: string, name: string): string => {
   const [a, b] = [x - 5, x + width + 5];
   const d = `M${x} ${top + 9}Q${x} ${top} ${x + 9} ${top}H${x + width - 9}Q${x + width} ${top} ${x + width} ${top + 9}L${b} 324Q${b} 334 ${b - 10} 334H${a + 10}Q${a} 334 ${a} 324Z`;
   return `
-  <path d="${d}" fill="#060c1a" opacity=".16" transform="translate(11 12)"/><path d="${d}" fill="#060c1a" opacity=".26" transform="translate(6 7)"/>
-  <path d="${d}" fill="#0c172e" transform="translate(3 4)"/><path d="${d}" fill="#c4cfe2" transform="translate(0 -2.5)"/>
-  <g filter="url(#o-cast)"><path d="${d}" fill="url(#${fill})"/></g><path d="${d}" fill="none" stroke="url(#o-edge)" stroke-width="2.4"/>
-  <path d="M${x + 12} ${top + 14}H${x + width - 12}" stroke="#fff" stroke-opacity=".16" stroke-width="2"/>
+  <path d="${d}" fill="${fill}" ${OUTLINE}/>
   <g transform="translate(${x + 20} ${top + 40})">
-    <rect x="3" y="4" width="112" height="46" rx="6" fill="#050b1a" opacity=".4"/><rect width="112" height="46" rx="6" fill="url(#o-steel)"/><rect width="112" height="46" rx="6" fill="none" stroke="url(#o-edge)" stroke-width="1.6"/>
-    <rect x="7" y="7" width="98" height="32" rx="2.5" fill="#26334d"/><rect x="8.5" y="9.5" width="96.5" height="29.5" rx="2" fill="url(#files-paper)"/><text x="56.5" y="32" font-size="24" font-weight="600" text-anchor="middle" fill="#10151c">${name}</text>
+    ${box(0, 0, 112, 44, 3, `fill="${PAPER}" ${OUTLINE}`)}<text x="56" y="30.5" font-size="24" font-weight="600" text-anchor="middle" fill="#10151c">${name}</text>
   </g>`;
 };
 
-const TRAY = `x="16" y="362" width="608"`;
 const wells = Array.from({ length: CLUSTERS }, (_, cluster) => {
   const { x, y } = wellAt(cluster);
-  return `<rect x="${x - 32}" y="${y - 19}" width="64" height="38" rx="7" fill="url(#files-rim)"/><rect x="${x - 30.5}" y="${y - 18}" width="61" height="35" rx="6" fill="#040812"/><rect x="${x - 27.5}" y="${y - 12.5}" width="58" height="29.5" rx="5" fill="url(#files-well)"/>`;
+  return box(x - 30, y - 17, 60, 35, 4, `fill="${DARK_SIDE}" stroke="${FAINT}" stroke-width="1.4"`);
 }).join("");
 
 const PIECES = PAPERS.flatMap((one, file) => Array.from({ length: clustersFor(one.bytes) }, (_, piece) => ({ file, piece })));
@@ -126,41 +117,28 @@ const plate = (file: number): string => {
   const { name, bytes } = PAPERS[file] ?? { name: "", bytes: 0 };
   const x = (SLOT[file] ?? 0) - 91;
   return `
-<g data-plate><rect x="${x + 3}" y="${PLATE + 4}" width="182" height="50" rx="5" fill="#0a1222" opacity=".4"/>
-  <rect x="${x + 1}" y="${PLATE + 1.5}" width="182" height="50" rx="5" fill="#8d9ab0"/><rect x="${x}" y="${PLATE}" width="182" height="50" rx="5" fill="url(#files-paper)"/>
-  <path d="M${x + 11} ${PLATE}V${PLATE + 50}H${x + 5}Q${x} ${PLATE + 50} ${x} ${PLATE + 45}V${PLATE + 5}Q${x} ${PLATE} ${x + 5} ${PLATE}Z" fill="${INK[file]}"/>
-  <rect x="${x}" y="${PLATE}" width="182" height="50" rx="5" fill="none" stroke="url(#o-edge)" stroke-width="1.6"/>
+<g data-plate>${block(x, PLATE, 182, 48, 3, 3, STEEL_SIDE, PAPER)}
+  <rect x="${x + 1}" y="${PLATE + 1}" width="10" height="46" fill="${INK[file]}"/>
   <text x="${x + 20}" y="${PLATE + 21}" font-size="19.5" font-weight="600" fill="#10151c">${name.toUpperCase()}</text>
   <text x="${x + 20}" y="${PLATE + 42}" font-size="18.5" fill="#10151c">${count(clustersFor(bytes), "block")}</text>
-  <circle cx="${x + 165}" cy="${PLATE + 35}" r="10.5" fill="url(#files-grey)"/><path d="M${x + 161} ${PLATE + 31}l8 8m0-8l-8 8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="${x + 165}" cy="${PLATE + 35}" r="10.5" fill="${DARK}"/><path d="M${x + 161} ${PLATE + 31}l8 8m0-8l-8 8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
 </g>`;
 };
 
 const MARKUP = `
 ${layer(`
-  <defs>
-    <linearGradient id="files-paper" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#f3f6fa"/><stop offset="1" stop-color="#d9e0ea"/></linearGradient>
-    <linearGradient id="files-shine" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".45" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#020817" stop-opacity=".3"/></linearGradient>
-    <linearGradient id="files-card" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6d8cc6"/><stop offset=".4" stop-color="#46659f"/><stop offset="1" stop-color="#2b4475"/></linearGradient>
-    <linearGradient id="files-card-in" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4c6aa4"/><stop offset="1" stop-color="#1b2c50"/></linearGradient>
-    <linearGradient id="files-rim" x1="0" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="#0a1120"/><stop offset=".5" stop-color="#2a3750"/><stop offset="1" stop-color="#93a3bf"/></linearGradient>
-    <linearGradient id="files-well" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c1424"/><stop offset="1" stop-color="#1f2b43"/></linearGradient>
-    <linearGradient id="files-grey" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7d8ba4"/><stop offset=".4" stop-color="#56637c"/><stop offset="1" stop-color="#364158"/></linearGradient>
-    <linearGradient id="files-grey-in" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d6a83"/><stop offset="1" stop-color="#232c40"/></linearGradient>
-  </defs>
-  ${back(18, 392, 92, 118, "files-card-in")}${back(432, 188, 92, 76, "files-grey-in")}`, "files-back")}
+  ${back(18, 392, 92, 118, FOLDER_INSIDE[0])}${back(432, 188, 92, 76, FOLDER_INSIDE[1])}`, "files-back")}
 ${layer(`
-  <rect ${TRAY} height="308" rx="16" fill="#060c1a" opacity=".16" transform="translate(9 9)"/><rect ${TRAY} height="308" rx="16" fill="#060c1a" opacity=".3" transform="translate(5 5)"/>
-  <rect ${TRAY} height="310" rx="16" fill="#46536b"/><g filter="url(#o-cast)"><rect ${TRAY} height="308" rx="16" fill="url(#o-steel)"/></g><rect ${TRAY} height="308" rx="16" fill="none" stroke="url(#o-edge)" stroke-width="2.4"/>
+  ${block(16, 362, 608, 306, 12, 5, STEEL_SIDE, STEEL)}
   <text x="32" y="387" font-size="20" font-weight="600" fill="#10151c">volume</text><text x="608" y="387" font-size="20" font-weight="500" text-anchor="end" fill="#10151c">512 bytes in each block</text>
-  <g filter="url(#o-hollow)"><rect x="26" y="397" width="588" height="198" rx="12" fill="url(#o-dark)"/></g><rect x="26" y="397" width="588" height="198" rx="12" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.4"/>
+  ${box(26, 397, 588, 198, 8, `fill="${DARK}" ${OUTLINE}`)}
   ${wells}
-  ${SLOT.map((x) => `<rect x="${x - 95}" y="${PLATE - 3}" width="190" height="57" rx="7" fill="#26334d" opacity=".55"/><path d="M${x - 91} ${PLATE + 54}H${x + 91}" stroke="#fff" stroke-opacity=".7" stroke-width="1.4"/>`).join("")}
+  ${SLOT.map((x) => box(x - 91, PLATE, 182, 48, 3, `fill="none" stroke="${STEEL_SIDE}" stroke-width="2" stroke-dasharray="6 5"`)).join("")}
   <path data-next class="files-next"/><g data-chains></g>`, "files-back")}
 ${layer(PAPERS.map((_, file) => plate(file)).join(""), "files-plates", "data-plates")}
 ${PIECES.map(({ file, piece }) => chip(file, piece)).join("")}
 ${PAPERS.map((_, file) => paper(file, "data-paper")).join("")}${PAPERS.map((_, file) => paper(file, "data-copy")).join("")}
-${layer(front(18, 392, 202, "files-card", FOLDERS[0]) + front(432, 188, 222, "files-grey", FOLDERS[1]), "files-front")}
+${layer(front(18, 392, 202, FOLDER[0], FOLDERS[0]) + front(432, 188, 222, FOLDER[1], FOLDERS[1]), "files-front")}
 ${layer(`<rect x="10" y="356" width="620" height="320" rx="20"/>`, "files-goal", "data-goal")}
 ${layer(`<rect x="422" y="84" width="208" height="260" rx="16"/>`, "files-goal", "data-goal")}
 ${layer(`<rect x="6" y="84" width="416" height="260" rx="16"/>`, "files-goal", "data-goal")}
@@ -237,7 +215,6 @@ export const files: ObjectKind = {
     const svgs = (name: string): SVGElement[] => stage.findAll<SVGElement>(`[${name}]`);
     const [papers, copies, chips] = [svgs("data-paper"), svgs("data-copy"), svgs("data-chip")];
     const [goals, plates] = [svgs("data-goal"), svgs("data-plate")];
-    const shades = papers.map((one) => one.querySelector<SVGElement>("[data-shade]"));
     const plateLayer = stage.find<SVGElement>("[data-plates]");
     const chains = stage.find<SVGElement>("[data-chains]");
     const next = stage.find<SVGElement>("[data-next]");
@@ -463,7 +440,7 @@ export const files: ObjectKind = {
           const groove = b.y < a.y ? a.y - 24 : a.y + 24;
           const by = near ? 0 : (file - 1) * 1.5;
           const d = near ? `M${a.x} ${a.y}H${b.x}` : `M${a.x + 14} ${a.y}V${groove + by}H${b.x - 14}V${b.y}`;
-          return `<path class="files-link" d="${d}" stroke="#050a16" stroke-width="8.5"/><path class="files-link" d="${d}" stroke="${CHAIN[file]}" stroke-width="5" stroke-dasharray="8 2.6"/>`;
+          return `<path class="files-link" d="${d}" stroke="${LINES}" stroke-width="8.5"/><path class="files-link" d="${d}" stroke="${CHAIN[file]}" stroke-width="4.5"/>`;
         });
       const links = PAPERS.flatMap((_, file) => {
         if (file === held?.file) return [];
@@ -531,7 +508,6 @@ export const files: ObjectKind = {
           place(papers[file], live, z);
           // Its button lies above everything it can be seen above, but under the folders' fronts.
           place(grips[file], live, sheet.loose ? 20 + z : 14 + file);
-          shades[file]?.setAttribute("transform", sheet.loose ? "translate(9 12)" : "");
         });
         flying.forEach((one, file) => {
           const el = copies[file];

@@ -4518,7 +4518,7 @@ body.guest-overlay-open {
  * A thing that stands for a project and never stops (src/objects/). Its frame
  * keeps its shape from the first paint, so nothing moves when the script comes.
  * Inside, one unit of the drawing is var(--u). The colours of the things
- * themselves are in src/objects/metal.ts: steel is steel in the dark as well.
+ * themselves are in src/objects/flat.ts: steel is steel in the dark as well.
  */
 .object {
   position: relative;
@@ -4605,12 +4605,6 @@ body.guest-overlay-open {
 .is-held,
 .is-held * {
   cursor: grabbing;
-}
-
-.object-materials {
-  position: absolute;
-  width: 0;
-  height: 0;
 }
 
 .object-pause {
@@ -4904,9 +4898,8 @@ body.guest-overlay-open {
 }
 
 .cord-edge {
-  stroke: #0a1222;
-  stroke-width: 9;
-  opacity: 0.55;
+  stroke: #16233d;
+  stroke-width: 10;
 }
 
 .usb-button {
@@ -4994,26 +4987,18 @@ html:not(.js) :is(.object-note, .object-controls) {
 
 .history-cable-edge,
 .history-cable,
-.history-cable-shine,
 .history-cable-pulse {
   fill: none;
 }
 
 .history-cable-edge {
-  stroke: #040914;
+  stroke: #16233d;
   stroke-width: 11;
-  opacity: 0.6;
 }
 
 .history-cable {
-  stroke: #2f6fe0;
-  stroke-width: 7.5;
-}
-
-.history-cable-shine {
-  stroke: #b9d2ff;
-  stroke-width: 1.8;
-  transform: translate(-0.6px, -1.8px);
+  stroke: #1f5fd0;
+  stroke-width: 7;
 }
 
 .history-cable-pulse {
@@ -5488,9 +5473,9 @@ html:not(.js) .object-live {
   border-radius: 50%;
 }
 
-/* A mirror: its bands of light stay where they are while it turns. */
 .machine-platter {
-  background: conic-gradient(from 312deg, #fdfeff 0, #dfe6ef 9deg, #93a1b7 34deg, #c6cfdc 62deg, #7c8aa2 98deg, #5d6b85 128deg, #8a98af 150deg, #f8fafd 188deg, #b3becf 206deg, #76849c 240deg, #a9b5c7 272deg, #6d7b94 308deg, #fdfeff 360deg);
+  border: calc(2 * var(--u)) solid #16233d;
+  background: #fbfcfe;
 }
 
 /* The arm turns about its pivot, at 354, 602. */
@@ -5544,7 +5529,7 @@ html:not(.js) .object-live {
   width: calc(180 * var(--u));
   height: calc(102 * var(--u));
   border-radius: calc(8 * var(--u));
-  box-shadow: 0 0 calc(16 * var(--u)) calc(5 * var(--u)) #7fb0ff, inset 0 0 calc(8 * var(--u)) #4a8af0;
+  box-shadow: 0 0 0 calc(5 * var(--u)) #1f5fd0;
   opacity: 0;
 }
 

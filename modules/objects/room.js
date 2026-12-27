@@ -18,6 +18,7 @@ import {
   targetAt,
   wrap
 } from "./room-rules.js";
+import { block, BLUE, BLUE_SIDE, box, DARK, DARK_SIDE, FAINT, INK, LINE as WEIGHT, OUTLINE, PAPER, STEEL, STEEL_SIDE } from "./flat.js";
 import { between, clamp, ease, Spring } from "./stage.js";
 const HEIGHT = 650;
 const QUIET = 7;
@@ -56,66 +57,51 @@ const through = (points) => points.map((at, i) => {
 }).join("");
 const cable = (points) => {
   const d = through(points);
-  return `<path d="${d}" stroke="#04091a" stroke-opacity=".28" stroke-width="11" transform="translate(4 5)"/><path d="${d}" stroke="#33405a" stroke-width="11"/><path d="${d}" stroke="#8391a8" stroke-width="8"/><path class="room-live" data-live d="${d}" stroke-width="8"/><path d="${d}" stroke="#fff" stroke-opacity=".6" stroke-width="2" transform="translate(-1.6 -1.6)"/>`;
+  return `<path d="${d}" stroke="${INK}" stroke-width="${7 + WEIGHT * 2}"/><path d="${d}" stroke="${STEEL}" stroke-width="7"/><path class="room-live" data-live d="${d}" stroke-width="7"/>`;
 };
 const glass = (member, x, y, width, height) => {
   const screen = SCREENS[member];
   if (!screen) return "";
   return `
-    <rect x="${x - 3}" y="${y - 3}" width="${width + 6}" height="${height + 6}" rx="7" fill="#1b2741"/>
-    <rect x="${x}" y="${y}" width="${width}" height="${height}" rx="5" fill="url(#room-glass)"/>
-    <g class="room-text" font-size="${LETTERS}">${Array.from({ length: screen.rows }, (_, row) => `<text data-row="${member}" x="${screen.x}" y="${screen.y + row * LINE}"></text>`).join("")}</g>
-    <path d="M${x + 5} ${y}H${x + width * 0.56}L${x + width * 0.36} ${y + height}H${x + 5}Q${x} ${y + height} ${x} ${y + height - 5}V${y + 5}Q${x} ${y} ${x + 5} ${y}Z" fill="#fff" opacity=".045"/>
-    <rect x="${x}" y="${y}" width="${width}" height="${height}" rx="5" fill="none" stroke="#fff" stroke-opacity=".14"/>`;
+    ${box(x, y, width, height, 4, `fill="${INK}"`)}
+    <g class="room-text" font-size="${LETTERS}">${Array.from({ length: screen.rows }, (_, row) => `<text data-row="${member}" x="${screen.x}" y="${screen.y + row * LINE}"></text>`).join("")}</g>`;
 };
-const light = (x, y, name = "is-on") => `<circle cx="${x}" cy="${y}" r="6.4" fill="#0a1222" opacity=".6"/><circle class="usb-light ${name}" cx="${x}" cy="${y}" r="4.4"/>`;
+const light = (x, y, name = "is-on") => `<circle class="usb-light ${name}" cx="${x}" cy="${y}" r="5" stroke="${INK}" stroke-width="1.6"/>`;
 const monitor = (member, x) => `
   <g transform="translate(${x} 0)">
-    <path d="M82 192H142L149 236H75Z" fill="url(#o-tube)"/><path d="M82 192H142L144 206H80Z" fill="#0a1222" opacity=".45"/>
-    <path d="M49 238Q49 231 57 231H167Q175 231 175 238V240Q175 245 168 245H56Q49 245 49 240Z" fill="#0e1729" transform="translate(4 4)" opacity=".5"/>
-    <path d="M49 238Q49 231 57 231H167Q175 231 175 238V240Q175 245 168 245H56Q49 245 49 240Z" fill="url(#o-steel)"/><path d="M55 232.5H168" stroke="#fff" stroke-opacity=".85" stroke-width="1.6"/>
-    <rect x="6" y="20" width="224" height="186" rx="13" fill="#0e1729"/><rect x="2.5" y="16.5" width="224" height="186" rx="13" fill="#5f6d85"/>
-    <rect y="14" width="224" height="186" rx="13" fill="url(#o-steel)"/><rect x="1" y="15" width="222" height="184" rx="12" fill="none" stroke="url(#o-edge)" stroke-width="2"/>
+    <path d="M84 196H140L146 234H78Z" fill="${STEEL_SIDE}" ${OUTLINE}/>
+    ${block(50, 231, 124, 10, 4, 3, STEEL_SIDE, STEEL)}
+    ${block(1, 15, 222, 184, 10, 5, STEEL_SIDE, STEEL)}
   </g>
   ${glass(member, x + 10, 25, 204, 142)}
   <text x="${x + 16}" y="191" font-size="21" font-weight="600" fill="#10151c">${PEOPLE[member]}</text>${light(x + 204, 184)}`;
 const LAPTOP = `
-  <path d="M64 604H576L602 628Q604 640 592 640H48Q36 640 38 628Z" fill="#0e1729" opacity=".45" transform="translate(5 5)"/>
-  <rect x="83" y="444" width="484" height="162" rx="13" fill="#0e1729"/><rect x="80" y="441" width="484" height="162" rx="13" fill="#5f6d85"/>
-  <rect x="78" y="439" width="484" height="164" rx="13" fill="url(#o-steel)"/><rect x="79" y="440" width="482" height="162" rx="12" fill="none" stroke="url(#o-edge)" stroke-width="2"/>
+  ${block(79, 440, 482, 162, 10, 4, STEEL_SIDE, STEEL)}
   ${glass(ME, 88, 449, 464, 102)}
   <text x="96" y="580" font-size="21" font-weight="600" fill="#10151c">${PEOPLE[ME]}</text>${light(540, 573)}
-  <path d="M70 598H570L598 626H42Z" fill="url(#o-steel)"/><path d="M70 598H570L574 602H66Z" fill="#0a1222" opacity=".55"/>
-  <path d="M88 606H552L566 619H74Z" fill="#26334d"/><path d="M84.5 609.5H555.5M80 614H560" stroke="#8b98ad" stroke-opacity=".55" stroke-width="1.5"/><path d="${Array.from({ length: 23 }, (_, i) => `M${106 + i * 19.5} 606L${94 + i * 20.5} 619`).join("")}" stroke="#8b98ad" stroke-opacity=".5" stroke-width="1.5"/>
-  <path d="M42 626H598V630Q598 638 590 638H50Q42 638 42 630Z" fill="#7b88a0"/><path d="M42 626.7H598" stroke="#fff" stroke-opacity=".8" stroke-width="1.6"/><path d="M282 627H358L352 632H288Z" fill="#46536b"/>`;
+  <path d="M70 598H570L598 626H42Z" fill="${STEEL}" ${OUTLINE}/>
+  <path d="M88 606H552L566 619H74Z" fill="${DARK}"/><path d="M80 612.5H560" stroke="${STEEL}" stroke-width="1.5"/><path d="${Array.from({ length: 23 }, (_, i) => `M${106 + i * 19.5} 606L${94 + i * 20.5} 619`).join("")}" stroke="${STEEL}" stroke-width="1.5"/>
+  <path d="M42 626H598V632Q598 638 592 638H48Q42 638 42 632Z" fill="${STEEL_SIDE}" ${OUTLINE}/>`;
 const LAMPS = [320, 262, 378];
 const HOST = `
-  <rect x="207" y="300" width="240" height="84" rx="10" fill="#050b1a" opacity=".45"/><rect x="203.5" y="296.5" width="240" height="84" rx="10" fill="#061331"/>
-  <rect x="200" y="293" width="240" height="84" rx="10" fill="url(#o-navy)"/><rect x="201" y="294" width="238" height="82" rx="9" fill="none" stroke="url(#o-edge)" stroke-width="2"/>
-  <use href="#o-screw" x="207" y="299" width="13" height="13"/><use href="#o-screw" x="420" y="299" width="13" height="13"/><use href="#o-screw" x="207" y="358" width="13" height="13"/><use href="#o-screw" x="420" y="358" width="13" height="13"/>
+  ${block(200, 293, 240, 84, 8, 5, DARK_SIDE, DARK)}
   <text x="228" y="329" font-size="23" font-weight="700" fill="#fff">Host</text>
-  <g stroke="#04102c" stroke-width="4" stroke-linecap="round">${[0, 1, 2, 3, 4, 5, 6].map((i) => `<path d="M${318 + i * 15} 312V330"/>`).join("")}</g><g stroke="#7f9fdd" stroke-opacity=".45" stroke-width="1">${[0, 1, 2, 3, 4, 5, 6].map((i) => `<path d="M${320.5 + i * 15} 312V330"/>`).join("")}</g>
-  <rect x="229" y="341" width="182" height="27" rx="4" fill="#061331"/><rect x="229" y="341" width="182" height="27" rx="4" fill="none" stroke="#fff" stroke-opacity=".16"/>
+  <path d="${[0, 1, 2, 3, 4, 5, 6].map((i) => `M${318 + i * 15} 312V330`).join("")}" stroke="${FAINT}" stroke-width="3"/>
+  ${box(229, 341, 182, 27, 3, `fill="${INK}"`)}
   <text class="room-text" x="237" y="361" font-size="18.5" fill="#cfe0ff">10.0.2.15:7777</text>
-  ${LAMPS.map((x, i) => `<circle cx="${x}" cy="${i === 0 ? 377 : 293}" r="7.5" fill="#0a1222"/><circle data-lamp class="room-lamp" cx="${x}" cy="${i === 0 ? 377 : 293}" r="5"/>`).join("")}`;
+  ${LAMPS.map((x, i) => `<circle data-lamp class="room-lamp" cx="${x}" cy="${i === 0 ? 377 : 293}" r="6" stroke="${INK}" stroke-width="2"/>`).join("")}`;
 const ENVELOPE = `
-  <rect x="-29" y="-18" width="64" height="43" rx="5" fill="#04091a" opacity=".3"/><rect x="-30" y="-19.5" width="63" height="43" rx="5" fill="#8794aa"/>
-  <rect x="-32" y="-22" width="63" height="43" rx="5" fill="#eef2f8"/><path d="M-31 19-7-1H6L30 19Q29 21 26 21H-27Q-30 21-31 19Z" fill="#d3dbe7"/>
-  <path d="M-31-18-5 4Q-.5 7.5 4 4L30-18Q31 21 26 21H-27Q-32 21-31-18Z" fill="#fff" opacity=".35"/>
-  <path d="M-31-19Q-30-22-27-22H26Q29-22 30-19L4 4.5Q-.5 8.5-5 4.5Z" fill="#0a1222" opacity=".2" transform="translate(0 2.5)"/><path d="M-31-19Q-30-22-27-22H26Q29-22 30-19L4 3Q-.5 7-5 3Z" fill="#fbfcfe"/>
-  <circle cy="3" r="7.5" fill="#083f95"/><circle cx="-.8" cy="2.2" r="7" fill="#1f6bdc"/><path d="M-5.5 0A6 6 0 0 1-.8-3.5" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.5" stroke-linecap="round"/>
-  <rect x="-31.5" y="-21.5" width="62" height="42" rx="4.5" fill="none" stroke="#5f6d85" stroke-opacity=".55"/>`;
+  ${block(-31, -21, 62, 42, 3, 3, STEEL_SIDE, PAPER)}<path d="M-30-20L0 5L30-20" fill="none" ${OUTLINE}/>
+  <circle cy="5" r="7" fill="${BLUE}" ${OUTLINE}/>`;
 const OFFER = `
-  <rect x="-29" y="-14" width="66" height="34" rx="5" fill="#04091a" opacity=".3"/><rect x="-31" y="-16" width="65" height="34" rx="5" fill="#0a2f72"/><rect x="-33" y="-18" width="65" height="34" rx="5" fill="#1553bd"/><rect x="-33" y="-18" width="65" height="34" rx="5" fill="url(#o-round)" opacity=".35"/>
-  <rect x="-32.5" y="-17.5" width="64" height="33" rx="4.5" fill="none" stroke="#fff" stroke-opacity=".4"/><text x="-.5" y="5.5" font-size="19" font-weight="600" text-anchor="middle" fill="#fff">offer</text>`;
+  ${block(-33, -18, 64, 33, 3, 3, BLUE_SIDE, BLUE)}<text x="-1" y="5" font-size="19" font-weight="600" text-anchor="middle" fill="#fff">offer</text>`;
 const WRITING = [0.12, 0.33, 0.42, 0.57, 0.66, 0.81, 0.9];
 const strip = (from, to, number) => {
   const [w, top, high] = [PAGE.width, (from - 0.5) * PAGE.height, (to - from) * PAGE.height - 1.5];
   return `
-    <rect x="${-w / 2 + 4}" y="${top + 4}" width="${w}" height="${high}" rx="2" fill="#04091a" opacity=".3"/><rect x="${-w / 2 + 1.5}" y="${top + 1.8}" width="${w}" height="${high}" rx="2" fill="#8794aa"/>
-    <rect x="${-w / 2}" y="${top}" width="${w}" height="${high}" rx="2" fill="#fbfcfe"/><rect x="${-w / 2}" y="${top}" width="24" height="${high}" rx="2" fill="#1553bd"/>
+    ${box(-w / 2, top, w, high, 1.5, `fill="${PAPER}" ${OUTLINE}`)}${box(-w / 2, top, 24, high, 1.5, `fill="${BLUE}" ${OUTLINE}`)}
     <text x="${-w / 2 + 12}" y="${top + high / 2 + 6.6}" font-size="18.5" font-weight="700" text-anchor="middle" fill="#fff">${number}</text>
-    ${WRITING.filter((at) => at > from && at < to).map((at) => `<path d="M${-w / 2 + 31} ${(at - 0.5) * PAGE.height}H${w / 2 - 6}" stroke="#7d8aa1" stroke-width="3" stroke-linecap="round"/>`).join("")}`;
+    ${WRITING.filter((at) => at > from && at < to).map((at) => `<path d="M${-w / 2 + 31} ${(at - 0.5) * PAGE.height}H${w / 2 - 6}" stroke="${FAINT}" stroke-width="3"/>`).join("")}`;
 };
 const page = (w, h, name = "") => {
   const [x, y, fold] = [-w / 2, -h / 2, w * 0.22];
@@ -123,17 +109,14 @@ const page = (w, h, name = "") => {
   const first = name === "" ? 0.3 : 0.5;
   const rows = name === "" ? 5 : 3;
   return `
-    <path d="${sheet}" fill="#04091a" opacity=".3" transform="translate(5 6)"/><path d="${sheet}" fill="#8794aa" transform="translate(2.2 2.6)"/><path d="${sheet}" fill="#fbfcfe"/>
-    <path d="M${x} ${y + h * 0.7}H${-x}V${-y - 4}Q${-x} ${-y} ${-x - 4} ${-y}H${x + 4}Q${x} ${-y} ${x} ${-y - 4}Z" fill="#0b2a5e" opacity=".05"/>
-    <path d="M${-x - fold} ${y}L${-x} ${y + fold}H${-x - fold + 3}Q${-x - fold} ${y + fold} ${-x - fold} ${y + fold - 3}Z" fill="#0a1222" opacity=".25" transform="translate(-1.5 3)"/><path d="M${-x - fold} ${y}L${-x} ${y + fold}H${-x - fold + 3}Q${-x - fold} ${y + fold} ${-x - fold} ${y + fold - 3}Z" fill="#c3cddb"/>
-    <rect x="${x + w * 0.1}" y="${y + h * 0.1}" width="${w * 0.34}" height="${h * 0.1}" rx="2" fill="#1f6bdc"/>
+    <path d="${sheet}" fill="${PAPER}" ${OUTLINE}/><path d="M${-x - fold} ${y}V${y + fold}H${-x}Z" fill="${STEEL}" ${OUTLINE}/>
+    <rect x="${x + w * 0.1}" y="${y + h * 0.1}" width="${w * 0.34}" height="${h * 0.1}" fill="${BLUE}"/>
     ${name === "" ? "" : `<text y="${y + h * 0.4}" font-size="18.5" font-weight="600" text-anchor="middle" fill="#10151c">${name}</text>`}
-    ${Array.from({ length: rows }, (_, i) => `<path d="M${x + w * 0.12} ${y + h * (first + 0.02 + i * 0.13)}H${-x - w * (i === rows - 1 ? 0.42 : 0.12)}" stroke="#7d8aa1" stroke-width="3" stroke-linecap="round"/>`).join("")}
-    <path d="${sheet}" fill="none" stroke="#5f6d85" stroke-opacity=".5"/>`;
+    ${Array.from({ length: rows }, (_, i) => `<path d="M${x + w * 0.12} ${y + h * (first + 0.02 + i * 0.13)}H${-x - w * (i === rows - 1 ? 0.42 : 0.12)}" stroke="${FAINT}" stroke-width="3"/>`).join("")}`;
 };
 const button = ([who, [x, y, width, height]]) => who === ME ? "" : `<button type="button" class="room-button" data-send="${who}" style="--x: ${x}; --y: ${y}; --bw: ${width}; --bh: ${height}"><span class="visually-hidden">Send to ${who === EVERYONE ? "everyone, through the host" : PEOPLE[who]}</span></button>`;
 const MARKUP = `
-${layer(`<defs><linearGradient id="room-glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1a2c50"/><stop offset=".5" stop-color="#0e1b36"/><stop offset="1" stop-color="#081226"/></linearGradient></defs>
+${layer(`
   <g class="room-cables">${CABLES.map(cable).join("")}</g><g data-parcels></g>${monitor(1, 12)}${monitor(2, 404)}${HOST}${LAPTOP}`)}
 ${BOXES.map(button).join("")}
 ${layer(`<g class="room-thing" data-thing><g data-face="message" transform="scale(1.9)">${ENVELOPE}</g><g data-face="file">${page(108, 122, FILE.what)}</g></g>`, "room-front")}`;

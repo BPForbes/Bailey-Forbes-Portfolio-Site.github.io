@@ -1,4 +1,5 @@
 import { createHistory, LINES, OWNER, PEOPLE } from "./history-rules.js";
+import { block, BLUE, box, coin, DARK, DARK_SIDE, FAINT, INK, LINE as WEIGHT, OUTLINE, PAPER as WHITE, STEEL, STEEL_SIDE } from "./flat.js";
 import { between, clamp, ease, Spring } from "./stage.js";
 const WIDTH = 640;
 const HEIGHT = 656;
@@ -19,54 +20,38 @@ const AIMING = 3;
 const SEEN = 7;
 const HELLO = "Press a line on either sheet to change it. A blue seal is a signature. A green disc is trusted.";
 const PAPER = `M0 6Q0 0 6 0H${SHEET - 6}Q${SHEET} 0 ${SHEET} 6V${FOOT - 52}L${SHEET - 26} ${FOOT - 26}H6Q0 ${FOOT - 26} 0 ${FOOT - 32}Z`;
-const CURL = `M${SHEET} ${FOOT - 52}L${SHEET - 26} ${FOOT - 26}Q${SHEET - 21} ${FOOT - 38} ${SHEET - 25} ${FOOT - 51}Q${SHEET - 12} ${FOOT - 47} ${SHEET} ${FOOT - 52}Z`;
+const CURL = `M${SHEET} ${FOOT - 52}H${SHEET - 26}V${FOOT - 26}Z`;
 const layer = (inside, more = "") => `<svg class="object-layer${more}" viewBox="0 0 ${WIDTH} ${HEIGHT}" aria-hidden="true" focusable="false">${inside}</svg>`;
 const sheet = (side) => layer(`
   <g transform="translate(${SHEETS[side]} 26)">
-    <path d="${PAPER}" fill="#0a1222" opacity=".1" transform="translate(12 14)"/><path d="${PAPER}" fill="#0a1222" opacity=".16" transform="translate(8 10)"/>
-    <path d="${PAPER}" fill="#8f9db3" transform="translate(6 7.5)"/><path d="${PAPER}" fill="#dfe5ee" transform="translate(5 6)"/>
-    <path d="${PAPER}" fill="#8f9db3" transform="translate(3.4 4.2)"/><path d="${PAPER}" fill="#e9eef5" transform="translate(2.4 3)"/>
-    <path d="${PAPER}" fill="#93a0b5" transform="translate(.9 1.3)"/><path d="${PAPER}" fill="url(#history-paper)"/>
-    <path d="M1 6Q1 1 6 1H${SHEET - 8}" fill="none" stroke="#fff" stroke-width="2"/>
-    <path d="${CURL}" fill="#0a1222" opacity=".22" transform="translate(-4 -3)"/><path d="${CURL}" fill="url(#history-curl)"/>
+    <path d="${PAPER}" fill="${STEEL}" ${OUTLINE} transform="translate(5 6)"/><path d="${PAPER}" fill="${WHITE}" ${OUTLINE}/><path d="${CURL}" fill="${STEEL}" ${OUTLINE}/>
     <text x="18" y="52" font-size="26" font-weight="700" fill="#10151c">${PEOPLE[side]}</text><text x="${SHEET - 16}" y="52" font-size="20" font-weight="500" text-anchor="end" fill="#323b48">rota.txt</text>
     <path d="M14 63H${SHEET - 14}" stroke="#10151c" stroke-width="1.6"/>
     ${Array.from({ length: LINES }, (_, i) => `<path d="M14 ${FIRST - 26 + LINE * (i + 1)}H${SHEET - (i === LINES - 1 ? 30 : 14)}" stroke="#b9c8e2" stroke-width="1.2"/><text x="19" y="${FIRST - 26 + LINE * i + 35}" font-size="19" fill="#46536b">${i + 1}</text><text data-under="${side}" x="46" y="${FIRST - 26 + LINE * i + 35}" font-size="24" font-weight="500" fill="#10151c"></text>`).join("")}
   </g>
   <g transform="translate(${SHEETS[side] + SHEET / 2 + 6} 10) scale(.88)">
-    <path d="M-38 6H38L45 40Q45 45 40 45H-40Q-45 45-45 40Z" fill="#0a1222" opacity=".28" transform="translate(5 6)"/>
-    <path d="M-19 12V6Q-19-1-12-1H12Q19-1 19 6V12" fill="none" stroke="#3b475d" stroke-width="7"/><path d="M-19 12V6Q-19-1-12-1H12Q19-1 19 6V12" fill="none" stroke="#dfe5ee" stroke-width="4"/>
-    <path d="M-38 8H38L45 40Q45 44 40 44H-40Q-45 44-45 40Z" fill="url(#o-navy)"/><path d="M-38 8H38L45 40Q45 44 40 44H-40Q-45 44-45 40Z" fill="none" stroke="url(#o-edge)" stroke-width="1.6"/>
-    <rect x="-45" y="36" width="90" height="8" rx="4" fill="#081a40"/><rect x="-43" y="36.6" width="84" height="2.2" rx="1.1" fill="#8fb2f2" opacity=".7"/><path d="M-32 13H20" stroke="#fff" stroke-opacity=".5" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M-19 14V6Q-19-1-12-1H12Q19-1 19 6V14" fill="none" stroke="${INK}" stroke-width="${4 + WEIGHT * 2}"/><path d="M-19 14V6Q-19-1-12-1H12Q19-1 19 6V14" fill="none" stroke="${STEEL}" stroke-width="4"/>
+    <path d="M-38 8H38L45 40Q45 44 40 44H-40Q-45 44-45 40Z" fill="${DARK}" ${OUTLINE}/>
   </g>`, " object-part history-sheet");
 const slips = (side) => layer(Array.from({ length: LINES }, (_, i) => `
   <g data-slip="${side}" data-home="${SHEETS[side]} ${FIRST + LINE * i}" style="display: none">
-    <rect data-shade x="9" y="4" width="${SHEET - 20}" height="46" rx="3" fill="#0a1222"/>
-    <rect x="10" y="5" width="${SHEET - 20}" height="46" rx="3" fill="#7f9fd6"/><rect x="9" y="4" width="${SHEET - 20}" height="45" rx="3" fill="url(#history-slip)"/><rect x="9" y="4" width="7" height="45" rx="3" fill="#0b57c9"/><path d="M18 5.2H${SHEET - 14}" stroke="#fff" stroke-width="1.8"/>
+    ${box(9, 4, SHEET - 20, 45, 2, `fill="#dbe7fd" stroke="${BLUE}" stroke-width="${WEIGHT}"`)}<rect x="9" y="4" width="7" height="45" fill="${BLUE}"/>
     <text x="21" y="35" font-size="19" fill="#26364f">${i + 1}</text><text data-word x="46" y="35" font-size="24" font-weight="500" fill="#10151c"></text>
-    <g data-clash><rect x="9" y="4" width="${SHEET - 20}" height="46" rx="3" fill="url(#o-dark)"/><rect x="9" y="4" width="${SHEET - 20}" height="46" rx="3" fill="none" stroke="url(#o-edge)" stroke-width="1.6"/><text x="21" y="35" font-size="19" fill="#fff">${i + 1}</text><text data-word x="46" y="35" font-size="24" font-weight="500" fill="#fff"></text></g>
+    <g data-clash>${box(9, 4, SHEET - 20, 45, 2, `fill="${DARK}" ${OUTLINE}`)}<text x="21" y="35" font-size="19" fill="#fff">${i + 1}</text><text data-word x="46" y="35" font-size="24" font-weight="500" fill="#fff"></text></g>
   </g>`).join(""), " object-part history-sheet");
 const [wellX, wellY, wellW, wellH] = WELL;
 const TRAY = layer(`
-  <rect x="21" y="417" width="610" height="222" rx="18" fill="#0a1222" opacity=".3"/>
-  <rect x="17" y="413" width="608" height="220" rx="17" fill="#5b6880"/><rect x="14" y="408" width="608" height="220" rx="17" fill="url(#o-steel)" filter="url(#o-cast)"/><rect x="15" y="409" width="606" height="218" rx="16" fill="none" stroke="url(#o-edge)" stroke-width="2.4"/>
-  <rect x="${wellX}" y="${wellY}" width="${wellW - 2}" height="${wellH - 4}" rx="10" fill="url(#history-floor)" filter="url(#o-hollow)"/>
-  ${ROWS.map((y) => `<path d="M${wellX + 8} ${y - 1}H${wellX + wellW - 12}" stroke="#060c1a" stroke-width="7" stroke-linecap="round" opacity=".7"/><path d="M${wellX + 8} ${y + 2.6}H${wellX + wellW - 12}" stroke="#8ea0c0" stroke-width="1" opacity=".35"/>`).join("")}
-  <rect x="${wellX}" y="${wellY}" width="${wellW - 2}" height="${wellH - 4}" rx="10" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.4" transform="translate(1 1.4)"/><rect x="${wellX}" y="${wellY}" width="${wellW - 2}" height="${wellH - 4}" rx="10" fill="none" stroke="#38445a" stroke-width="2"/>
-  ${[...PEOPLE, OWNER].map((name, i) => `<text x="27" y="${(ROWS[i] ?? 0) + 8}" font-size="23" font-weight="600" fill="#fff" fill-opacity=".7" transform="translate(.8 1.1)">${name}</text><text x="27" y="${(ROWS[i] ?? 0) + 8}" font-size="23" font-weight="600" fill="#10151c">${name}</text>`).join("")}`);
+  ${block(14, 408, 608, 220, 12, 5, STEEL_SIDE, STEEL)}
+  ${box(wellX, wellY, wellW - 2, wellH - 4, 8, `fill="${DARK_SIDE}" ${OUTLINE}`)}
+  ${ROWS.map((y) => `<path d="M${wellX + 8} ${y}H${wellX + wellW - 12}" stroke="${FAINT}" stroke-width="1.5"/>`).join("")}
+  ${[...PEOPLE, OWNER].map((name, i) => `<text x="27" y="${(ROWS[i] ?? 0) + 8}" font-size="23" font-weight="600" fill="#10151c">${name}</text>`).join("")}`);
 const MARKUP = `
 ${layer(`<defs>
-  <linearGradient id="history-paper" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#f7f9fc"/><stop offset="1" stop-color="#e3e9f1"/></linearGradient>
-  <linearGradient id="history-curl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#e6ebf3"/><stop offset="1" stop-color="#9aa8be"/></linearGradient>
-  <linearGradient id="history-slip" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6efff"/><stop offset="1" stop-color="#bcd3fb"/></linearGradient>
-  <linearGradient id="history-floor" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b2740"/><stop offset="1" stop-color="#2f3d5a"/></linearGradient>
-  <radialGradient id="history-green" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#2f9e69"/><stop offset=".5" stop-color="#17784a"/><stop offset="1" stop-color="#0b4a2c"/></radialGradient>
-  <radialGradient id="history-seal" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#6ea2ff"/><stop offset=".5" stop-color="#1c5fd2"/><stop offset="1" stop-color="#0a327c"/></radialGradient>
   <clipPath id="history-well"><rect x="${wellX + 1}" y="${wellY + 1}" width="${wellW - 4}" height="${wellH - 6}" rx="9"/></clipPath>
   <clipPath id="history-face"><circle r="${DISC}"/></clipPath>
 </defs>`)}
 ${TRAY}
-${layer(`<g clip-path="url(#history-well)"><g data-slide><g data-socket><circle r="25" fill="#0a1222" opacity=".75"/><circle r="25" fill="none" stroke="#a9bbdb" stroke-width="2" stroke-dasharray="7 6.1"/></g><g data-cables></g><g data-discs></g></g></g>`)}
+${layer(`<g clip-path="url(#history-well)"><g data-slide><g data-socket><circle r="25" fill="none" stroke="${FAINT}" stroke-width="2" stroke-dasharray="7 6.1"/></g><g data-cables></g><g data-discs></g></g></g>`)}
 ${sheet(0)}${sheet(1)}${slips(0)}${slips(1)}
 ${[0, 1].flatMap((side) => Array.from({ length: LINES }, (_, line) => `<button type="button" class="history-line" data-line="${side}" style="--x: ${SHEETS[side] + 9}; --y: ${FIRST + LINE * line}"><span class="visually-hidden"></span></button>`)).join("")}`;
 const CONTROLS = `<div class="history-controls">${[
@@ -79,16 +64,11 @@ const CONTROLS = `<div class="history-controls">${[
 const disc = (n) => {
   const name = (fill) => `<text y="${n > 99 ? 5 : 6}" font-size="${n > 99 ? 19 : 23}" font-weight="700" text-anchor="middle" fill="${fill}">R${n}</text>`;
   return `
-  <circle cx="7" cy="9" r="${DISC}" fill="#040914" opacity=".5"/>
-  <circle cx="3" cy="4.4" r="${DISC}" fill="#46536b"/><circle data-green cx="3" cy="4.4" r="${DISC}" fill="#06321d"/><circle cx="1.5" cy="2.2" r="${DISC}" fill="#7887a0"/><circle data-green cx="1.5" cy="2.2" r="${DISC}" fill="#0b4a2c"/>
-  <circle r="${DISC}" fill="url(#o-dome)"/>
-  <circle r="26.6" fill="none" stroke="#3b475d" stroke-opacity=".55" stroke-width="3" stroke-dasharray="1.6 1.88"/>${name("#10151c")}
-  <g clip-path="url(#history-face)"><g data-spread><circle r="${DISC}" fill="url(#history-green)"/><circle r="26.6" fill="none" stroke="#04301a" stroke-opacity=".6" stroke-width="3" stroke-dasharray="1.6 1.88"/>${name("#fff")}</g></g>
-  <circle r="${DISC - 0.8}" fill="none" stroke="url(#o-edge)" stroke-width="1.8"/>
-  <g transform="translate(19 19)"><circle r="8" fill="#0a1222"/><path d="M-6.5 5.4A8.4 8.4 0 0 0 8.2 1.6" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.3"/>
-    <g data-seal><circle data-far r="12.5" fill="#040914" opacity=".45"/><circle cx="1" cy="1.6" r="12.5" fill="#062256"/><circle r="12.5" fill="url(#history-seal)"/><circle r="12" fill="none" stroke="url(#o-edge)" stroke-width="1.2"/><path d="M-5.4.4-1.6 4.4 5.6-4" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g></g>`;
+  ${coin(0, 0, DISC, 4, STEEL_SIDE, STEEL)}${name("#10151c")}
+  <g clip-path="url(#history-face)"><g data-spread><circle r="${DISC}" fill="#17784a"/>${name("#fff")}</g></g><circle r="${DISC}" fill="none" ${OUTLINE}/>
+  <g transform="translate(19 19)"><g data-seal><circle r="12" fill="${BLUE}" ${OUTLINE}/><path d="M-5.4.4-1.6 4.4 5.6-4" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g></g>`;
 };
-const cable = `<path class="history-cable-edge" pathLength="1"/><path class="history-cable" pathLength="1"/><path class="history-cable-shine" pathLength="1"/><path class="history-cable-pulse" pathLength="1"/><g data-plug><circle r="8" cx="2" cy="3" fill="#040914" opacity=".5"/><circle r="8" fill="url(#o-dome)"/><circle r="8" fill="none" stroke="#33405a" stroke-width="1.2"/><circle r="2.6" fill="#1b2539"/></g>`;
+const cable = `<path class="history-cable-edge" pathLength="1"/><path class="history-cable" pathLength="1"/><path class="history-cable-pulse" pathLength="1"/><g data-plug><circle r="8" fill="${STEEL}" ${OUTLINE}/></g>`;
 const history = {
   width: WIDTH,
   height: HEIGHT,
@@ -112,7 +92,6 @@ const history = {
       const under = stage.findAll(`[data-under="${side}"]`);
       return stage.findAll(`[data-slip="${side}"]`).map((el, i) => ({
         el,
-        shade: el.querySelector("[data-shade]"),
         clash: el.querySelector("[data-clash]"),
         words: Array.from(el.querySelectorAll("[data-word]")),
         under: under[i],
@@ -166,9 +145,7 @@ const history = {
           made,
           el,
           spread: el.querySelector("[data-spread]"),
-          greens: Array.from(el.querySelectorAll("[data-green]")),
           seal: el.querySelector("[data-seal]"),
-          far: el.querySelector("[data-far]"),
           here: new Spring(0, 170, 20),
           stamp: new Spring(0, 210, 23),
           // A merge comes when its two cables have reached it.
@@ -332,8 +309,6 @@ const history = {
             const size = 1 + slip.lift * 0.05;
             slip.el.setAttribute("transform", `translate(${(x + slip.x.x + tremble - SHEET * 0.5 * (size - 1)).toFixed(2)} ${(y - arc - slip.lift * 7).toFixed(2)}) scale(${size.toFixed(3)})`);
             slip.el.style.opacity = clamp(slip.mark, 0, 1).toFixed(3);
-            slip.shade?.setAttribute("transform", `translate(${(2.4 + slip.lift * 8).toFixed(2)} ${(3.4 + slip.lift * 11).toFixed(2)})`);
-            slip.shade?.setAttribute("opacity", (0.26 - slip.lift * 0.08).toFixed(3));
             if (slip.clash) slip.clash.style.opacity = slip.struck.toFixed(3);
           })
         );
@@ -352,9 +327,7 @@ const history = {
           const stamped = clamp(one.stamp.x, 0, 1);
           one.seal?.setAttribute("transform", `translate(${((1 - stamped) * -14).toFixed(2)} ${((1 - stamped) * -20).toFixed(2)}) scale(${(1 + (1 - stamped) * 2).toFixed(3)})`);
           if (one.seal) one.seal.style.opacity = clamp(one.stamp.x * 2.4, 0, 1).toFixed(3);
-          one.far?.setAttribute("transform", `translate(${(2 + (1 - stamped) * 9).toFixed(2)} ${(3 + (1 - stamped) * 12).toFixed(2)})`);
           if (one.spread) one.spread.style.clipPath = `circle(${(one.green * 62).toFixed(2)}px at 49px 49px)`;
-          for (const green of one.greens) green.style.opacity = one.green.toFixed(3);
         }
         cables.forEach((one, i) => {
           const from = discs.get(one.from);
@@ -370,7 +343,7 @@ const history = {
             el.setAttribute("d", path);
             if (!el.classList.contains("history-cable-pulse")) el.setAttribute("stroke-dasharray", `${one.grown.toFixed(3)} 2`);
           });
-          const pulse = one.paths[3];
+          const pulse = one.paths[2];
           const live = !loose && calm === 1 && to !== null && to !== void 0 && !to.made.trusted && one.grown === 1;
           if (pulse) {
             pulse.style.opacity = live ? "1" : "0";

@@ -13,6 +13,23 @@ const SPEED = 4.3;
 /** How long the arm stays with a cluster after the pointer has gone. */
 const STAY = 1.2;
 
+/**
+ * The drive is the one object with light and grain on it: a polished platter is
+ * what the thing is. The others are flat (flat.ts). Light comes from the upper left.
+ */
+const MATERIALS = `
+<linearGradient id="disk-steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3f6fa"/><stop offset=".35" stop-color="#cdd5e1"/><stop offset=".7" stop-color="#9ca9bc"/><stop offset="1" stop-color="#6f7c93"/></linearGradient>
+<linearGradient id="disk-dark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#56627a"/><stop offset=".5" stop-color="#333f56"/><stop offset="1" stop-color="#182236"/></linearGradient>
+<linearGradient id="disk-navy" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b62b4"/><stop offset=".3" stop-color="#1d4189"/><stop offset=".75" stop-color="#102b62"/><stop offset="1" stop-color="#081a40"/></linearGradient>
+<linearGradient id="disk-tube" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6f7c93"/><stop offset=".22" stop-color="#fbfcfe"/><stop offset=".5" stop-color="#c3ccda"/><stop offset=".8" stop-color="#7b88a0"/><stop offset="1" stop-color="#4d5a72"/></linearGradient>
+<linearGradient id="disk-edge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".45" stop-color="#fff" stop-opacity=".1"/><stop offset=".6" stop-color="#0a1530" stop-opacity=".1"/><stop offset="1" stop-color="#0a1530" stop-opacity=".6"/></linearGradient>
+<linearGradient id="disk-round" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset=".14" stop-color="#fff" stop-opacity=".5"/><stop offset=".34" stop-color="#fff" stop-opacity=".06"/><stop offset=".7" stop-color="#000" stop-opacity=".06"/><stop offset="1" stop-color="#000" stop-opacity=".42"/></linearGradient>
+<radialGradient id="disk-dome" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fbfcfe"/><stop offset=".45" stop-color="#b7c2d2"/><stop offset="1" stop-color="#56637b"/></radialGradient>
+<filter id="disk-cast" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4" result="n"/><feColorMatrix in="n" values="0 0 0 0 .04  0 0 0 0 .08  0 0 0 0 .18  .55 0 0 0 -.17" result="g"/><feComposite in="g" in2="SourceAlpha" operator="in" result="gg"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="gg"/></feMerge></filter>
+<filter id="disk-hollow" x="-.05" y="-.05" width="1.1" height="1.1"><feComponentTransfer in="SourceAlpha" result="inv"><feFuncA type="table" tableValues="1 0"/></feComponentTransfer><feGaussianBlur in="inv" stdDeviation="9"/><feOffset dx="7" dy="9"/><feComposite in2="SourceAlpha" operator="in" result="s"/><feColorMatrix in="s" values="0 0 0 0 .01  0 0 0 0 .03  0 0 0 0 .09  0 0 0 .85 0" result="c"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="c"/></feMerge></filter>
+<symbol id="disk-screw" viewBox="-12 -12 24 24"><circle r="11" fill="#1b2539" opacity=".55" cx=".8" cy="1.2"/><circle r="10.4" fill="url(#disk-dome)"/><circle r="10.4" fill="none" stroke="#46536b" stroke-width=".7"/><path d="M0-5.4 1.7-2.9 4.7-2.7 3.4 0 4.7 2.7 1.7 2.9 0 5.4-1.7 2.9-4.7 2.7-3.4 0-4.7-2.7-1.7-2.9Z" fill="#182236"/></symbol>
+<path id="disk-arm" fill-rule="evenodd" d="M0-27C-24-27-42-21-64-18L-168-7.5-246-3Q-252-3-252 0T-246 3L-168 7.5-64 18C-42 21-24 27 0 27A27 27 0 0 0 0-27ZM-58-8.5-132-3Q-135 0-132 3L-58 8.5Q-50 0-58-8.5Z"/>`;
+
 const HINT = "Point at a cluster to send the arm there. Drag the arm, or spin the disk.";
 const SHELL = "M30 8H610Q632 8 632 30V180L624 188V252L632 260V410Q632 432 610 432H30Q8 432 8 410V260L16 252V188L8 180V30Q8 8 30 8Z";
 const CORNER = "M520 408Q512 366 548 352 582 340 604 296L604 398Q604 412 590 412H524Z";
@@ -20,17 +37,18 @@ const RIBBON = "M546 312C566 268 590 262 588 214";
 const layer = (inside: string): string =>
   `<svg class="object-layer" viewBox="0 0 640 440" aria-hidden="true" focusable="false">${inside}</svg>`;
 const screw = (x: number, y: number, size: number): string =>
-  `<use href="#o-screw" x="${x}" y="${y}" width="${size}" height="${size}"/>`;
+  `<use href="#disk-screw" x="${x}" y="${y}" width="${size}" height="${size}"/>`;
 const hubScrews = Array.from({ length: 6 }, (_, i) =>
   screw(33 * Math.cos((i * TAU) / 6) - 6.5, 33 * Math.sin((i * TAU) / 6) - 6.5, 13),
 ).join("");
 
 const MARKUP = `
 ${layer(`
-  <g filter="url(#o-cast)"><path d="${SHELL}" fill="url(#o-steel)"/></g>
-  <path d="${SHELL}" fill="none" stroke="url(#o-edge)" stroke-width="2.5"/>
+  <defs>${MATERIALS}</defs>
+  <g filter="url(#disk-cast)"><path d="${SHELL}" fill="url(#disk-steel)"/></g>
+  <path d="${SHELL}" fill="none" stroke="url(#disk-edge)" stroke-width="2.5"/>
   <path d="M246 20C356 20 410 74 440 122L578 152Q612 160 612 194V388Q612 420 580 420H246A200 200 0 0 1 246 20Z" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"/>
-  <g filter="url(#o-hollow)"><path d="M246 23C354 23 407 77 437 125L576 155Q609 163 609 195V387Q609 417 579 417H246A197 197 0 0 1 246 23Z" fill="url(#o-dark)"/></g>
+  <g filter="url(#disk-hollow)"><path d="M246 23C354 23 407 77 437 125L576 155Q609 163 609 195V387Q609 417 579 417H246A197 197 0 0 1 246 23Z" fill="url(#disk-dark)"/></g>
   ${screw(20, 20, 22)}${screw(598, 20, 22)}${screw(20, 398, 22)}${screw(428, 62, 20)}${screw(600, 122, 18)}
   <rect x="456" y="25" width="132" height="64" rx="4" fill="#f9fbfe"/><path d="M456 49V29Q456 25 460 25H584Q588 25 588 29V49Z" fill="#12306b"/>
   <text x="466" y="42.5" font-size="13" font-weight="700" fill="#fff">Flinstone Kernel</text>
@@ -44,24 +62,24 @@ ${layer(`
 <canvas class="object-part disk-face" data-ink></canvas>
 ${layer(`
   <circle cx="250" cy="220" r="181.5" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="1.3"/>
-  <circle cx="250" cy="220" r="60" fill="#0d1628" opacity=".28"/><circle cx="250" cy="220" r="56" fill="url(#o-steel)"/>
-  <circle cx="250" cy="220" r="55" fill="none" stroke="url(#o-edge)" stroke-width="2"/><circle cx="250" cy="220" r="43" fill="none" stroke="#42506a" stroke-opacity=".45"/>`)}
-<svg class="object-part disk-hub" data-hub viewBox="-56 -56 112 112" aria-hidden="true" focusable="false">${hubScrews}<circle r="13" fill="url(#o-dark)"/></svg>
+  <circle cx="250" cy="220" r="60" fill="#0d1628" opacity=".28"/><circle cx="250" cy="220" r="56" fill="url(#disk-steel)"/>
+  <circle cx="250" cy="220" r="55" fill="none" stroke="url(#disk-edge)" stroke-width="2"/><circle cx="250" cy="220" r="43" fill="none" stroke="#42506a" stroke-opacity=".45"/>`)}
+<svg class="object-part disk-hub" data-hub viewBox="-56 -56 112 112" aria-hidden="true" focusable="false">${hubScrews}<circle r="13" fill="url(#disk-dark)"/></svg>
 <button type="button" class="object-knob disk-face" data-disk><span class="visually-hidden">Spin the disk. The left and right arrow keys push it either way.</span></button>
 <div class="disk-face disk-casts" aria-hidden="true">
-  <svg class="object-part disk-arm is-mirror" data-arm viewBox="-290 -50 370 100"><use href="#o-arm" fill="#26344f"/></svg>
-  <svg class="object-part disk-arm is-shade" data-arm viewBox="-290 -50 370 100"><use href="#o-arm" fill="#040b1c"/></svg>
+  <svg class="object-part disk-arm is-mirror" data-arm viewBox="-290 -50 370 100"><use href="#disk-arm" fill="#26344f"/></svg>
+  <svg class="object-part disk-arm is-shade" data-arm viewBox="-290 -50 370 100"><use href="#disk-arm" fill="#040b1c"/></svg>
 </div>
 ${layer(`<path d="${RIBBON}" fill="none" stroke="#081327" stroke-width="13" stroke-opacity=".45" transform="translate(4 6)"/><path d="${RIBBON}" fill="none" stroke="#2a4f9c" stroke-width="12"/><path d="${RIBBON}" fill="none" stroke="#7f9fdd" stroke-width="7" stroke-opacity=".25"/>`)}
 <button type="button" class="object-knob disk-pivot" data-pivot><span class="visually-hidden">Move the arm. The up and down arrow keys take it out and in.</span></button>
 <svg class="object-part disk-arm" data-arm viewBox="-290 -50 370 100" aria-hidden="true" focusable="false">
-  <path d="M14-20 62-34Q74 0 62 34L14 20Z" fill="url(#o-navy)"/><path d="M22-12 55-22Q62 0 55 22L22 12Z" fill="#0b1630"/>
-  <use href="#o-arm" fill="url(#o-steel)"/><use href="#o-arm" fill="none" stroke="url(#o-edge)" stroke-width="1.6"/>
+  <path d="M14-20 62-34Q74 0 62 34L14 20Z" fill="url(#disk-navy)"/><path d="M22-12 55-22Q62 0 55 22L22 12Z" fill="#0b1630"/>
+  <use href="#disk-arm" fill="url(#disk-steel)"/><use href="#disk-arm" fill="none" stroke="url(#disk-edge)" stroke-width="1.6"/>
   <rect x="-259" y="-7" width="15" height="14" rx="2" fill="#1b2741"/><circle class="disk-head" data-head cx="-252" r="4"/>
-  <circle r="22" fill="url(#o-dome)"/><circle r="21.5" fill="none" stroke="#46536b" stroke-opacity=".7"/><circle r="12" fill="url(#o-dark)"/>${screw(-9, -9, 18)}
+  <circle r="22" fill="url(#disk-dome)"/><circle r="21.5" fill="none" stroke="#46536b" stroke-opacity=".7"/><circle r="12" fill="url(#disk-dark)"/>${screw(-9, -9, 18)}
   <path class="disk-grip" data-grip d="M34-40H-286V40H34Z" fill="transparent"/>
 </svg>
-${layer(`<path d="${CORNER}" fill="#050b1a" opacity=".45" transform="translate(3 5)"/><path d="${CORNER}" fill="url(#o-steel)"/><path d="${CORNER}" fill="none" stroke="url(#o-edge)" stroke-width="2"/>${screw(532, 378, 19)}${screw(580, 372, 19)}`)}`;
+${layer(`<path d="${CORNER}" fill="#050b1a" opacity=".45" transform="translate(3 5)"/><path d="${CORNER}" fill="url(#disk-steel)"/><path d="${CORNER}" fill="none" stroke="url(#disk-edge)" stroke-width="2"/>${screw(532, 378, 19)}${screw(580, 372, 19)}`)}`;
 
 const CONTROLS = `
 <div class="disk-map">

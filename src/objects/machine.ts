@@ -16,6 +16,7 @@ import {
   move, NETWORK, PART_TOP, PARTS, placeAlong, placed, plugged, pressed, route, SCREEN, SCREEN_ROWS, shown, stopped, take, type Route,
   type Signal,
 } from "./machine-rules.js";
+import { block, BLUE, BLUE_SIDE, box, coin, DARK, DARK_SIDE, FAINT, INK, OUTLINE, PAPER, STEEL, STEEL_SIDE } from "./flat.js";
 import { between, clamp, ease, Spring, TAU, type ObjectKind, type Point } from "./stage.js";
 
 const HEIGHT = 676;
@@ -44,67 +45,48 @@ const DESK: Point = { x: 320, y: 306 };
 
 const layer = (inside: string, name = ""): string =>
   `<svg class="object-layer ${name}" viewBox="0 0 640 ${HEIGHT}" aria-hidden="true" focusable="false">${inside}</svg>`;
-const screw = (x: number, y: number, size: number): string =>
-  `<use href="#o-screw" x="${x - size / 2}" y="${y - size / 2}" width="${size}" height="${size}"/>`;
-const box = (x: number, y: number, w: number, h: number, r: number, rest: string): string =>
-  `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" ${rest}/>`;
 const lit = (x: number, y: number, name: string): string =>
-  `<circle cx="${x}" cy="${y}" r="7" fill="#050b1a" opacity=".7"/><circle class="usb-light" ${name} cx="${x}" cy="${y}" r="5"/>`;
-/** A block with a side to it: shadow, side, top and a lit edge. */
-const slab = (x: number, y: number, w: number, h: number, r: number, deep: number, side: string, top: string): string =>
-  `${box(x + deep * 1.6, y + deep * 1.8, w, h, r, 'fill="#050b1a" opacity=".35"')}${box(x + deep, y + deep, w, h, r, `fill="${side}"`)}${box(x + deep / 2, y + deep / 2, w, h, r, `fill="${side}"`)}${box(x, y, w, h, r, `fill="${top}"`)}${box(x + 1, y + 1, w - 2, h - 2, r - 1, 'fill="none" stroke="url(#o-edge)" stroke-width="2"')}`;
+  `<circle class="usb-light" ${name} cx="${x}" cy="${y}" r="5.5" stroke="${INK}" stroke-width="1.8"/>`;
 const label = (x: number, y: number, text: string): string =>
-  `<text x="${x}" y="${y + 1.2}" font-size="20" font-weight="600" text-anchor="middle" fill="#fff" opacity=".6">${text}</text><text x="${x}" y="${y}" font-size="20" font-weight="600" text-anchor="middle" fill="#10151c">${text}</text>`;
+  `<text x="${x}" y="${y}" font-size="20" font-weight="600" text-anchor="middle" fill="#10151c">${text}</text>`;
+/** A hole in the board, and what is dark behind it. */
+const WELL = DARK_SIDE;
 
 const lanes = LANE_AT.map((x, i) => `
   ${label(x, 42, LANES[i] ?? "")}
-  <path d="M${x - 74} 236V64Q${x - 74} 54 ${x - 64} 54H${x + 64}Q${x + 74} 54 ${x + 74} 64V236Z" fill="url(#machine-well)"/>
-  <path d="M${x - 73} 236V64Q${x - 73} 55 ${x - 64} 55H${x + 64}" fill="none" stroke="#030814" stroke-opacity=".8" stroke-width="3"/><path d="M${x + 74.5} 62V236" stroke="#fff" stroke-opacity=".75" stroke-width="1.6"/>
-  <path d="M${x - 26} 224L${x} 233L${x + 26} 224" fill="none" stroke="#7f9fdd" stroke-opacity=".5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`).join("");
+  <path d="M${x - 74} 236V64Q${x - 74} 54 ${x - 64} 54H${x + 64}Q${x + 74} 54 ${x + 74} 64V236Z" fill="${WELL}"/>
+  <path d="M${x - 26} 224L${x} 233L${x + 26} 224" fill="none" stroke="${FAINT}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`).join("");
 
 const wires = COLUMNS.map((_, part) => {
   const d = route(part, true).points.map((at, i) => `${i === 0 ? "M" : "L"}${at.x} ${i === 0 ? 372 : at.y}`).join("");
-  return `<path d="${d}" stroke="#050b1a" stroke-width="9"/><path d="${d}" stroke="#4f77c8" stroke-width="5"/><path d="${d}" stroke="#bcd0f7" stroke-width="1.4" transform="translate(-1 -1)"/>`;
+  return `<path d="${d}" stroke="${FAINT}" stroke-width="5"/>`;
 }).join("");
 
 const KERNEL = `
-  ${slab(18, 240, 598, 122, 12, 7, "#0a1222", "url(#o-dark)")}
-  ${box(26, 248, 582, 106, 8, 'fill="none" stroke="#fff" stroke-opacity=".1" stroke-width="1.5"')}
+  ${block(18, 240, 598, 122, 10, 6, DARK_SIDE, DARK)}
   <text x="42" y="294" font-size="34" font-weight="700" fill="#fff">Kernel</text>
-  <g stroke-linecap="round">${Array.from({ length: 8 }, (_, i) => `<path d="M${446 + i * 20} 264V318" stroke="#0a1222" stroke-width="8"/><path d="M${450.5 + i * 20} 265V317" stroke="#8b98ad" stroke-opacity=".6" stroke-width="1.4"/>`).join("")}</g>
   <g fill="none" stroke-linejoin="round">${wires}</g>
-  <g fill="url(#o-tube)">${Array.from({ length: 9 }, (_, i) => `${box(240 + i * 19, 243, 8, 114, 2, "")}`).join("")}</g>
-  ${slab(230, 249, 180, 102, 8, 3, "#5f6d85", "url(#o-steel)")}
-  ${box(240, 276, 160, 60, 5, 'fill="url(#machine-well)"')}
+  <g fill="${STEEL}">${Array.from({ length: 9 }, (_, i) => box(240 + i * 19, 243, 8, 114, 0, "")).join("")}</g>
+  ${block(230, 249, 180, 102, 6, 3, STEEL_SIDE, STEEL)}
+  ${box(240, 276, 160, 60, 4, `fill="${WELL}"`)}
   <text x="320" y="270" font-size="19" font-weight="600" text-anchor="middle" fill="#10151c">Processor</text>
-  ${box(240, 340, 160, 6, 3, 'fill="#26334d"')}`;
+  ${box(240, 340, 160, 6, 3, `fill="${DARK}"`)}`;
 
 /** The dark tray a part stands in, about its own upper left corner. */
-const tray = (part: number): string => slab((COLUMNS[part] ?? 0) - SIDE / 2, TOP, SIDE, SIDE, 11, 5, "#0a1222", "url(#o-dark)");
+const tray = (part: number): string => block((COLUMNS[part] ?? 0) - SIDE / 2, TOP, SIDE, SIDE, 9, 5, DARK_SIDE, DARK);
 const [KX, SX, DX, NX, CX] = COLUMNS;
-const SCREEN_PART = `${tray(SCREEN)}${box(SX - 49, TOP + 7, 98, 84, 5, 'fill="#030814"')}${box(SX - 47, TOP + 9, 94, 80, 4, 'fill="url(#machine-glass)"')}
-  <path d="M${SX - 14} ${TOP + 101.5}H${SX + 14}" stroke="#050b1a" stroke-width="5" stroke-linecap="round"/>`;
-const DISK_PART = `${tray(DISK)}${box(DX - 50, TOP + 6, 100, 100, 9, 'fill="url(#o-steel)"')}<circle cx="${DX - 2}" cy="${TOP + 54}" r="47" fill="#0d1628"/>`;
-const NETWORK_PART = `${slab(NX - SIDE / 2, TOP, SIDE, SIDE, 9, 5, "#061331", "url(#o-navy)")}
-  <g fill="none" stroke="#7f9fdd" stroke-opacity=".6" stroke-width="2"><path d="M${NX - 36} ${TOP + 30}V${TOP + 6}M${NX - 24} ${TOP + 30}V${TOP + 6}M${NX - 12} ${TOP + 30}V${TOP + 6}M${NX} ${TOP + 30}V${TOP + 6}M${NX + 34} ${TOP + 62}V${TOP + 40}H${NX + 14}"/></g>
-  ${slab(NX - 44, TOP + 18, 56, 32, 3, 2.5, "#050b1a", "url(#o-dark)")}
-  ${slab(NX - 30, TOP + 62, 60, 45, 4, 2.5, "#5f6d85", "url(#o-steel)")}<path d="M${NX - 22} ${TOP + 101}V${TOP + 78}H${NX - 11}V${TOP + 71}H${NX + 11}V${TOP + 78}H${NX + 22}V${TOP + 101}Z" fill="#050b1a"/>
-  <path d="${[-14, -7, 0, 7, 14].map((x) => `M${NX + x} ${TOP + 100}V${TOP + 88}`).join("")}" stroke="url(#o-dome)" stroke-width="3"/>
-  ${screw(NX + 42, TOP + 98, 14)}${screw(NX - 43, TOP + 98, 14)}`;
-const CLOCK_PART = `<circle cx="${CX + 8}" cy="${TOP + 65}" r="55" fill="#050b1a" opacity=".35"/><circle cx="${CX + 4}" cy="${TOP + 60}" r="55" fill="#0a1222"/><circle cx="${CX}" cy="${TOP + 56}" r="55" fill="url(#o-steel)"/><circle cx="${CX}" cy="${TOP + 56}" r="54" fill="none" stroke="url(#o-edge)" stroke-width="2"/>
-  <circle cx="${CX}" cy="${TOP + 56}" r="46" fill="#5f6d85"/><circle cx="${CX + 1}" cy="${TOP + 57}" r="44.5" fill="#fbfcfe"/>
-  <g stroke="#182236" stroke-linecap="round">${Array.from({ length: 12 }, (_, i) => `<path d="M${CX + 38 * Math.sin((i * TAU) / 12)} ${TOP + 56 - 38 * Math.cos((i * TAU) / 12)}L${CX + (i % 3 ? 34 : 29) * Math.sin((i * TAU) / 12)} ${TOP + 56 - (i % 3 ? 34 : 29) * Math.cos((i * TAU) / 12)}" stroke-width="${i % 3 ? 2.4 : 4.5}"/>`).join("")}</g>`;
+const SCREEN_PART = `${tray(SCREEN)}${box(SX - 47, TOP + 9, 94, 80, 4, `fill="${INK}"`)}`;
+const DISK_PART = `${tray(DISK)}${box(DX - 50, TOP + 6, 100, 100, 7, `fill="${STEEL}" ${OUTLINE}`)}`;
+const NETWORK_PART = `${tray(NETWORK)}
+  <g fill="none" stroke="${FAINT}" stroke-width="2"><path d="M${NX - 36} ${TOP + 30}V${TOP + 6}M${NX - 24} ${TOP + 30}V${TOP + 6}M${NX - 12} ${TOP + 30}V${TOP + 6}M${NX} ${TOP + 30}V${TOP + 6}M${NX + 34} ${TOP + 62}V${TOP + 40}H${NX + 14}"/></g>
+  ${box(NX - 44, TOP + 18, 56, 32, 3, `fill="${STEEL}" ${OUTLINE}`)}
+  ${box(NX - 30, TOP + 62, 60, 45, 3, `fill="${STEEL}" ${OUTLINE}`)}<path d="M${NX - 22} ${TOP + 101}V${TOP + 78}H${NX - 11}V${TOP + 71}H${NX + 11}V${TOP + 78}H${NX + 22}V${TOP + 101}Z" fill="${INK}"/>
+  <path d="${[-14, -7, 0, 7, 14].map((x) => `M${NX + x} ${TOP + 100}V${TOP + 90}`).join("")}" stroke="${STEEL}" stroke-width="3"/>`;
+const CLOCK_PART = `${coin(CX, TOP + 56, 55, 5, STEEL_SIDE, STEEL)}<circle cx="${CX}" cy="${TOP + 56}" r="45" fill="${PAPER}" ${OUTLINE}/>
+  <g stroke="${INK}">${Array.from({ length: 12 }, (_, i) => `<path d="M${CX + 38 * Math.sin((i * TAU) / 12)} ${TOP + 56 - 38 * Math.cos((i * TAU) / 12)}L${CX + (i % 3 ? 34 : 29) * Math.sin((i * TAU) / 12)} ${TOP + 56 - (i % 3 ? 34 : 29) * Math.cos((i * TAU) / 12)}" stroke-width="${i % 3 ? 2 : 4}"/>`).join("")}</g>`;
 
-const CHASSIS = "M26 6H608Q628 6 628 26V642Q628 662 608 662H26Q6 662 6 642V26Q6 6 26 6Z";
 const BASE = `
-  <defs>
-    <linearGradient id="machine-well" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1427"/><stop offset="1" stop-color="#223150"/></linearGradient>
-    <linearGradient id="machine-glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d3156"/><stop offset="1" stop-color="#081226"/></linearGradient>
-    <linearGradient id="machine-blue" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a8af0"/><stop offset=".45" stop-color="#1f5fd0"/><stop offset="1" stop-color="#0d3a8c"/></linearGradient>
-    <linearGradient id="machine-cap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfcfe"/><stop offset="1" stop-color="#ccd5e2"/></linearGradient>
-  </defs>
-  <path d="${CHASSIS}" fill="#0e1729" opacity=".4" transform="translate(7 8)"/><path d="${CHASSIS}" fill="#5f6d85" transform="translate(4 5)"/>
-  <g filter="url(#o-cast)"><path d="${CHASSIS}" fill="url(#o-steel)"/></g><path d="${CHASSIS}" fill="none" stroke="url(#o-edge)" stroke-width="2.5"/>
+  ${block(6, 6, 622, 656, 16, 5, STEEL_SIDE, STEEL)}
   ${lanes}${KERNEL}
   ${tray(KEYBOARD)}${SCREEN_PART}${DISK_PART}${NETWORK_PART}${CLOCK_PART}
   ${COLUMNS.map((x, i) => label(x, 649, PARTS[i] ?? "")).join("")}`;
@@ -112,31 +94,30 @@ const BASE = `
 const keyAt = (key: number): Point => ({ x: KX - 53.5 + (key % 2) * 55, y: TOP + 2.5 + Math.floor(key / 2) * 55 });
 const CAPS = KEYS.map((key, i) => {
   const { x, y } = keyAt(i);
-  return `${box(x + 1, y + 2, 50, 51, 8, 'fill="#030814"')}<g data-cap>${box(x + 1.5, y + 4, 49, 47, 8, 'fill="#8794aa"')}${box(x + 1.5, y, 49, 46, 8, 'fill="url(#machine-cap)"')}${box(x + 5.5, y + 2.5, 41, 38, 6, 'fill="#fff" fill-opacity=".75"')}<text x="${x + 26}" y="${y + 31}" font-size="27" font-weight="700" text-anchor="middle" fill="#10151c">${key}</text></g>`;
+  return `<g data-cap>${block(x + 2, y, 47, 45, 6, 4, STEEL_SIDE, PAPER)}<text x="${x + 25.5}" y="${y + 32}" font-size="27" font-weight="700" text-anchor="middle" fill="#10151c">${key}</text></g>`;
 }).join("");
 
 const SOCKETS = COLUMNS.map((x, part) => `
-  ${box(x - 53 + 3, 364, 106, 22, 5, 'fill="#050b1a" opacity=".5"')}${box(x - 53, 361, 106, 21, 5, 'fill="#26334d"')}${box(x - 52, 362, 104, 19, 4, 'fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1.4"')}
+  ${box(x - 53, 361, 106, 21, 4, `fill="${DARK}" ${OUTLINE}`)}
   ${lit(x + 39, 371.5, `data-lamp="${part}"`)}`).join("");
 
 /** Where each ribbon goes into its part. */
 const PLUGS = COLUMNS.map((x) =>
-  `${box(x - 28, 501, 62, 17, 3, 'fill="#050b1a" opacity=".4"')}${box(x - 30, 498, 60, 17, 3, 'fill="#1b2539"')}${box(x - 30, 498, 60, 13, 3, 'fill="url(#o-dark)"')}${box(x - 29, 499, 58, 11, 2, 'fill="none" stroke="#fff" stroke-opacity=".3"')}`).join("");
+  box(x - 30, 498, 60, 16, 3, `fill="${STEEL}" ${OUTLINE}`)).join("");
 
 /** A driver, about its own upper left corner: contacts on top, and a light that shows when something is in it. */
 const DRIVER_FACE = `
-  ${Array.from({ length: 7 }, (_, i) => box(12 + i * 12, 0, 8, 22, 1.5, 'fill="url(#o-tube)"')).join("")}
-  ${slab(1, 14, 100, 72, 8, 4, "#07275f", "url(#machine-blue)")}
-  <path d="M10 20H92" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-linecap="round"/>
+  ${Array.from({ length: 7 }, (_, i) => box(13 + i * 12, 2, 7, 20, 0, `fill="${STEEL}" stroke="${INK}" stroke-width="1.4"`)).join("")}
+  ${block(2, 14, 97, 70, 6, 4, BLUE_SIDE, BLUE)}
   <text x="51" y="52" font-size="21" font-weight="600" text-anchor="middle" fill="#fff">driver</text>
-  ${box(14, 65, 74, 9, 4.5, 'fill="#061b45"')}${box(16, 67, 70, 5, 2.5, 'class="machine-glow" data-glow fill="#d6e6ff"')}`;
+  ${box(15, 65, 70, 7, 0, `fill="${BLUE_SIDE}"`)}${box(15, 65, 70, 7, 0, 'class="machine-glow" data-glow fill="#ffffff"')}`;
 
 const card = (name: string): string => {
   const [w, h] = [CARD.width, CARD.height];
   return `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true" focusable="false">
-    ${box(6, 6, w - 4, h - 4, 6, 'fill="#030814" opacity=".45"')}${box(2.5, 3, w - 4, h - 4, 6, 'fill="#8794aa"')}${box(0, 0, w - 3, h - 4, 6, 'fill="#fbfcfe"')}
-    <path d="M6 0H12V${h - 4}H6Q0 ${h - 4} 0 ${h - 10}V6Q0 0 6 0Z" class="machine-strip"/>
-    ${box(0.5, 0.5, w - 4, h - 5, 5.5, 'fill="none" stroke="#5f6d85" stroke-opacity=".5"')}<text x="${(w + 9) / 2}" y="29" font-size="20.5" font-weight="600" text-anchor="middle" fill="#10151c">${name}</text></svg>`;
+    ${block(1, 1, w - 6, h - 6, 4, 3, STEEL_SIDE, PAPER)}
+    <path d="M2 2H11V${h - 6}H2Z" class="machine-strip"/>
+    <text x="${(w + 9) / 2}" y="29" font-size="20.5" font-weight="600" text-anchor="middle" fill="#10151c">${name}</text></svg>`;
 };
 
 const pushes: ReadonlyArray<readonly [string, number, string]> = [
@@ -151,9 +132,9 @@ ${layer(BASE, "machine-base")}
 ${layer(`<g data-ribbons fill="none"></g>${PLUGS}${CAPS}<g class="machine-letters" font-size="26">${Array.from({ length: SCREEN_ROWS }, (_, i) => `<text data-line x="${SX - 41}" y="${TOP + 32 + i * 25}"></text>`).join("")}</g>${box(242, 341.5, 156, 3, 1.5, 'data-done class="machine-done"')}
   ${lit(NX + 42, TOP + 22, "data-link")}${lit(SX + 39, TOP + 101.5, "data-power")}`)}
 <div class="object-part machine-platter"></div>
-<svg class="object-part machine-face" data-platter viewBox="-44 -44 88 88" aria-hidden="true" focusable="false"><g fill="none" stroke="#1450c8" stroke-opacity=".7" stroke-width="4"><path d="M0-36A36 36 0 0 1 33-14"/><path d="M-27 7A28 28 0 0 0-6 27"/><path d="M-36-8A37 37 0 0 1-24-28"/></g><circle r="15" fill="url(#o-steel)"/><circle r="14.4" fill="none" stroke="#42506a" stroke-width="1.2"/><g fill="#182236"><circle cy="-9" r="2"/><circle cx="7.8" cy="4.5" r="2"/><circle cx="-7.8" cy="4.5" r="2"/></g><circle r="4" fill="url(#o-dark)"/></svg>
-<svg class="object-part machine-arm" data-arm viewBox="-60 -14 74 28" aria-hidden="true" focusable="false"><path d="M4-9L-54-2.5V2.5L4 9Z" fill="#050b1a" opacity=".4" transform="translate(3 4)"/><path d="M4-9L-54-2.5V2.5L4 9Z" fill="url(#o-steel)" stroke="#46536b" stroke-width="1"/><circle r="10" fill="url(#o-dome)" stroke="#46536b"/><circle r="4" fill="url(#o-dark)"/></svg>
-<svg class="object-part machine-hand" data-hand viewBox="-10 -44 20 60" aria-hidden="true" focusable="false"><path d="M-2.4 12L-1.4-36H1.4L2.4 12Z" fill="#050b1a" opacity=".3" transform="translate(2 2)"/><path d="M-2.6 12L-1.4-36H1.4L2.6 12Z" fill="#0b57c9"/><circle r="6" fill="url(#o-dark)"/></svg>
+<svg class="object-part machine-face" data-platter viewBox="-44 -44 88 88" aria-hidden="true" focusable="false"><g fill="none" stroke="${BLUE}" stroke-width="4"><path d="M0-36A36 36 0 0 1 33-14"/><path d="M-27 7A28 28 0 0 0-6 27"/><path d="M-36-8A37 37 0 0 1-24-28"/></g><circle r="14" fill="${STEEL}" ${OUTLINE}/><circle r="4" fill="${INK}"/></svg>
+<svg class="object-part machine-arm" data-arm viewBox="-60 -14 74 28" aria-hidden="true" focusable="false"><path d="M4-9L-54-2.5V2.5L4 9Z" fill="${PAPER}" ${OUTLINE}/><circle r="10" fill="${PAPER}" ${OUTLINE}/><circle r="3.5" fill="${INK}"/></svg>
+<svg class="object-part machine-hand" data-hand viewBox="-10 -44 20 60" aria-hidden="true" focusable="false"><path d="M-2.6 12L-1.4-36H1.4L2.6 12Z" fill="${BLUE}"/><circle r="5.5" fill="${INK}"/></svg>
 ${layer(COLUMNS.map((x, i) => (i === CLOCK ? `<circle class="machine-off" data-off cx="${x}" cy="${TOP + 56}" r="55"/>` : box(x - SIDE / 2, TOP, SIDE, SIDE, 11, 'class="machine-off" data-off'))).join(""))}
 <div class="object-part machine-flash" data-flash></div>
 ${PARTS.map((name, i) => `<button type="button" class="machine-driver" data-driver aria-pressed="true" ${area((COLUMNS[i] ?? 0) - 52, DRIVER.top - 6, 104, 94)}><svg viewBox="0 0 104 94" aria-hidden="true" focusable="false">${DRIVER_FACE}</svg><span class="visually-hidden">${name} driver plugged in</span></button>`).join("")}
@@ -165,12 +146,12 @@ ${JOBS.map((job) => `<button type="button" class="machine-card" data-card>${card
 
 /** What a signal looks like, about its own middle. */
 const LOOKS: Record<Signal, (letter: string) => string> = {
-  letter: (letter) => `${box(-15, -14, 34, 34, 7, 'fill="#050b1a" opacity=".45"')}${box(-17, -17, 34, 34, 7, 'fill="#fbfcfe" stroke="#1f6bdc" stroke-width="3"')}<text y="8" font-size="25" font-weight="700" text-anchor="middle" fill="#10151c">${letter}</text>`,
+  letter: (letter) => `${box(-17, -17, 34, 34, 5, `fill="${PAPER}" stroke="${BLUE}" stroke-width="3"`)}<text y="8" font-size="25" font-weight="700" text-anchor="middle" fill="#10151c">${letter}</text>`,
   echo: (letter) => LOOKS.letter(letter),
-  request: () => `<circle r="13" fill="#7fb0ff" opacity=".4"/><circle r="8.5" fill="#1f6bdc" stroke="#fff" stroke-width="3"/>`,
-  block: () => `${box(-23, -13, 50, 34, 5, 'fill="#050b1a" opacity=".45"')}${box(-23, -14, 50, 32, 5, 'fill="#07275f"')}${box(-26, -17, 50, 32, 5, 'fill="url(#machine-blue)" stroke="#fff" stroke-width="2"')}<text x="-1" y="6" font-size="20" font-weight="700" text-anchor="middle" fill="#fff">512</text>`,
-  packet: () => `${box(-20, -11, 46, 32, 4, 'fill="#050b1a" opacity=".45"')}${box(-23, -15, 46, 32, 4, 'fill="#eef2f8" stroke="#1f6bdc" stroke-width="2.5"')}<path d="M-22-13L-3 3Q0 5 3 3L22-13" fill="none" stroke="#1f6bdc" stroke-width="3" stroke-linejoin="round"/>`,
-  tick: () => `<circle r="9" fill="#7fb0ff" opacity=".45"/><circle r="5.5" fill="#fff" stroke="#1f6bdc" stroke-width="3"/>`,
+  request: () => `<circle r="9" fill="${BLUE}" stroke="#fff" stroke-width="3"/>`,
+  block: () => `${box(-26, -17, 52, 34, 4, `fill="${BLUE}" stroke="#fff" stroke-width="2.5"`)}<text y="7" font-size="20" font-weight="700" text-anchor="middle" fill="#fff">512</text>`,
+  packet: () => `${box(-23, -16, 46, 32, 3, `fill="${PAPER}" stroke="${BLUE}" stroke-width="3"`)}<path d="M-22-14L0 4L22-14" fill="none" stroke="${BLUE}" stroke-width="3" stroke-linejoin="round"/>`,
+  tick: () => `<circle r="6" fill="#fff" stroke="${BLUE}" stroke-width="3"/>`,
 };
 
 /** Something on its way between a part and the processor. */
@@ -211,7 +192,7 @@ export const machine: ObjectKind = {
     const lights = stage.find<HTMLElement>("[data-flash]");
     const signals = stage.find<HTMLElement>("[data-signals]");
     const ribbons = stage.find<SVGGElement>("[data-ribbons]");
-    ribbons.innerHTML = COLUMNS.map(() => `<g><path stroke="#050b1a" stroke-opacity=".45" stroke-width="40" transform="translate(4 4)"/><path stroke="#2a4f9c" stroke-width="40"/><path stroke="#7f9fdd" stroke-opacity=".55" stroke-width="2" transform="translate(-13 0)"/><path stroke="#7f9fdd" stroke-opacity=".55" stroke-width="2" transform="translate(-4.5 0)"/><path stroke="#7f9fdd" stroke-opacity=".55" stroke-width="2" transform="translate(4.5 0)"/><path stroke="#7f9fdd" stroke-opacity=".55" stroke-width="2" transform="translate(13 0)"/></g>`).join("");
+    ribbons.innerHTML = COLUMNS.map(() => `<g><path stroke="${INK}" stroke-width="40"/><path stroke="${STEEL}" stroke-width="36"/>${[-9, 0, 9].map((x) => `<path stroke="${STEEL_SIDE}" stroke-width="2" transform="translate(${x} 0)"/>`).join("")}</g>`).join("");
     const ribbon = (Array.from(ribbons.children) as Element[]).map((one) => Array.from(one.children));
 
     let quiet = 0;

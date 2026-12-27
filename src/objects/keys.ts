@@ -14,6 +14,7 @@
  */
 import { createRing, departmentOf, DEPARTMENTS, LINGER, openDepartments, opens, refusal, standing } from "./quorum.js";
 import { between, clamp, ease, Spring, type ObjectKind } from "./stage.js";
+import { block, box, DARK, DARK_SIDE, INK, LINE, OUTLINE, PAPER, sideOf, STEEL, STEEL_SIDE } from "./flat.js";
 
 const PEOPLE = DEPARTMENTS.flatMap((department, home) => department.people.map((name) => ({ name, home })));
 const PER = 3;
@@ -23,6 +24,7 @@ const GAP = 64;
 const placeOf = (key: number): number => (COLUMN[Math.floor(key / PER)] ?? 0) + ((key % PER) - 1) * GAP;
 /** The plastic of each department's keys. */
 const PLASTIC = ["#1f5fd0", "#8a3a8f", "#0e7c78"] as const;
+const PLASTIC_SIDE = ["#123f92", "#5f2463", "#075652"] as const;
 /** Heights, from the top: the master lock, the departments' locks, their ports, and a key that is in. */
 const HEIGHT = 620;
 const MASTER = 98;
@@ -54,12 +56,12 @@ const padlock = (width: number, height: number, thick: number): string => {
   // One leg is longer than the other, and stays in the body when the lock is open.
   const [w, r] = [width / 2, width * SHACKLE];
   const shackle = `M${-r} ${height * 0.6}V${-height * 0.28}A${r} ${r} 0 0 1 ${r} ${-height * 0.28}V6`;
-  const body = `<rect x="${-w}" y="0" width="${width}" height="${height}" rx="${width * 0.11}"`;
+  const deep = thick * 0.35;
+  const line = `fill="none" stroke-linecap="butt"`;
   return `
-    <g data-shackle><path d="${shackle}" fill="none" stroke="#3b475d" stroke-width="${thick + 2.5}"/><path d="${shackle}" fill="none" stroke="#c9d2df" stroke-width="${thick}"/><path d="${shackle}" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="${thick * 0.24}" transform="translate(${-thick * 0.2} ${-thick * 0.14})"/></g>
-    <g transform="translate(${thick * 0.32} ${thick * 0.45})">${body} fill="#0e1729"/></g>
-    ${body} fill="url(#o-dark)"/>${body} class="lock-open" fill="#17784a"/>${body} fill="url(#o-round)" opacity=".55"/>
-    ${body} fill="none" stroke="url(#o-edge)" stroke-width="${thick * 0.16}"/>`;
+    <g data-shackle><path d="${shackle}" ${line} stroke="${INK}" stroke-width="${thick + LINE * 2}"/><path d="${shackle}" ${line} stroke="${STEEL}" stroke-width="${thick}"/></g>
+    ${block(-w, 0, width, height, width * 0.11, deep, DARK_SIDE, DARK)}
+    ${box(-w, 0, width, height, width * 0.11, `class="lock-open" fill="#17784a" ${OUTLINE}`)}`;
 };
 
 /** From a department, through its lock, to the master lock. */
@@ -71,20 +73,18 @@ const wire = (department: number): string => {
   return `M${x} 320V222Q${x} 200 ${x + side * 22} 200H${end - side * 16}Q${end} 200 ${end} 184V170`;
 };
 
-const BODY = "M-37 14Q-37 0-23 0H23Q37 0 37 14V162Q37 176 23 176H-23Q-37 176-37 162Z";
-const usb = (key: number): string => `
+const usb = (key: number): string => {
+  const home = PEOPLE[key]?.home ?? 0;
+  return `
 <svg class="object-part usb" data-usb viewBox="-60 -50 120 250" aria-hidden="true" focusable="false">
-  <g transform="translate(5 7)" fill="#060c1a" opacity=".32"><rect x="-23" y="-40" width="46" height="46" rx="3"/><path d="${BODY}"/></g>
-  <rect x="-23" y="-40" width="46" height="48" rx="3" fill="url(#o-tube)"/><rect x="-23" y="-40" width="46" height="48" rx="3" fill="none" stroke="#4d5a72" stroke-width="1.2"/>
-  <rect x="-14" y="-29" width="10" height="11" rx="1" fill="#1b2539"/><rect x="4" y="-29" width="10" height="11" rx="1" fill="#1b2539"/>
-  <path d="${BODY}" fill="#0a1222" opacity=".85" transform="translate(3 4)"/>
-  <path d="${BODY}" fill="${PLASTIC[PEOPLE[key]?.home ?? 0]}"/><path d="${BODY}" fill="url(#o-round)"/>
-  <path d="${BODY}" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1.4"/>
-  <rect x="-37" y="9" width="74" height="7" fill="url(#o-tube)"/>
-  <rect x="-20" y="23" width="40" height="124" rx="6" fill="#f7f9fc"/><text transform="translate(9.5 85) rotate(-90)" font-size="24" font-weight="600" text-anchor="middle" fill="#10151c">${PEOPLE[key]?.name}</text>
-  <circle cx="-18" cy="162" r="6" fill="#0a1222" opacity=".55"/><circle class="usb-light" cx="-18" cy="162" r="4.6"/>
-  <circle cy="163" r="7" fill="#0a1222" opacity=".7"/><circle cy="163" r="7" fill="none" stroke="url(#o-steel)" stroke-width="3"/>
+  ${block(-23, -40, 46, 60, 3, 5, STEEL_SIDE, STEEL)}
+  <rect x="-14" y="-28" width="10" height="11" fill="${INK}"/><rect x="4" y="-28" width="10" height="11" fill="${INK}"/>
+  <path d="${sideOf(-37, 0, 74, 176, 14, 6)}" fill="${PLASTIC_SIDE[home]}" ${OUTLINE}/>${box(-37, 0, 74, 176, 14, `fill="${PLASTIC[home]}" ${OUTLINE}`)}
+  <rect x="-20" y="18" width="40" height="128" rx="4" fill="${PAPER}"/><text transform="translate(9.5 82) rotate(-90)" font-size="24" font-weight="600" text-anchor="middle" fill="#10151c">${PEOPLE[key]?.name}</text>
+  <circle class="usb-light" cx="-18" cy="161" r="5" stroke="${INK}" stroke-width="1.6"/>
+  <circle cy="161" r="7" fill="${INK}" stroke="${STEEL}" stroke-width="3"/>
 </svg>`;
+};
 
 const layer = (inside: string): string =>
   `<svg class="object-layer" viewBox="0 0 640 ${HEIGHT}" aria-hidden="true" focusable="false">${inside}</svg>`;
@@ -94,15 +94,14 @@ ${layer(`
   ${DEPARTMENTS.map((_, i) => `<path class="wire" d="${wire(i)}"/><path class="wire-core" d="${wire(i)}"/><path class="wire-live" data-wire pathLength="1" d="${wire(i)}"/>`).join("")}
   <g data-master transform="translate(320 ${MASTER})">${padlock(128, 90, 16)}
     <text class="lock-text" y="41" font-size="22" font-weight="700" text-anchor="middle">Master</text><text class="lock-text" y="67" font-size="19" font-weight="500" text-anchor="middle">any 2 of 3</text></g>
-  ${DEPARTMENTS.map((_, i) => `<g data-lock transform="translate(${COLUMN[i]} ${LOCKS})">${padlock(46, 36, 7)}<circle cy="16" r="4.5" fill="#0a1222"/><path d="M-2 17H2L3 27H-3Z" fill="#0a1222"/></g>`).join("")}
+  ${DEPARTMENTS.map((_, i) => `<g data-lock transform="translate(${COLUMN[i]} ${LOCKS})">${padlock(46, 36, 7)}<circle cy="16" r="4.5" fill="${PAPER}"/><path d="M-2 17H2L3 27H-3Z" fill="${PAPER}"/></g>`).join("")}
   ${PEOPLE.map((person, key) => `<path class="cord-edge" data-cord="${key}"/><path class="cord" data-cord="${key}" stroke="${PLASTIC[person.home]}"/>`).join("")}`)}
 ${PEOPLE.map((_, key) => usb(key)).join("")}
 ${layer(DEPARTMENTS.map((department, i) => `
   <g transform="translate(${COLUMN[i]} ${PORTS})">
-    <rect x="-95" y="5" width="200" height="60" rx="10" fill="#0a1222" opacity=".45"/>
-    <rect x="-100" width="200" height="60" rx="10" fill="url(#o-steel)"/><rect x="-100" width="200" height="60" rx="10" fill="none" stroke="url(#o-edge)" stroke-width="2"/>
+    ${block(-100, 0, 200, 60, 8, 5, STEEL_SIDE, STEEL)}
     <text y="25" font-size="23" font-weight="600" text-anchor="middle" fill="#10151c">${department.name}</text>
-    ${department.people.map((_, person) => `<g transform="translate(${(person - 1) * GAP} 0)"><circle cy="40" r="6.2" fill="#0a1222" opacity=".6"/><circle class="usb-light" data-lamp cy="40" r="4.4"/><path d="M-22 60V56Q-22 51-17 51H17Q22 51 22 56V60Z" fill="#0a1222"/></g>`).join("")}
+    ${department.people.map((_, person) => `<g transform="translate(${(person - 1) * GAP} 0)"><circle class="usb-light" data-lamp cy="40" r="5" stroke="${INK}" stroke-width="1.6"/><path d="M-22 60V56Q-22 51-17 51H17Q22 51 22 56V60Z" fill="${INK}"/></g>`).join("")}
   </g>`).join(""))}
 ${PEOPLE.map((person, key) => `<button type="button" class="usb-button" data-key aria-pressed="false" style="--x: ${placeOf(key)}"><span class="visually-hidden">${person.name}’s USB key, ${DEPARTMENTS[person.home]?.name}</span></button>`).join("")}`;
 

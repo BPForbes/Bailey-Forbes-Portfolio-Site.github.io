@@ -8,7 +8,6 @@ import { files } from "./files.js";
 import { history } from "./history.js";
 import { keys } from "./keys.js";
 import { machine } from "./machine.js";
-import { layMaterials } from "./metal.js";
 import { notebook } from "./notebook.js";
 import { room } from "./room.js";
 import { mountStage, type ObjectKind } from "./stage.js";
@@ -18,6 +17,5 @@ const KINDS: Readonly<Record<string, ObjectKind>> = { disk, files, history, keys
 export function mountObject(host: HTMLElement): void {
   const kind = KINDS[host.getAttribute("data-object") ?? ""];
   if (!kind) return;
-  layMaterials();
   mountStage(host, kind);
 }
