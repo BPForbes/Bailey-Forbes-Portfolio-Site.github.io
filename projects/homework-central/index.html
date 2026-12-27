@@ -101,34 +101,69 @@
         </div>
       </header>
 
-      <div class="project-facts">
-        <div class="strength">
-          <p class="strength-label">Production application architecture</p>
-          <p class="strength-evidence">
-            A C#/.NET, React, and PostgreSQL platform that replaced a 16,000-member Discord —
-            bitmask authorization, an ML-assisted moderation pipeline, and dozens of merged
-            pull requests since June 2026.
-          </p>
+      <section class="project-lead prose" aria-labelledby="hc-run-title">
+        <h2 id="hc-run-title">Two screens from a local run</h2>
+        <div class="picker" data-picker="in-order">
+          <fieldset class="choices">
+            <legend class="visually-hidden">Screen</legend>
+            <label class="choice"><input class="radio" type="radio" name="run" id="pick-run-room" aria-controls="run-room" checked autocomplete="off" /><span>The chat room</span></label>
+            <label class="choice"><input class="radio" type="radio" name="run" id="pick-run-inbox" aria-controls="run-inbox" autocomplete="off" /><span>The notification</span></label>
+          </fieldset>
+          <div class="panels">
+            <div class="panel" id="run-room">
+              <h3 class="panel-name">The chat room</h3>
+              <p>
+                The stack runs end to end: the ASP.NET Core API on .NET 10 against PostgreSQL, the
+                React frontend on top of it, and SignalR between them. Below is the General public room
+                after signing in through <code>/devlogin</code> as one of the seeded personas: a plain
+                chat message, a second message with real Markdown and LaTeX rendered by KaTeX, and a
+                reply from a second, distinct account with an <code>@mention</code> in it.
+              </p>
+              <figure class="shot">
+                <img
+                  src="/images/hc-chat.webp"
+                  alt="Homework Central's General public room signed in as the persona MarieCurie: a good-morning message, then a message rendering a LaTeX display equation and an inline fraction, bold text, a two-item checklist and inline code together, and below it a reply from a different account, DevAdmin, with a highlighted @MarieCurie mention."
+                  width="959"
+                  height="830"
+                  loading="lazy"
+                />
+                <figcaption>
+                  Captured 16 Sep 2026 from a local run at commit <code>d3e7878</code>. Every message
+                  shown was written for this capture, not organic chat content: MarieCurie posted the
+                  first two, and DevAdmin posted the third. The accounts are the repository’s own
+                  development seed data, not real members. Each developer persona provisions its own
+                  tenant database, which is the isolation this page describes.
+                </figcaption>
+              </figure>
+            </div>
+            <div class="panel" id="run-inbox">
+              <h3 class="panel-name">The notification</h3>
+              <p>
+                The <code>@mention</code> in the chat room is a real, resolved one, not just styled text. It
+                went through the API, matched a recipient, and created a notification MarieCurie can read in
+                her own inbox below. Getting there surfaced a real edge of the tenant isolation: two
+                ordinary personas can only notify each other inside the same tenant database, and each
+                persona here is the sole user of its own. Only DevAdmin (the developer-tools admin account,
+                a real login rather than a persona, which the notify policy lets reach every tenant) could
+                actually ping her.
+              </p>
+              <figure class="shot">
+                <img
+                  src="/images/hc-inbox-mention.webp"
+                  alt="Homework Central's inbox signed in as MarieCurie: one entry under General from DevAdmin, with the message text and an @MarieCurie mention highlighted, timestamped in UTC."
+                  width="1180"
+                  height="400"
+                  loading="lazy"
+                />
+                <figcaption>
+                  Same run, commit <code>d3e7878</code>, 16 Sep 2026. This is the notification DevAdmin’s
+                  message created, read from MarieCurie’s own inbox.
+                </figcaption>
+              </figure>
+            </div>
+          </div>
         </div>
-        <dl class="stat-list">
-          <div>
-            <dt>16,000</dt>
-            <dd>Discord members the platform replaced</dd>
-          </div>
-          <div>
-            <dt data-project-prs="homework-central" data-project-label="false">65</dt>
-            <dd>Merged pull requests</dd>
-          </div>
-          <div>
-            <dt>35,600+</dt>
-            <dd>Trainable weights in the moderation network</dd>
-          </div>
-          <div>
-            <dt data-project-commits="homework-central" data-project-label="false">27</dt>
-            <dd>Commits on main</dd>
-          </div>
-        </dl>
-      </div>
+      </section>
 
       <div class="project-layout">
         <div class="project-main">
@@ -144,70 +179,6 @@
             </p>
           </section>
 
-          <section class="prose" aria-labelledby="hc-run-title">
-            <h2 id="hc-run-title">Running it</h2>
-            <div class="picker" data-picker="in-order">
-              <fieldset class="choices">
-                <legend class="visually-hidden">Screen</legend>
-                <label class="choice"><input class="radio" type="radio" name="run" id="pick-run-room" aria-controls="run-room" checked autocomplete="off" /><span>The chat room</span></label>
-                <label class="choice"><input class="radio" type="radio" name="run" id="pick-run-inbox" aria-controls="run-inbox" autocomplete="off" /><span>The notification</span></label>
-              </fieldset>
-              <div class="panels">
-                <div class="panel" id="run-room">
-                  <h3 class="panel-name">The chat room</h3>
-                  <p>
-                    The stack runs end to end: the ASP.NET Core API on .NET 10 against PostgreSQL, the
-                    React frontend on top of it, and SignalR between them. Below is the General public room
-                    after signing in through <code>/devlogin</code> as one of the seeded personas: a plain
-                    chat message, a second message with real Markdown and LaTeX rendered by KaTeX, and a
-                    reply from a second, distinct account with an <code>@mention</code> in it.
-                  </p>
-                  <figure class="shot">
-                    <img
-                      src="/images/hc-chat.webp"
-                      alt="Homework Central's General public room signed in as the persona MarieCurie: a good-morning message, then a message rendering a LaTeX display equation and an inline fraction, bold text, a two-item checklist and inline code together, and below it a reply from a different account, DevAdmin, with a highlighted @MarieCurie mention."
-                      width="959"
-                      height="830"
-                      loading="lazy"
-                    />
-                    <figcaption>
-                      Captured 16 Sep 2026 from a local run at commit <code>d3e7878</code>. Every message
-                      shown was written for this capture, not organic chat content: MarieCurie posted the
-                      first two, and DevAdmin posted the third. The accounts are the repository’s own
-                      development seed data, not real members. Each developer persona provisions its own
-                      tenant database, which is the isolation this page describes.
-                    </figcaption>
-                  </figure>
-                </div>
-                <div class="panel" id="run-inbox">
-                  <h3 class="panel-name">The notification</h3>
-                  <p>
-                    The <code>@mention</code> in the chat room is a real, resolved one, not just styled text. It
-                    went through the API, matched a recipient, and created a notification MarieCurie can read in
-                    her own inbox below. Getting there surfaced a real edge of the tenant isolation: two
-                    ordinary personas can only notify each other inside the same tenant database, and each
-                    persona here is the sole user of its own. Only DevAdmin (the developer-tools admin account,
-                    a real login rather than a persona, which the notify policy lets reach every tenant) could
-                    actually ping her.
-                  </p>
-                  <figure class="shot">
-                    <img
-                      src="/images/hc-inbox-mention.webp"
-                      alt="Homework Central's inbox signed in as MarieCurie: one entry under General from DevAdmin, with the message text and an @MarieCurie mention highlighted, timestamped in UTC."
-                      width="1180"
-                      height="400"
-                      loading="lazy"
-                    />
-                    <figcaption>
-                      Same run, commit <code>d3e7878</code>, 16 Sep 2026. This is the notification DevAdmin’s
-                      message created, read from MarieCurie’s own inbox.
-                    </figcaption>
-                  </figure>
-                </div>
-              </div>
-            </div>
-          </section>
-
           <div data-lang-bar="homework-central"></div>
 
           <details class="disclosure">
@@ -221,7 +192,9 @@
               and PostgreSQL, started by <code>scripts/run-dev</code> with Docker for Postgres and
               FCaptcha. That is the skeleton. The git record shows a Discord-shaped product grown
               in public: login, roles, rooms, mentions, tickets, media, a tutor path, and a neural
-              monitor that trains on moderation concepts.
+              monitor that trains on moderation concepts. The monitor has more than 35,600 trainable
+              weights, and the work went in as <span data-project-prs="homework-central" data-project-label="false">65</span>
+              merged pull requests.
             </p>
             <p>
               I spent four years tutoring in the same community. The migration was not a greenfield

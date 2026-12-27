@@ -1298,12 +1298,12 @@ html:not(.js) .choices {
         visibility 0s var(--motion-leave);
     }
 
-    .js .project-main .panels {
+    .js :is(.project-main, .project-lead) .panels {
       position: relative;
       display: block;
     }
 
-    .js .project-main .panel {
+    .js :is(.project-main, .project-lead) .panel {
       position: absolute;
       inset: 0 0 auto;
       max-height: 100%;
@@ -3030,23 +3030,6 @@ html:not(.js) #contact-form > :not(noscript) {
   padding-block: 0;
 }
 
-.strength p {
-  margin: 0;
-}
-
-.strength-label {
-  font-size: var(--type-heading);
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-}
-
-.strength .strength-evidence {
-  max-width: 34rem;
-  margin-top: var(--space-3);
-}
-
 .project-facts .stat-list {
   margin: var(--space-6) 0 0;
   border-bottom: var(--rule) solid var(--border);
@@ -3083,6 +3066,33 @@ html:not(.js) #contact-form > :not(noscript) {
   }
 }
 
+/*
+ * What a project opens with, right under its name and as wide as the page: the
+ * thing that says most about this one. For one it is what the program prints,
+ * for another the running lab, its screens, a sprint or a film.
+ */
+.project-lead p {
+  max-width: var(--measure-prose);
+}
+
+.project-lead > div > * + *,
+.project-lead > * + * {
+  margin-top: var(--space-4);
+}
+
+@media (min-width: 72rem) {
+  .project-lead-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.75fr);
+    column-gap: var(--space-8);
+    align-items: start;
+  }
+
+  .project-lead-split > * + * {
+    margin-top: 0;
+  }
+}
+
 /* ------------------------------------------------------------- write-up -- */
 
 /* One column to read, and the timeline beside it once there is room for both. */
@@ -3102,28 +3112,33 @@ html:not(.js) #contact-form > :not(noscript) {
   margin-top: var(--space-8);
 }
 
+.project-lead,
+.project-facts section,
 .project-main section {
   padding-block: 0;
 }
 
 /* Opened by a link, a part leaves some air under the header. */
+.project-lead,
+.project-lead [id],
 .project-main :is(section, h3),
 .project-rail {
   scroll-margin-top: var(--space-6);
 }
 
-.project-main .section-head {
+:is(.project-main, .project-lead) .section-head {
   margin-bottom: var(--space-5);
 }
 
-.project-main .section-head p,
+:is(.project-main, .project-lead) .section-head p,
 .project-rail .section-head p {
   margin-top: var(--space-3);
   font-size: var(--type-body);
   line-height: 1.6;
 }
 
-.project-main h2,
+:is(.project-main, .project-lead) h2,
+.project-facts h2,
 .project-rail h2 {
   font-size: var(--type-section);
 }
@@ -3152,7 +3167,7 @@ html:not(.js) #contact-form > :not(noscript) {
 }
 
 .prose > * + *,
-.project-main .panel > * + * {
+:is(.project-main, .project-lead) .panel > * + * {
   margin-top: var(--space-4);
 }
 
@@ -3182,7 +3197,7 @@ html:not(.js) #contact-form > :not(noscript) {
 }
 
 .prose .picker,
-.project-main .picker {
+:is(.project-main, .project-lead) .picker {
   margin-top: var(--space-5);
 }
 
@@ -3318,7 +3333,7 @@ html:not(.js) #contact-form > :not(noscript) {
   color: var(--text);
 }
 
-.prose .transcript-bar {
+.transcript > .transcript-bar {
   max-width: none;
   margin: 0;
   padding: var(--space-3) var(--space-5);
@@ -3388,7 +3403,7 @@ html:not(.js) #contact-form > :not(noscript) {
 }
 
 .prose > :is(.shot, .demo-video, .diagram, .transcript),
-.project-main .panel > * + :is(.shot, .demo-video, .diagram, .transcript) {
+:is(.project-main, .project-lead) .panel > * + :is(.shot, .demo-video, .diagram, .transcript) {
   margin-top: var(--space-5);
 }
 

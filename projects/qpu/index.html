@@ -98,66 +98,22 @@
         </div>
       </header>
 
-      <div class="project-facts">
-        <div class="strength">
-          <p class="strength-label">Language and compiler design</p>
-          <p class="strength-evidence">
-            A custom quantum instruction language with its own TypeScript compiler, a physics
-            engine that owns every state change — state vectors, density matrices, noise, and
-            pulse-level timing — and a browser workbench that runs it all live.
+      <section class="project-lead" id="live-lab">
+        <div class="section-head">
+          <h2>Run the workbench</h2>
+          <p>
+            The workbench is published from
+            <a href="https://github.com/BPForbes/BPForbes.QPU.github.io">BPForbes.QPU.github.io</a>
+            and loads below as a guest window. It is the real build, not a recording. If it does
+            not attach within twelve seconds the window says so and offers a reload.
           </p>
         </div>
-        <dl class="stat-list">
-          <div>
-            <dt>134</dt>
-            <dd>Physics-engine tests, of 561 across the repository</dd>
-          </div>
-          <div>
-            <dt>6</dt>
-            <dd>Kraus noise channels, plus T1/T2 decoherence and transmon leakage</dd>
-          </div>
-          <div>
-            <dt>17</dt>
-            <dd>Qubits in the bundled four-bit full adder, built from nested child processes</dd>
-          </div>
-          <div>
-            <dt>4</dt>
-            <dd>Layers: a language, a compiler, a physics engine, and a browser workbench</dd>
-          </div>
-        </dl>
-      </div>
+        <div data-guest-window data-guest="qpu" data-guest-solo id="live-lab-window"></div>
+        <noscript><p class="note">The lab needs JavaScript.</p></noscript>
+      </section>
 
       <div class="project-layout">
         <div class="project-main">
-          <section class="prose" aria-labelledby="qpu-why-title">
-            <h2 id="qpu-why-title">Why it exists</h2>
-            <p>
-              QPU began as a small Python script written while preparing a presentation on quantum
-              hardware fingerprinting, a topic explored in research on securing NISQ-era cloud quantum
-              computing. Understanding how a quantum computer's own noise and gate errors could be
-              used to identify it meant first understanding how a quantum instruction actually
-              executes — which is what the script became: a compiler and simulator, later rebuilt as
-              a browser workbench so a circuit could be written, compiled, and run without a local
-              Python environment.
-            </p>
-            <p class="standalone-link">
-              <a href="https://arxiv.org/abs/2211.07880" target="_blank" rel="noopener">Read the paper that started it ↗</a>
-            </p>
-          </section>
-
-          <section id="live-lab">
-            <div class="section-head">
-              <h2>Run the workbench</h2>
-              <p>
-                The workbench is published from
-                <a href="https://github.com/BPForbes/BPForbes.QPU.github.io">BPForbes.QPU.github.io</a>
-                and loads below as a guest window. It is the real build, not a recording. If it does
-                not attach within twelve seconds the window says so and offers a reload.
-              </p>
-            </div>
-            <div data-guest-window data-guest="qpu" data-guest-solo id="live-lab-window"></div>
-            <noscript><p class="note">The lab needs JavaScript.</p></noscript>
-          </section>
 
           <section class="prose" aria-labelledby="qpu-shot-title">
             <h2 id="qpu-shot-title">Running it</h2>
@@ -217,6 +173,27 @@
                 </div>
               </div>
             </div>
+          </section>
+
+          <section class="prose" aria-labelledby="qpu-why-title">
+            <h2 id="qpu-why-title">Why it exists</h2>
+            <p>
+              QPU began as a small Python script written while preparing a presentation on quantum
+              hardware fingerprinting, a topic explored in research on securing NISQ-era cloud quantum
+              computing. Understanding how a quantum computer's own noise and gate errors could be
+              used to identify it meant first understanding how a quantum instruction actually
+              executes — which is what the script became: a compiler and simulator, later rebuilt as
+              a browser workbench so a circuit could be written, compiled, and run without a local
+              Python environment.
+            </p>
+            <p>
+              The physics engine has six Kraus noise channels, T1/T2 decoherence and transmon leakage, and
+              134 of the repository's 561 tests check it. The bundled four-bit full adder uses 17 qubits and
+              is built from nested child processes.
+            </p>
+            <p class="standalone-link">
+              <a href="https://arxiv.org/abs/2211.07880" target="_blank" rel="noopener">Read the paper that started it ↗</a>
+            </p>
           </section>
 
           <div data-lang-bar="qpu"></div>

@@ -108,15 +108,9 @@
         </div>
       </header>
 
-      <div class="project-facts">
-        <div class="strength">
-          <p class="strength-label">Attack-and-defense security research</p>
-          <p class="strength-evidence">
-            Two-person Information Security research at Indiana University Southeast. It shows how
-            a reverse shell turns a local ARP-spoofing attack into one that can reach past its own
-            network, run entirely on an isolated private network, and covers the monitoring,
-            firewall, and intrusion-detection work that defends against it.
-          </p>
+      <section class="project-lead project-lead-split" aria-labelledby="security-demo">
+        <div class="prose">
+          <h2 id="security-demo">Watch the demo</h2>
           <div class="legal-note">
             <p class="legal-note-label">Important</p>
             <p>
@@ -128,25 +122,19 @@
             </p>
           </div>
         </div>
-        <dl class="stat-list">
-          <div>
-            <dt>2</dt>
-            <dd>Person team, with Deecon Precht</dd>
-          </div>
-          <div>
-            <dt>7</dt>
-            <dd>Tools used: Ettercap, NMap (which bundles netcat), MSFVenom or a scripted payload, SSH, TCPDump, Wireshark</dd>
-          </div>
-          <div>
-            <dt>4</dt>
-            <dd>Detections documented for the reverse shell: traffic analysis, firewall egress rules, endpoint protection, and IDS/IPS</dd>
-          </div>
-          <div>
-            <dt>3</dt>
-            <dd>Devices on the isolated lab network: victim, router, and attacker</dd>
-          </div>
-        </dl>
-      </div>
+        <figure class="demo-video">
+          <video controls preload="metadata" poster="/projects/mitm-lab/media/flinstone-mitm-rs-demo.webp" playsinline width="1280" height="720" aria-describedby="demo-video-note">
+            <source src="/projects/mitm-lab/media/flinstone-mitm-rs-demo.mp4" type="video/mp4" />
+            <p>
+              Your browser cannot play this video.
+              <a href="/projects/mitm-lab/media/flinstone-mitm-rs-demo.mp4">Download the demo (MP4)</a>.
+            </p>
+          </video>
+          <figcaption id="demo-video-note" class="evidence-note">
+            Video demo of the Flinstone lab of MiTM and reverse shells, using pre-populated data.
+          </figcaption>
+        </figure>
+      </section>
 
       <div class="project-layout">
         <div class="project-main">
@@ -530,20 +518,6 @@
               <a href="https://bpforbes.github.io/Bailey-Forbes-Flinstone/security/">the security lab on its own page</a>
               once and come back. The window has a reload button for exactly this.
             </p>
-
-            <h3 id="security-demo">Watch the demo</h3>
-            <figure class="demo-video">
-              <video controls preload="metadata" poster="/projects/mitm-lab/media/flinstone-mitm-rs-demo.webp" playsinline width="1280" height="720" aria-describedby="demo-video-note">
-                <source src="/projects/mitm-lab/media/flinstone-mitm-rs-demo.mp4" type="video/mp4" />
-                <p>
-                  Your browser cannot play this video.
-                  <a href="/projects/mitm-lab/media/flinstone-mitm-rs-demo.mp4">Download the demo (MP4)</a>.
-                </p>
-              </video>
-              <figcaption id="demo-video-note" class="evidence-note">
-                Video demo of the Flinstone lab of MiTM and reverse shells, using pre-populated data.
-              </figcaption>
-            </figure>
 
             <details class="disclosure">
               <summary><span class="disclosure-toggle" aria-hidden="true"></span>How to run the lab</summary>

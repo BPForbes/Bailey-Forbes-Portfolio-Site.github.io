@@ -103,121 +103,26 @@
         </div>
       </header>
 
-      <div class="project-facts">
-        <div class="strength">
-          <p class="strength-label">Applied cryptography and CLI security</p>
-          <p class="strength-evidence">
-            A Rust CLI for hardware-key quorum file sharing — recursive M-of-N secret-sharing
-            trees, PIN unlock windows, and a sealed mailbox relay, with secrets never accepted
-            as a command-line argument.
-          </p>
-        </div>
-        <dl class="stat-list">
-          <div>
-            <dt data-project-version="keyquorum">0.1.0</dt>
-            <dd>Current CLI version</dd>
-          </div>
-          <div>
-            <dt data-project-commits="keyquorum" data-project-label="false">170</dt>
-            <dd>Commits since scaffolding on 24 Aug 2026</dd>
-          </div>
-          <div>
-            <dt>2-of-3</dt>
-            <dd>Quorum split in the shipped demo</dd>
-          </div>
-          <div>
-            <dt>&lt;2 weeks</dt>
-            <dd>From scaffold to a hardened mailbox relay</dd>
-          </div>
-        </dl>
-      </div>
-
-      <div class="project-layout">
-        <div class="project-main">
-          <section class="prose" aria-labelledby="kq-why-title">
-            <h2 id="kq-why-title">Why it exists</h2>
-            <p>
-              KeyQuorum implements recursive M-of-N secret sharing for hardware-backed keys: a master
-              secret splits into a tree of departmental and team shares, and reconstructing it
-              requires quorum agreement rather than a single password or token. It also includes a
-              sealed mailbox relay for exchanging shares without a central party ever seeing the
-              underlying secret.
-            </p>
-          </section>
-
-          <section id="live-lab">
-            <div class="section-head">
-              <h2>Run the security lab</h2>
+      <section class="project-lead prose" aria-labelledby="kq-run-title">
+        <h2 id="kq-run-title">At the command line</h2>
+        <div class="picker" data-picker="in-order">
+          <fieldset class="choices">
+            <legend class="visually-hidden">What to show</legend>
+            <label class="choice"><input class="radio" type="radio" name="run" id="pick-run-split" aria-controls="run-split" checked autocomplete="off" /><span>Split a secret and rebuild it</span></label>
+            <label class="choice"><input class="radio" type="radio" name="run" id="pick-run-everyday" aria-controls="run-everyday" autocomplete="off" /><span>Everyday commands</span></label>
+          </fieldset>
+          <div class="panels">
+            <div class="panel" id="run-split">
+              <h3 class="panel-name">Split a secret and rebuild it</h3>
               <p>
-                The KeyQuorum Security Lab compiles the project's real quorum, custody, approval,
-                visibility, sealed-delivery, and eviction logic to WebAssembly. It uses seeded people
-                and mock USB drives so the workflow is safe to explore in the browser. The live build
-                is embedded below from the KeyQuorum repository.
+                A 2-of-3 split across three departments, the tree it produces, and a reconstruct that
+                returns the original secret from two shares while the third is skipped. The prompt on
+                the last command is the point: the CLI asks for the missing key rather than accepting
+                it as an argument, so secrets stay out of shell history.
               </p>
-            </div>
-            <div data-guest-window data-guest="keyquorum" data-guest-solo id="live-lab-window"></div>
-            <noscript><p class="note">The lab needs JavaScript.</p></noscript>
-          </section>
-
-          <section class="prose" aria-labelledby="kq-history-title">
-            <h2 id="kq-history-title">Files with a history</h2>
-            <p>
-              KeyQuorum can track a file much as git does. Each check-in is a new revision, and older ones stay.
-              Two people can change their own copies at the same time. The history then forks, and a merge joins
-              it again. Changes to different lines combine by themselves, even lines next to each other. Changes
-              to the same line stop the merge, and a person decides.
-            </p>
-            <p>
-              Three things are different from git. A signature decides whether a revision is trusted: here the
-              file’s owner, Linnea, signs, and only a trusted revision can be shared. When a merge stops, a
-              fixed rule picks the reviewer, and it is never one of the two people who disagree. And
-              where git links its commits by hash, KeyQuorum also links the events around them, such as
-              signatures, merges and shares, in one chain.
-            </p>
-            <div class="object object-live" data-object="history">
-              <p class="object-about">
-                This is an illustration with made-up people. Its revision numbers are short names; real ones
-                carry the file’s name, the time and the author.
-              </p>
-              <div class="cover" data-object-stage></div>
-              <div class="object-controls" data-object-controls></div>
-              <p class="object-note" data-object-note role="status">Press a line on either sheet to change it. A blue seal is a signature. A green disc is trusted.</p>
-            </div>
-            <div class="history-compare">
-            <table role="table" class="history-words">
-              <caption>The same steps in both.</caption>
-              <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">In git</th><th role="columnheader" scope="col">In KeyQuorum</th></tr></thead>
-              <tbody role="rowgroup">
-                <tr role="row"><td role="cell"><code>git commit</code></td><td role="cell"><code>keyquorum file checkin</code></td></tr>
-                <tr role="row"><td role="cell"><code>git log <span>--graph</span></code></td><td role="cell"><code>keyquorum file graph</code></td></tr>
-                <tr role="row"><td role="cell"><code>git diff</code></td><td role="cell"><code>keyquorum file diff</code></td></tr>
-                <tr role="row"><td role="cell"><code>git fetch</code></td><td role="cell"><code>keyquorum file import</code></td></tr>
-                <tr role="row"><td role="cell"><code>git merge</code></td><td role="cell"><code>keyquorum file merge</code></td></tr>
-              </tbody>
-            </table>
-            </div>
-          </section>
-
-          <section class="prose" aria-labelledby="kq-run-title">
-            <h2 id="kq-run-title">Running it</h2>
-            <div class="picker" data-picker="in-order">
-              <fieldset class="choices">
-                <legend class="visually-hidden">What to show</legend>
-                <label class="choice"><input class="radio" type="radio" name="run" id="pick-run-split" aria-controls="run-split" checked autocomplete="off" /><span>Split a secret and rebuild it</span></label>
-                <label class="choice"><input class="radio" type="radio" name="run" id="pick-run-everyday" aria-controls="run-everyday" autocomplete="off" /><span>Everyday commands</span></label>
-              </fieldset>
-              <div class="panels">
-                <div class="panel" id="run-split">
-                  <h3 class="panel-name">Split a secret and rebuild it</h3>
-                  <p>
-                    A 2-of-3 split across three departments, the tree it produces, and a reconstruct that
-                    returns the original secret from two shares while the third is skipped. The prompt on
-                    the last command is the point: the CLI asks for the missing key rather than accepting
-                    it as an argument, so secrets stay out of shell history.
-                  </p>
-                  <div class="transcript">
-                    <p class="transcript-bar">keyquorum 0.1.0 · throwaway demo database</p>
-                    <pre><code><b>$ keyquorum split --label master --threshold 2 \</b>
+              <div class="transcript">
+                <p class="transcript-bar">keyquorum 0.1.0 · throwaway demo database</p>
+                <pre><code><b>$ keyquorum split --label master --threshold 2 \</b>
 <b>    --leaf Halden.Engineering=engineering.pub \</b>
 <b>    --leaf Halden.Finance=finance.pub \</b>
 <b>    --leaf Halden.Security=security.pub --generate-keys --register</b>
@@ -241,27 +146,27 @@ Halden (node 1) [2 of 3]
 Key for &#x27;Halden.Security&#x27; (node 4, hardware key 3; blank to skip): 
 44ccc34d660a918017…
 </code></pre>
-                  </div>
-                  <p class="evidence-note">
-                    Real output with the names changed, captured 16 Sep 2026 from <code>cargo build --release</code> at commit
-                    <code>c576804</code>, against a throwaway database created for this run. The secret is
-                    abbreviated here; in the session the reconstructed value matched the one
-                    <code>split</code> printed, character for character.
-                  </p>
-                </div>
-                <div class="panel" id="run-everyday">
-                  <h3 class="panel-name">Everyday commands</h3>
-                  <p>
-                    Since pull request #71 the everyday tasks are one short verb each. <code>setup</code>
-                    creates the device container, provisions a slot, registers and binds its keys, and
-                    remembers the identity, so <code>doctor</code> and <code>send</code> can leave
-                    <code>--as</code> and <code>--slot</code> out. <code>inbox</code> and
-                    <code>inbox open</code> are the receiving side; they need a relay, so this run
-                    stops at the sealed letter.
-                  </p>
-                  <div class="transcript">
-                    <p class="transcript-bar">keyquorum 0.1.0 · throwaway demo database · short verbs</p>
-                    <pre><code><b>$ keyquorum setup --device ./usb-ilse --label Halden.Ilse</b>
+              </div>
+              <p class="evidence-note">
+                Real output with the names changed, captured 16 Sep 2026 from <code>cargo build --release</code> at commit
+                <code>c576804</code>, against a throwaway database created for this run. The secret is
+                abbreviated here; in the session the reconstructed value matched the one
+                <code>split</code> printed, character for character.
+              </p>
+            </div>
+            <div class="panel" id="run-everyday">
+              <h3 class="panel-name">Everyday commands</h3>
+              <p>
+                Since pull request #71 the everyday tasks are one short verb each. <code>setup</code>
+                creates the device container, provisions a slot, registers and binds its keys, and
+                remembers the identity, so <code>doctor</code> and <code>send</code> can leave
+                <code>--as</code> and <code>--slot</code> out. <code>inbox</code> and
+                <code>inbox open</code> are the receiving side; they need a relay, so this run
+                stops at the sealed letter.
+              </p>
+              <div class="transcript">
+                <p class="transcript-bar">keyquorum 0.1.0 · throwaway demo database · short verbs</p>
+                <pre><code><b>$ keyquorum setup --device ./usb-ilse --label Halden.Ilse</b>
 Initialized ./usb-ilse device fe8be5d905ea7e4dc9988575f0ca7269
 Passphrase for Halden.Ilse: 
 Repeat passphrase for Halden.Ilse: 
@@ -306,16 +211,82 @@ Passphrase for Halden.Kwame:
 Sealed report.txt to Halden.Ilse (delivery a50dbfdd74a257fc8e84593616837b8c)
 Wrote outbox/a50dbfdd74a257fc8e84593616837b8c.kqpb
 </code></pre>
-                  </div>
-                  <p class="evidence-note">
-                    Real output with the names changed, captured 3 Oct 2026 from <code>cargo build --release</code> at commit
-                    <code>72c9bd7</code> (#71), against a throwaway database and two throwaway device
-                    folders. Device ids and the delivery id differ on every run. The passphrase prompts
-                    were answered by a script and are not echoed.
-                  </p>
-                </div>
               </div>
+              <p class="evidence-note">
+                Real output with the names changed, captured 3 Oct 2026 from <code>cargo build --release</code> at commit
+                <code>72c9bd7</code> (#71), against a throwaway database and two throwaway device
+                folders. Device ids and the delivery id differ on every run. The passphrase prompts
+                were answered by a script and are not echoed.
+              </p>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="project-layout">
+        <div class="project-main">
+          <section class="prose" aria-labelledby="kq-why-title">
+            <h2 id="kq-why-title">Why it exists</h2>
+            <p>
+              KeyQuorum implements recursive M-of-N secret sharing for hardware-backed keys: a master
+              secret splits into a tree of departmental and team shares, and reconstructing it
+              requires quorum agreement rather than a single password or token. It also includes a
+              sealed mailbox relay for exchanging shares without a central party ever seeing the
+              underlying secret.
+            </p>
+          </section>
+
+          <section class="prose" aria-labelledby="kq-history-title">
+            <h2 id="kq-history-title">Files with a history</h2>
+            <p>
+              KeyQuorum can track a file much as git does. Each check-in is a new revision, and older ones stay.
+              Two people can change their own copies at the same time. The history then forks, and a merge joins
+              it again. Changes to different lines combine by themselves, even lines next to each other. Changes
+              to the same line stop the merge, and a person decides.
+            </p>
+            <p>
+              Three things are different from git. A signature decides whether a revision is trusted: here the
+              file’s owner, Linnea, signs, and only a trusted revision can be shared. When a merge stops, a
+              fixed rule picks the reviewer, and it is never one of the two people who disagree. And
+              where git links its commits by hash, KeyQuorum also links the events around them, such as
+              signatures, merges and shares, in one chain.
+            </p>
+            <div class="object object-live" data-object="history">
+              <p class="object-about">
+                This is an illustration with made-up people. Its revision numbers are short names; real ones
+                carry the file’s name, the time and the author.
+              </p>
+              <div class="cover" data-object-stage></div>
+              <div class="object-controls" data-object-controls></div>
+              <p class="object-note" data-object-note role="status">Press a line on either sheet to change it. A blue seal is a signature. A green disc is trusted.</p>
+            </div>
+            <div class="history-compare">
+            <table role="table" class="history-words">
+              <caption>The same steps in both.</caption>
+              <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">In git</th><th role="columnheader" scope="col">In KeyQuorum</th></tr></thead>
+              <tbody role="rowgroup">
+                <tr role="row"><td role="cell"><code>git commit</code></td><td role="cell"><code>keyquorum file checkin</code></td></tr>
+                <tr role="row"><td role="cell"><code>git log <span>--graph</span></code></td><td role="cell"><code>keyquorum file graph</code></td></tr>
+                <tr role="row"><td role="cell"><code>git diff</code></td><td role="cell"><code>keyquorum file diff</code></td></tr>
+                <tr role="row"><td role="cell"><code>git fetch</code></td><td role="cell"><code>keyquorum file import</code></td></tr>
+                <tr role="row"><td role="cell"><code>git merge</code></td><td role="cell"><code>keyquorum file merge</code></td></tr>
+              </tbody>
+            </table>
+            </div>
+          </section>
+
+          <section id="live-lab">
+            <div class="section-head">
+              <h2>Run the security lab</h2>
+              <p>
+                The KeyQuorum Security Lab compiles the project's real quorum, custody, approval,
+                visibility, sealed-delivery, and eviction logic to WebAssembly. It uses seeded people
+                and mock USB drives so the workflow is safe to explore in the browser. The live build
+                is embedded below from the KeyQuorum repository.
+              </p>
+            </div>
+            <div data-guest-window data-guest="keyquorum" data-guest-solo id="live-lab-window"></div>
+            <noscript><p class="note">The lab needs JavaScript.</p></noscript>
           </section>
 
           <div data-lang-bar="keyquorum"></div>

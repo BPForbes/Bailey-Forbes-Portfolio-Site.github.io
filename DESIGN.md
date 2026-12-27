@@ -524,10 +524,23 @@ control's only name.
 - **`.stat-list`** is a captioned `<dl>` for figures, with the source in words beside it.
   Figures are never animated.
 
-Every project page has the same order: breadcrumb, name, a sentence or two, its own picture;
-the figures; why it exists or what it does; the lab, sprint or captures; the write-up behind
-a disclosure; the timeline beside it all on a wide screen; and the way on to the next project. The shared
-`<head>`, header and footer come from `tools/page-shell.mjs`.
+Every project page begins with a breadcrumb, a name, a sentence or two and its own picture, and
+ends with the write-up behind a disclosure, the timeline and the way on. What comes between is the
+project's own. Right under the name stands the thing that says most about it (`.project-lead`):
+
+| Project | Opens with |
+|---|---|
+| Flinstone | What the shell prints when it starts |
+| KeyQuorum | A secret split and rebuilt at the command line |
+| QPU | The workbench itself |
+| Homework Central | Its screens |
+| DevOps team | A sprint |
+| MiTM lab | The demo, beside the legal note |
+| EMR | Why the hospital asked, beside the three figures that matter |
+
+One order for all seven made them read like one template. A figure is on a page only where it says
+something about the work: no row of four for its own sake, and no commit counts. The shared `<head>`,
+header and footer come from `tools/page-shell.mjs`.
 
 ## B4. Recorded decisions and exceptions
 

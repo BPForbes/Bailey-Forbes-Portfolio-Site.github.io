@@ -112,33 +112,182 @@
         </div>
       </header>
 
-      <div class="project-facts">
-        <div class="strength">
-          <p class="strength-label">DevOps process and agent orchestration</p>
-          <p class="strength-evidence">
-            Every hand-off between agents is a checked JSON message, no team judges its own work,
-            and nothing is pushed until the person approves it.
+      <section class="project-lead" id="sprint" aria-labelledby="dt-sprint-title">
+        <div class="section-head">
+          <h2 id="dt-sprint-title">One sprint, step by step</h2>
+          <p>
+            Follow one goal round the loop. It is sent back once, and still has to pass every
+            check before anyone asks the client. The board starts with a sample. Load a project
+            and it switches to that one.
           </p>
         </div>
-        <dl class="stat-list">
-          <div>
-            <dt data-project-version="devops-team">0.3.0</dt>
-            <dd>Latest tagged version, from 24 Dec 2026</dd>
+        <noscript><p class="note">The board moves, and loads your own project, only with JavaScript. Every step of the sample is listed below.</p></noscript>
+        <div class="wi-picker" id="what-if" data-wi-drop hidden>
+          <form class="wi-link" data-wi-link novalidate>
+            <label for="wi-url">Your project: a link to a public repository</label>
+            <div class="wi-field">
+              <input id="wi-url" name="url" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="300" placeholder="github.com/owner/project" aria-describedby="wi-hosts wi-status" />
+              <button class="btn btn-primary" type="submit">Load it</button>
+            </div>
+          </form>
+          <div class="wi-folder">
+            <p id="wi-drop-title">Or drop its folder here</p>
+            <input type="file" webkitdirectory multiple hidden data-wi-folder />
+            <button class="btn btn-ghost" type="button" data-wi-choose aria-describedby="wi-hosts">Choose a folder</button>
           </div>
-          <div>
-            <dt data-project-commits="devops-team" data-project-label="false">646</dt>
-            <dd>Commits since 5 Nov 2026</dd>
+          <p class="source-note" id="wi-hosts">Links work for GitHub, GitLab.com and Bitbucket. For another host, clone the project and use its folder. Your browser may call that an upload, but loading only reads the file names, and changes nothing.</p>
+          <p class="contact-status" id="wi-status" role="status" data-wi-status></p>
+        </div>
+
+        <div class="wi-bar">
+          <h3 id="wi-title" tabindex="-1" data-wi-title>The sample sprint</h3>
+          <button class="btn btn-ghost" type="button" data-wi-sample hidden>Back to the sample</button>
+        </div>
+        <details class="wi-setup" data-wi-setup hidden>
+          <summary data-wi-setup-title></summary>
+          <dl class="spec-list" data-wi-facts></dl>
+        </details>
+        <figure class="sprint" data-sprint aria-labelledby="wi-title">
+          <div class="sprint-stage">
+            <svg class="loop" viewBox="0 0 640 262" role="img" aria-label="A loop shaped like a figure of eight. The first half is plan, research, code, review. The second half is QA, security, approve, learn, then back to plan.">
+              <path class="loop-track" data-loop-path d="M320 130 C250 40 60 20 60 130 C60 240 250 220 320 130 C390 40 580 20 580 130 C580 240 390 220 320 130 Z"/>
+              <text class="loop-half" x="150" y="138" text-anchor="middle">Build</text>
+              <text class="loop-half" x="490" y="138" text-anchor="middle">Check</text>
+              <g class="loop-stop" data-loop-stop="plan"><circle cx="212" cy="63" r="11"/><text x="212" y="39" text-anchor="middle">Plan</text></g>
+              <g class="loop-stop" data-loop-stop="research"><circle cx="87" cy="74" r="11"/><text x="87" y="50" text-anchor="middle">Research</text></g>
+              <g class="loop-stop" data-loop-stop="code"><circle cx="87" cy="186" r="11"/><text x="87" y="226" text-anchor="middle">Code</text></g>
+              <g class="loop-stop" data-loop-stop="review"><circle cx="212" cy="197" r="11"/><text x="212" y="237" text-anchor="middle">Review</text></g>
+              <g class="loop-stop" data-loop-stop="qa"><circle cx="428" cy="63" r="11"/><text x="428" y="39" text-anchor="middle">QA</text></g>
+              <g class="loop-stop" data-loop-stop="security"><circle cx="553" cy="74" r="11"/><text x="553" y="50" text-anchor="middle">Security</text></g>
+              <g class="loop-stop" data-loop-stop="approve"><circle cx="553" cy="186" r="11"/><text x="553" y="226" text-anchor="middle">Approve</text></g>
+              <g class="loop-stop" data-loop-stop="learn"><circle cx="428" cy="197" r="11"/><text x="428" y="237" text-anchor="middle">Learn</text></g>
+              <g class="loop-token" data-loop-token transform="translate(212 63)"><circle r="15"/><circle class="loop-token-core" r="6"/></g>
+            </svg>
+            <div class="sprint-say">
+              <p class="sprint-count" data-sprint-count hidden></p>
+              <ol class="sprint-steps" data-sprint-steps>
+            <li data-stop="plan" data-day="1" data-goals="a:backlog b:backlog c:backlog">
+              <strong>The client sets the goals</strong>
+              <span>The person using the tool is the client. The Business Analyst writes what they asked for as goals, each with what counts as done.</span>
+            </li>
+            <li data-stop="plan" data-day="1" data-goals="a:ready b:ready c:backlog">
+              <strong>Sprint Planning</strong>
+              <span>Each team plans its sprint. Search and Dates are picked. Docs waits in the backlog.</span>
+            </li>
+            <li data-stop="research" data-day="1" data-goals="a:in_progress b:ready c:backlog">
+              <strong>Research first</strong>
+              <span>The Researcher reads the docs and the project map, then sends the Coder a brief for Search.</span>
+            </li>
+            <li data-stop="code" data-day="2" data-goals="a:in_progress b:in_progress c:backlog">
+              <strong>Code in a separate worktree</strong>
+              <span>The Coder builds Search in its own copy of the project and asks for a review. A Coder never pushes.</span>
+            </li>
+            <li data-stop="review" data-day="3" data-goals="a:review b:in_progress c:backlog">
+              <strong>Another team reviews</strong>
+              <span>A Reviewer reads the change like a pull request. No team judges its own work.</span>
+            </li>
+            <li data-stop="qa" data-day="4" data-goals="a:qa b:review c:backlog">
+              <strong>QA looks for faults</strong>
+              <span>QA tests Search and finds one: an empty search box breaks the page.</span>
+            </li>
+            <li data-stop="code" data-day="5" data-goals="a:in_progress b:review c:backlog" data-sent-back>
+              <strong>Sent back, with a reason</strong>
+              <span>The hand-off says what broke and returns Search to a Coder. It goes back on the board as well.</span>
+            </li>
+            <li data-stop="review" data-day="6" data-goals="a:review b:qa c:backlog">
+              <strong>Fixed and reviewed again</strong>
+              <span>The fix takes the same route as the first try. No step is skipped.</span>
+            </li>
+            <li data-stop="qa" data-day="7" data-goals="a:qa b:security c:backlog">
+              <strong>QA passes it</strong>
+              <span>Search passes this time, and QA hands it to Security.</span>
+            </li>
+            <li data-stop="security" data-day="8" data-goals="a:security b:done c:backlog">
+              <strong>Security signs it off</strong>
+              <span>The Security Engineer runs code analysis and scans for dependency problems and leaked secrets, then signs clear or blocked.</span>
+            </li>
+            <li data-stop="approve" data-day="9" data-goals="a:done b:done c:backlog">
+              <strong>The sign-off chain</strong>
+              <span>A teammate checks Search and the team lead signs it done. The Business Analyst then confirms it meets the goal.</span>
+            </li>
+            <li data-stop="approve" data-day="10" data-goals="a:done b:done c:backlog">
+              <strong>Sprint Review</strong>
+              <span>All the teams meet once and demo the finished features live.</span>
+            </li>
+            <li data-stop="approve" data-day="10" data-goals="a:done b:done c:backlog">
+              <strong>The client decides</strong>
+              <span>The Orchestrator presents a merge report. The client types <code>/devops push-ok</code>, or denies it with a reason that becomes new work.</span>
+            </li>
+            <li data-stop="learn" data-day="10" data-goals="a:done b:done c:backlog">
+              <strong>Retrospective</strong>
+              <span>Each team records what went well, what held it up, and at least one improvement.</span>
+            </li>
+            <li data-stop="plan" data-day="1" data-goals="a:done b:done c:ready">
+              <strong>The next sprint</strong>
+              <span>Docs moves up from the backlog and the loop starts again. It runs until the client types <code>/devops satisfied</code>.</span>
+            </li>
+              </ol>
+              <div class="sprint-controls" data-sprint-controls role="group" aria-label="Step through the sprint" hidden>
+                <button class="btn btn-ghost" type="button" data-sprint-back>Back</button>
+                <button class="btn btn-primary" type="button" data-sprint-play data-state="paused"><span class="sprint-play-icon" aria-hidden="true"></span><span data-sprint-play-label>Play</span></button>
+                <button class="btn btn-ghost" type="button" data-sprint-next>Next</button>
+              </div>
+            </div>
           </div>
-          <div>
-            <dt>12</dt>
-            <dd>Agent roles, from Researcher to Business Analyst</dd>
+          <div class="board" role="group" aria-label="Goal board">
+            <div class="board-column" data-board-state="backlog">
+              <p class="board-name" id="board-backlog">Backlog</p>
+              <ul class="board-cards" data-board-cards aria-labelledby="board-backlog"></ul>
+            </div>
+            <div class="board-column" data-board-state="ready">
+              <p class="board-name" id="board-ready">Ready</p>
+              <ul class="board-cards" data-board-cards aria-labelledby="board-ready"><li class="board-card" data-goal="c">Docs</li></ul>
+            </div>
+            <div class="board-column" data-board-state="in_progress">
+              <p class="board-name" id="board-in_progress">In progress</p>
+              <ul class="board-cards" data-board-cards aria-labelledby="board-in_progress"></ul>
+            </div>
+            <div class="board-column" data-board-state="review">
+              <p class="board-name" id="board-review">Review</p>
+              <ul class="board-cards" data-board-cards aria-labelledby="board-review"></ul>
+            </div>
+            <div class="board-column" data-board-state="qa">
+              <p class="board-name" id="board-qa">QA</p>
+              <ul class="board-cards" data-board-cards aria-labelledby="board-qa"></ul>
+            </div>
+            <div class="board-column" data-board-state="security">
+              <p class="board-name" id="board-security">Security</p>
+              <ul class="board-cards" data-board-cards aria-labelledby="board-security"></ul>
+            </div>
+            <div class="board-column" data-board-state="done">
+              <p class="board-name" id="board-done">Done</p>
+              <ul class="board-cards" data-board-cards aria-labelledby="board-done"><li class="board-card" data-goal="a">Search</li><li class="board-card" data-goal="b">Dates</li></ul>
+            </div>
           </div>
-          <div>
-            <dt>40</dt>
-            <dd>Languages it has setup data for</dd>
-          </div>
-        </dl>
-      </div>
+          <ol class="sprint-days" aria-label="The ten days of a sprint">
+            <li data-sprint-day data-meeting><span class="sprint-day-number"><span class="visually-hidden">Day </span>1</span><span class="visually-hidden">, Planning</span></li>
+            <li data-sprint-day><span class="sprint-day-number"><span class="visually-hidden">Day </span>2</span></li>
+            <li data-sprint-day data-meeting><span class="sprint-day-number"><span class="visually-hidden">Day </span>3</span><span class="visually-hidden">, Refinement</span></li>
+            <li data-sprint-day><span class="sprint-day-number"><span class="visually-hidden">Day </span>4</span></li>
+            <li data-sprint-day><span class="sprint-day-number"><span class="visually-hidden">Day </span>5</span></li>
+            <li data-sprint-day><span class="sprint-day-number"><span class="visually-hidden">Day </span>6</span></li>
+            <li data-sprint-day><span class="sprint-day-number"><span class="visually-hidden">Day </span>7</span></li>
+            <li data-sprint-day data-meeting><span class="sprint-day-number"><span class="visually-hidden">Day </span>8</span><span class="visually-hidden">, Refinement</span></li>
+            <li data-sprint-day><span class="sprint-day-number"><span class="visually-hidden">Day </span>9</span></li>
+            <li data-sprint-day data-meeting><span class="sprint-day-number"><span class="visually-hidden">Day </span>10</span><span class="visually-hidden">, Review and Retrospective</span></li>
+          </ol>
+          <p class="sprint-days-key">Meeting days: planning on 1, refinement on 3 and 8, review and retrospective on 10.</p>
+          <p class="visually-hidden" role="status" data-sprint-status></p>
+          <figcaption class="evidence-note">
+            The three goals and the days they move on are made up for this example. The board’s
+            columns, the hand-offs and the meeting days follow the project’s own
+            <a href="https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/blob/99a46472327cdfd4c5e79f102a08f06713132b6a/skills/devops-multi-agent-team/references/board.md">board</a>,
+            <a href="https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/blob/99a46472327cdfd4c5e79f102a08f06713132b6a/skills/devops-multi-agent-team/references/handoff-payloads.md">hand-off</a> and
+            <a href="https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/blob/99a46472327cdfd4c5e79f102a08f06713132b6a/skills/devops-multi-agent-team/references/scrum-meetings.md">meeting</a> rules at commit
+            <code>99a4647</code>. Every team also holds a Daily Scrum each day.
+          </figcaption>
+        </figure>
+      </section>
 
       <div class="project-layout">
         <div class="project-main">
@@ -154,183 +303,6 @@
               It installs into Claude Code, Cursor or Codex. The person’s word outranks every agent:
               their approval to push is final even when a check has not passed, and the gap is recorded.
             </p>
-          </section>
-
-          <section id="sprint" aria-labelledby="dt-sprint-title">
-            <div class="section-head">
-              <h2 id="dt-sprint-title">One sprint, step by step</h2>
-              <p>
-                Follow one goal round the loop. It is sent back once, and still has to pass every
-                check before anyone asks the client. The board starts with a sample. Load a project
-                and it switches to that one.
-              </p>
-            </div>
-            <noscript><p class="note">The board moves, and loads your own project, only with JavaScript. Every step of the sample is listed below.</p></noscript>
-            <div class="wi-picker" id="what-if" data-wi-drop hidden>
-              <form class="wi-link" data-wi-link novalidate>
-                <label for="wi-url">Your project: a link to a public repository</label>
-                <div class="wi-field">
-                  <input id="wi-url" name="url" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="300" placeholder="github.com/owner/project" aria-describedby="wi-hosts wi-status" />
-                  <button class="btn btn-primary" type="submit">Load it</button>
-                </div>
-              </form>
-              <div class="wi-folder">
-                <p id="wi-drop-title">Or drop its folder here</p>
-                <input type="file" webkitdirectory multiple hidden data-wi-folder />
-                <button class="btn btn-ghost" type="button" data-wi-choose aria-describedby="wi-hosts">Choose a folder</button>
-              </div>
-              <p class="source-note" id="wi-hosts">Links work for GitHub, GitLab.com and Bitbucket. For another host, clone the project and use its folder. Your browser may call that an upload, but loading only reads the file names, and changes nothing.</p>
-              <p class="contact-status" id="wi-status" role="status" data-wi-status></p>
-            </div>
-
-            <div class="wi-bar">
-              <h3 id="wi-title" tabindex="-1" data-wi-title>The sample sprint</h3>
-              <button class="btn btn-ghost" type="button" data-wi-sample hidden>Back to the sample</button>
-            </div>
-            <details class="wi-setup" data-wi-setup hidden>
-              <summary data-wi-setup-title></summary>
-              <dl class="spec-list" data-wi-facts></dl>
-            </details>
-            <figure class="sprint" data-sprint aria-labelledby="wi-title">
-              <div class="sprint-stage">
-                <svg class="loop" viewBox="0 0 640 262" role="img" aria-label="A loop shaped like a figure of eight. The first half is plan, research, code, review. The second half is QA, security, approve, learn, then back to plan.">
-                  <path class="loop-track" data-loop-path d="M320 130 C250 40 60 20 60 130 C60 240 250 220 320 130 C390 40 580 20 580 130 C580 240 390 220 320 130 Z"/>
-                  <text class="loop-half" x="150" y="138" text-anchor="middle">Build</text>
-                  <text class="loop-half" x="490" y="138" text-anchor="middle">Check</text>
-                  <g class="loop-stop" data-loop-stop="plan"><circle cx="212" cy="63" r="11"/><text x="212" y="39" text-anchor="middle">Plan</text></g>
-                  <g class="loop-stop" data-loop-stop="research"><circle cx="87" cy="74" r="11"/><text x="87" y="50" text-anchor="middle">Research</text></g>
-                  <g class="loop-stop" data-loop-stop="code"><circle cx="87" cy="186" r="11"/><text x="87" y="226" text-anchor="middle">Code</text></g>
-                  <g class="loop-stop" data-loop-stop="review"><circle cx="212" cy="197" r="11"/><text x="212" y="237" text-anchor="middle">Review</text></g>
-                  <g class="loop-stop" data-loop-stop="qa"><circle cx="428" cy="63" r="11"/><text x="428" y="39" text-anchor="middle">QA</text></g>
-                  <g class="loop-stop" data-loop-stop="security"><circle cx="553" cy="74" r="11"/><text x="553" y="50" text-anchor="middle">Security</text></g>
-                  <g class="loop-stop" data-loop-stop="approve"><circle cx="553" cy="186" r="11"/><text x="553" y="226" text-anchor="middle">Approve</text></g>
-                  <g class="loop-stop" data-loop-stop="learn"><circle cx="428" cy="197" r="11"/><text x="428" y="237" text-anchor="middle">Learn</text></g>
-                  <g class="loop-token" data-loop-token transform="translate(212 63)"><circle r="15"/><circle class="loop-token-core" r="6"/></g>
-                </svg>
-                <div class="sprint-say">
-                  <p class="sprint-count" data-sprint-count hidden></p>
-                  <ol class="sprint-steps" data-sprint-steps>
-                <li data-stop="plan" data-day="1" data-goals="a:backlog b:backlog c:backlog">
-                  <strong>The client sets the goals</strong>
-                  <span>The person using the tool is the client. The Business Analyst writes what they asked for as goals, each with what counts as done.</span>
-                </li>
-                <li data-stop="plan" data-day="1" data-goals="a:ready b:ready c:backlog">
-                  <strong>Sprint Planning</strong>
-                  <span>Each team plans its sprint. Search and Dates are picked. Docs waits in the backlog.</span>
-                </li>
-                <li data-stop="research" data-day="1" data-goals="a:in_progress b:ready c:backlog">
-                  <strong>Research first</strong>
-                  <span>The Researcher reads the docs and the project map, then sends the Coder a brief for Search.</span>
-                </li>
-                <li data-stop="code" data-day="2" data-goals="a:in_progress b:in_progress c:backlog">
-                  <strong>Code in a separate worktree</strong>
-                  <span>The Coder builds Search in its own copy of the project and asks for a review. A Coder never pushes.</span>
-                </li>
-                <li data-stop="review" data-day="3" data-goals="a:review b:in_progress c:backlog">
-                  <strong>Another team reviews</strong>
-                  <span>A Reviewer reads the change like a pull request. No team judges its own work.</span>
-                </li>
-                <li data-stop="qa" data-day="4" data-goals="a:qa b:review c:backlog">
-                  <strong>QA looks for faults</strong>
-                  <span>QA tests Search and finds one: an empty search box breaks the page.</span>
-                </li>
-                <li data-stop="code" data-day="5" data-goals="a:in_progress b:review c:backlog" data-sent-back>
-                  <strong>Sent back, with a reason</strong>
-                  <span>The hand-off says what broke and returns Search to a Coder. It goes back on the board as well.</span>
-                </li>
-                <li data-stop="review" data-day="6" data-goals="a:review b:qa c:backlog">
-                  <strong>Fixed and reviewed again</strong>
-                  <span>The fix takes the same route as the first try. No step is skipped.</span>
-                </li>
-                <li data-stop="qa" data-day="7" data-goals="a:qa b:security c:backlog">
-                  <strong>QA passes it</strong>
-                  <span>Search passes this time, and QA hands it to Security.</span>
-                </li>
-                <li data-stop="security" data-day="8" data-goals="a:security b:done c:backlog">
-                  <strong>Security signs it off</strong>
-                  <span>The Security Engineer runs code analysis and scans for dependency problems and leaked secrets, then signs clear or blocked.</span>
-                </li>
-                <li data-stop="approve" data-day="9" data-goals="a:done b:done c:backlog">
-                  <strong>The sign-off chain</strong>
-                  <span>A teammate checks Search and the team lead signs it done. The Business Analyst then confirms it meets the goal.</span>
-                </li>
-                <li data-stop="approve" data-day="10" data-goals="a:done b:done c:backlog">
-                  <strong>Sprint Review</strong>
-                  <span>All the teams meet once and demo the finished features live.</span>
-                </li>
-                <li data-stop="approve" data-day="10" data-goals="a:done b:done c:backlog">
-                  <strong>The client decides</strong>
-                  <span>The Orchestrator presents a merge report. The client types <code>/devops push-ok</code>, or denies it with a reason that becomes new work.</span>
-                </li>
-                <li data-stop="learn" data-day="10" data-goals="a:done b:done c:backlog">
-                  <strong>Retrospective</strong>
-                  <span>Each team records what went well, what held it up, and at least one improvement.</span>
-                </li>
-                <li data-stop="plan" data-day="1" data-goals="a:done b:done c:ready">
-                  <strong>The next sprint</strong>
-                  <span>Docs moves up from the backlog and the loop starts again. It runs until the client types <code>/devops satisfied</code>.</span>
-                </li>
-                  </ol>
-                  <div class="sprint-controls" data-sprint-controls role="group" aria-label="Step through the sprint" hidden>
-                    <button class="btn btn-ghost" type="button" data-sprint-back>Back</button>
-                    <button class="btn btn-primary" type="button" data-sprint-play data-state="paused"><span class="sprint-play-icon" aria-hidden="true"></span><span data-sprint-play-label>Play</span></button>
-                    <button class="btn btn-ghost" type="button" data-sprint-next>Next</button>
-                  </div>
-                </div>
-              </div>
-              <div class="board" role="group" aria-label="Goal board">
-                <div class="board-column" data-board-state="backlog">
-                  <p class="board-name" id="board-backlog">Backlog</p>
-                  <ul class="board-cards" data-board-cards aria-labelledby="board-backlog"></ul>
-                </div>
-                <div class="board-column" data-board-state="ready">
-                  <p class="board-name" id="board-ready">Ready</p>
-                  <ul class="board-cards" data-board-cards aria-labelledby="board-ready"><li class="board-card" data-goal="c">Docs</li></ul>
-                </div>
-                <div class="board-column" data-board-state="in_progress">
-                  <p class="board-name" id="board-in_progress">In progress</p>
-                  <ul class="board-cards" data-board-cards aria-labelledby="board-in_progress"></ul>
-                </div>
-                <div class="board-column" data-board-state="review">
-                  <p class="board-name" id="board-review">Review</p>
-                  <ul class="board-cards" data-board-cards aria-labelledby="board-review"></ul>
-                </div>
-                <div class="board-column" data-board-state="qa">
-                  <p class="board-name" id="board-qa">QA</p>
-                  <ul class="board-cards" data-board-cards aria-labelledby="board-qa"></ul>
-                </div>
-                <div class="board-column" data-board-state="security">
-                  <p class="board-name" id="board-security">Security</p>
-                  <ul class="board-cards" data-board-cards aria-labelledby="board-security"></ul>
-                </div>
-                <div class="board-column" data-board-state="done">
-                  <p class="board-name" id="board-done">Done</p>
-                  <ul class="board-cards" data-board-cards aria-labelledby="board-done"><li class="board-card" data-goal="a">Search</li><li class="board-card" data-goal="b">Dates</li></ul>
-                </div>
-              </div>
-              <ol class="sprint-days" aria-label="The ten days of a sprint">
-                <li data-sprint-day data-meeting><span class="sprint-day-number"><span class="visually-hidden">Day </span>1</span><span class="visually-hidden">, Planning</span></li>
-                <li data-sprint-day><span class="sprint-day-number"><span class="visually-hidden">Day </span>2</span></li>
-                <li data-sprint-day data-meeting><span class="sprint-day-number"><span class="visually-hidden">Day </span>3</span><span class="visually-hidden">, Refinement</span></li>
-                <li data-sprint-day><span class="sprint-day-number"><span class="visually-hidden">Day </span>4</span></li>
-                <li data-sprint-day><span class="sprint-day-number"><span class="visually-hidden">Day </span>5</span></li>
-                <li data-sprint-day><span class="sprint-day-number"><span class="visually-hidden">Day </span>6</span></li>
-                <li data-sprint-day><span class="sprint-day-number"><span class="visually-hidden">Day </span>7</span></li>
-                <li data-sprint-day data-meeting><span class="sprint-day-number"><span class="visually-hidden">Day </span>8</span><span class="visually-hidden">, Refinement</span></li>
-                <li data-sprint-day><span class="sprint-day-number"><span class="visually-hidden">Day </span>9</span></li>
-                <li data-sprint-day data-meeting><span class="sprint-day-number"><span class="visually-hidden">Day </span>10</span><span class="visually-hidden">, Review and Retrospective</span></li>
-              </ol>
-              <p class="sprint-days-key">Meeting days: planning on 1, refinement on 3 and 8, review and retrospective on 10.</p>
-              <p class="visually-hidden" role="status" data-sprint-status></p>
-              <figcaption class="evidence-note">
-                The three goals and the days they move on are made up for this example. The board’s
-                columns, the hand-offs and the meeting days follow the project’s own
-                <a href="https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/blob/99a46472327cdfd4c5e79f102a08f06713132b6a/skills/devops-multi-agent-team/references/board.md">board</a>,
-                <a href="https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/blob/99a46472327cdfd4c5e79f102a08f06713132b6a/skills/devops-multi-agent-team/references/handoff-payloads.md">hand-off</a> and
-                <a href="https://github.com/BPForbes/Devops-Multi-Agent-Team-Skill/blob/99a46472327cdfd4c5e79f102a08f06713132b6a/skills/devops-multi-agent-team/references/scrum-meetings.md">meeting</a> rules at commit
-                <code>99a4647</code>. Every team also holds a Daily Scrum each day.
-              </figcaption>
-            </figure>
           </section>
 
           <section aria-labelledby="dt-roles-title">
