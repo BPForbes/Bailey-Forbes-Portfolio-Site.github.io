@@ -797,6 +797,10 @@ html:not(.js) .nav-links {
 
 @media (min-width: 56rem) {
   .nav-toggle {
+    margin-right: calc(var(--space-5) * -1);
+  }
+
+  .nav-toggle-icon {
     display: none;
   }
 
@@ -1726,7 +1730,7 @@ section {
 }
 
 /* What stands in a night part stands before the stars. */
-.space > :not(.stars, .route, .ship) {
+.space > :is(.opening-grid, .approach, .wrap) {
   position: relative;
 }
 
@@ -1960,6 +1964,124 @@ section {
   .station .choice:has(> :checked) {
     outline: 3px solid Highlight;
   }
+}
+
+/* ----------------------------------------------------- night on a page -- */
+
+/* The top of a project's page is the sky you arrive through, and its foot the
+   sky you leave by. Both sit in the page's column and paint to the window's edges. */
+main {
+  overflow-x: clip;
+}
+
+.night-band {
+  --arc: clamp(1.75rem, 5vw, 5rem);
+  position: relative;
+  background: var(--night);
+  box-shadow: 0 0 0 100vmax var(--night);
+  clip-path: inset(0 -100vmax);
+}
+
+/* What stands in the night, and not the band: its horizon has the page's own colour. */
+.night-band > * {
+  color-scheme: dark;
+  color: var(--text);
+}
+
+/* The horizon of the ground below it, or above it. */
+.night-band::after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  left: 50%;
+  width: 100vw;
+  height: var(--arc);
+  margin-left: -50vw;
+  border-top: 3px solid var(--limb);
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  background: var(--surface-page);
+}
+
+.page-hero.night-band {
+  padding-bottom: calc(var(--arc) + var(--space-8));
+}
+
+.hero-world {
+  display: block;
+  width: 7rem;
+  height: 7rem;
+  margin-bottom: var(--space-4);
+}
+
+.system {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5) var(--space-6);
+  margin-top: var(--space-6);
+}
+
+.system img {
+  width: 4.25rem;
+  height: 4.25rem;
+}
+
+.system > :nth-child(3n + 1) {
+  width: 6rem;
+  height: 6rem;
+}
+
+@media (min-width: 56rem) {
+  .hero-world {
+    width: 10rem;
+    height: 10rem;
+  }
+
+  .system {
+    justify-content: space-between;
+    margin-top: var(--space-7);
+  }
+
+  .system img {
+    width: 6.5rem;
+    height: 6.5rem;
+  }
+
+  .system > :nth-child(3n + 1) {
+    width: 9rem;
+    height: 9rem;
+  }
+
+  .system > :nth-child(even) {
+    translate: 0 1.75rem;
+  }
+}
+
+.ledger-world {
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-right: var(--space-3);
+  vertical-align: -0.55rem;
+}
+
+.onward.night-band {
+  margin-bottom: 0;
+  padding-block: calc(var(--arc) + var(--space-7)) var(--space-8);
+  border-top: 0;
+}
+
+.onward.night-band::after {
+  top: -1px;
+  bottom: auto;
+  border-top: 0;
+  border-bottom: 3px solid var(--limb);
+  border-radius: 0 0 50% 50% / 0 0 100% 100%;
+}
+
+.onward img {
+  width: 7rem;
+  height: 7rem;
+  margin-bottom: var(--space-3);
 }
 
 /* -------------------------------------------------------------- star map -- */
@@ -4348,20 +4470,19 @@ body.guest-overlay-open {
 /* -------------------------------------------------------------- timeline -- */
 
 /*
- * A project's history, five commits at a time (src/timeline.ts): a line, and a
- * mark on it for each commit. The mark of the open one is filled in blue.
+ * A project's history, five commits at a time (src/timeline.ts), as a
+ * constellation: a star for each commit, joined in order. A release is a large
+ * star, a change a small one, and the open one is blue with a ring round it.
  * Everything inside a row's button is a span, so the layout of a row is decided
  * here.
  */
 .tl-graph {
+  color-scheme: dark;
   position: relative;
-}
-
-.tl-graph::before {
-  content: "";
-  position: absolute;
-  inset: var(--space-4) auto var(--space-4) calc(0.875rem - 1px);
-  border-left: 2px solid var(--border);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--night);
+  color: var(--text);
 }
 
 .tl-list {
@@ -4386,7 +4507,7 @@ body.guest-overlay-open {
 
 .tl-node {
   display: grid;
-  grid-template-columns: 1.75rem minmax(0, 1fr);
+  grid-template-columns: 3rem minmax(0, 1fr);
   column-gap: var(--space-4);
   width: 100%;
   min-height: 3.75rem;
@@ -4399,41 +4520,69 @@ body.guest-overlay-open {
   cursor: pointer;
 }
 
-/* A mark on the line: a ring for a change, a solid mark for a release. */
+/* The stars stand left and right in turn. --star is how far in one is, and --to
+   how far the next. The line between them is a diagonal of the box they span,
+   which is as tall as the row, so it is right whatever the row holds. */
+.tl-item { --star: 0.625rem; --to: 2.125rem; --slant: bottom left; }
+.tl-item:nth-child(even) { --star: 2.125rem; --to: 0.625rem; --slant: bottom right; }
+
+.tl-item:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 1.5rem;
+  left: 0.625rem;
+  width: 1.5rem;
+  height: 100%;
+  background: linear-gradient(
+    to var(--slant),
+    transparent calc(50% - 1px),
+    var(--border-interactive) calc(50% - 0.5px),
+    var(--border-interactive) calc(50% + 0.5px),
+    transparent calc(50% + 1px)
+  );
+  pointer-events: none;
+}
+
 .tl-mark {
   grid-row: 1 / span 2;
   position: relative;
   display: block;
 }
 
+/* Drawn with their borders, so they are there in forced colours too. */
 .tl-mark::before {
+  --r: 0.1875rem;
   content: "";
   position: absolute;
-  top: 0.5rem;
-  left: 50%;
-  width: 0.625rem;
-  height: 0.625rem;
-  margin-left: -0.3125rem;
-  border: 2px solid var(--border-interactive);
+  top: calc(0.75rem - var(--r));
+  left: calc(var(--star) - var(--r));
+  border: var(--r) solid var(--text);
   border-radius: 50%;
-  background: var(--surface-page);
 }
 
 .tl-item[data-kind="release"] .tl-mark::before {
-  background: var(--border-interactive);
+  --r: 0.34375rem;
 }
 
 .tl-item[data-kind="prerelease"] .tl-mark::before {
-  background: linear-gradient(90deg, var(--border-interactive) 50%, transparent 50%);
+  --r: 0.34375rem;
+  border-style: dotted;
 }
 
-/* Drawn with its border, so it is there in forced colours too. */
 .tl-item[data-current="true"] .tl-mark::before {
-  top: 0.375rem;
-  width: 0;
-  height: 0;
-  margin-left: -0.4375rem;
-  border: 0.4375rem solid var(--accent);
+  --r: 0.40625rem;
+  border-color: var(--accent);
+}
+
+.tl-item[data-current="true"] .tl-mark::after {
+  content: "";
+  position: absolute;
+  top: -0.125rem;
+  left: calc(var(--star) - 0.875rem);
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1.5px solid var(--accent);
+  border-radius: 50%;
 }
 
 .tl-head {
@@ -4489,7 +4638,7 @@ body.guest-overlay-open {
   flex-wrap: wrap;
   gap: 0 var(--space-5);
   margin-top: calc(var(--space-3) * -1);
-  padding-left: calc(1.75rem + var(--space-4));
+  padding-left: calc(3rem + var(--space-4));
 }
 
 .tl-item:not([data-current="true"]) > .tl-actions {
@@ -4523,7 +4672,7 @@ body.guest-overlay-open {
 }
 
 .tl-rocketd {
-  margin: 0 0 var(--space-4) calc(1.75rem + var(--space-4));
+  margin: 0 0 var(--space-4) calc(3rem + var(--space-4));
   padding: var(--space-4);
   border: var(--rule) solid var(--edge);
   border-radius: var(--radius-sm);

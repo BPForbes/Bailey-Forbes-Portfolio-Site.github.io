@@ -1,0 +1,46 @@
+<!DOCTYPE html><meta charset="utf-8"><title>check</title>
+<style>body{margin:0;background:#777;font:14px/1.4 monospace;color:#000}iframe{border:0;background:#fff;display:block}pre{background:#fff;margin:0;padding:8px;white-space:pre-wrap}#row{display:flex;gap:8px}</style>
+<div id="row"></div><pre id="out"></pre>
+<script type="module">
+const q=new URLSearchParams(location.search), out=document.getElementById("out"), row=document.getElementById("row");
+const say=(t)=>{out.textContent+=t+"\n"}, wait=(ms)=>new Promise(r=>setTimeout(r,ms));
+const prefs={}; if(q.get("theme"))prefs.theme=q.get("theme"); if(q.get("motion"))prefs.motion=q.get("motion"); if(q.get("text"))prefs.text=q.get("text"); if(q.get("contrast"))prefs.contrast=q.get("contrast");
+localStorage.setItem("bf-display",JSON.stringify(prefs));
+const open=(p,w,h)=>new Promise((done)=>{const f=document.createElement("iframe");f.width=w;f.height=h;f.src=p;f.onload=()=>done(f);row.append(f)});
+const run=q.get("run")||"show";
+if(run==="show"){
+  const [w,h]=[+(q.get("w")||390),+(q.get("h")||844)];
+  for(const y of (q.get("y")||"0").split(",")){
+    const f=await open(q.get("p")||"/home/",w,h); const d=f.contentDocument;
+    await wait(400);
+    if(q.get("sel")) d.querySelector(q.get("sel"))?.click();
+    await wait(300);
+    const el=isNaN(y)?d.querySelector(y):null;
+    f.contentWindow.scrollTo({top:el?el.getBoundingClientRect().top+f.contentWindow.scrollY-+(q.get("off")||80):+y,behavior:"instant"});
+  }
+}
+if(run==="wide"){
+  for(const p of ["/home/","/projects/","/projects/keyquorum/","/projects/flinstone/","/projects/qpu/","/projects/homework-central/","/projects/devops-team/","/projects/mitm-lab/","/projects/emr/"])
+   for(const w of [320,390,600,900,1280]){
+    row.replaceChildren(); const f=await open(p,w,800); await wait(350);
+    const d=f.contentDocument, r=d.documentElement;
+    f.contentWindow.scrollTo(500,0); const over=f.contentWindow.scrollX; 
+    const small=[...d.querySelectorAll("a,button,input,label")].filter(e=>{const b=e.getBoundingClientRect();return e.checkVisibility()&&b.width>1&&(b.height<24||b.width<24)&&getComputedStyle(e).display!=="inline"&&!e.closest(".visually-hidden,.skip-link")}).map(e=>e.className||e.textContent.trim().slice(0,20));
+    say(`${p} ${w}: sideways ${over}px${small.length?" small: "+[...new Set(small)].join("|"):""}`);
+  }
+  say("DONE");
+}
+if(run==="perf"){
+  for(const [w,h] of [[390,844],[1280,800]]){
+    row.replaceChildren(); const f=await open("/home/",w,h); await wait(1200); const W=f.contentWindow;
+    const max=W.document.documentElement.scrollHeight-h; const times=[]; let last=performance.now(), y=0;
+    await new Promise(done=>{const tick=(now)=>{times.push(now-last);last=now;y+=22;W.scrollTo({top:y,behavior:"instant"});y<max?requestAnimationFrame(tick):done()};requestAnimationFrame(tick)});
+    times.shift(); times.sort((a,b)=>a-b); say(`${w}x${h}: ${times.length} frames, median ${times[times.length>>1].toFixed(1)} ms, p95 ${times[Math.floor(times.length*.95)].toFixed(1)}, p99 ${times[Math.floor(times.length*.99)].toFixed(1)}, worst ${times.at(-1).toFixed(1)}, over 34 ms: ${times.filter(t=>t>34).length}`);
+    const link=[...W.document.querySelectorAll('.map a')].find(a=>a.hash==="#contact"); const j=[]; last=performance.now(); let go=true;
+    const jt=(now)=>{j.push(now-last);last=now;if(go)requestAnimationFrame(jt)}; W.scrollTo({top:0,behavior:"instant"}); await wait(300); last=performance.now(); requestAnimationFrame(jt); const t0=performance.now(); link.click();
+    await wait(60); while(W.document.documentElement.hasAttribute("data-jump")||performance.now()-t0<300) await wait(10); go=false; const took=performance.now()-t0; j.sort((a,b)=>a-b);
+    say(`  jump: ${took.toFixed(0)} ms, ${j.length} frames, p95 ${j[Math.floor(j.length*.95)].toFixed(1)}, worst ${j.at(-1).toFixed(1)}; landed at ${W.location.hash} ${W.document.querySelector("#contact").getBoundingClientRect().top.toFixed(0)}px; focus ${W.document.activeElement.id||W.document.activeElement.tagName}`);
+  }
+  say("DONE");
+}
+</script>
