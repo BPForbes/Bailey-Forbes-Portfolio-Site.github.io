@@ -177,7 +177,7 @@ export function header(page, { exact = false } = {}) {
       <div class="nav-tools">
         <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-sheet">
           <span class="nav-toggle-icon" aria-hidden="true">${BARS}${XMARK}</span>
-          Menu
+          <span class="nav-toggle-menu">Menu</span><span class="nav-toggle-map">Star map</span>
         </button>
         <nav aria-label="Primary">
           <ul class="nav-links" id="site-nav">

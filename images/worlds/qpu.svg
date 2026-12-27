@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs><clipPath id="c"><circle cx="100" cy="100" r="78"/></clipPath></defs>
+  <circle cx="100" cy="100" r="78" fill="#fbfcfe"/>
+  <g clip-path="url(#c)"><ellipse cx="100" cy="100" rx="78" ry="24" fill="none" stroke="#8d9ab0" stroke-width="4" stroke-dasharray="9 8"/><ellipse cx="100" cy="100" rx="26" ry="78" fill="none" stroke="#8d9ab0" stroke-width="4"/><g transform="rotate(12 100 100)"><path d="M139.0 32.5A78 78 0 0 1 61.0 167.5A103.0 103.0 0 0 0 139.0 32.5Z" fill="#cfd7e3"/></g></g>
+  <circle cx="100" cy="100" r="78" fill="none" stroke="#16233d" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M100 6V194" stroke="#16233d" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+  <path d="M100 100L146 48" stroke="#1f5fd0" stroke-width="9" stroke-linecap="round"/><path d="M158 34L152 62L132 44Z" fill="#1f5fd0" stroke="#1f5fd0" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="100" cy="100" r="9" fill="#1f5fd0" stroke="#16233d" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

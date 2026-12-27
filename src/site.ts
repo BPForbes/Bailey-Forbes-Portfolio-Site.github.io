@@ -12,8 +12,11 @@ import { holdPart } from "./address.js";
 import { publishedAt } from "./buildInfo.js";
 import { mountDecks } from "./deck.js";
 import { mountDisplayControl } from "./display.js";
-import { createSheet } from "./sheet.js";
+import { mountStarMap } from "./star-map.js";
 import { mountRocket } from "./rocket.js";
+import { mountShips } from "./ship.js";
+import { mountStars } from "./stars.js";
+import { mountJumps } from "./jump.js";
 import { mountNavMarker } from "./nav-marker.js";
 import { mountPickers } from "./picker.js";
 import { mountContactDetails } from "./contact-details.js";
@@ -58,50 +61,9 @@ if (footer) {
   }
 }
 
-// Before the nav sheet clones the links, so the copies carry the query too.
+// Before the links take on the topic filter's query, so the map's links carry it too.
+mountStarMap();
 mountTopicCarry();
-
-const toggle = document.querySelector<HTMLButtonElement>(".nav-toggle");
-const links = document.querySelector<HTMLElement>(".nav-links");
-if (toggle && links) {
-  /*
-   * The compact menu is a bottom sheet (src/sheet.ts), built from the same
-   * links the wide layout shows inline. The inline list stays in the page and
-   * is simply not displayed below 56rem; the sheet's copy is only in the DOM
-   * as a closed dialog until it is opened, so the page has one visible nav.
-   */
-  const sheet = createSheet({ id: "nav-sheet", title: "Menu" });
-  const list = document.createElement("ul");
-  list.className = "sheet-nav";
-  links.querySelectorAll<HTMLAnchorElement>("a").forEach((source) => {
-    const item = document.createElement("li");
-    const copy = source.cloneNode(true) as HTMLAnchorElement;
-    item.appendChild(copy);
-    list.appendChild(item);
-  });
-  const nav = document.createElement("nav");
-  nav.setAttribute("aria-label", "Primary");
-  nav.appendChild(list);
-  sheet.body.appendChild(nav);
-
-  toggle.addEventListener("click", () => {
-    sheet.open(toggle, list.querySelector<HTMLAnchorElement>("[aria-current]") ?? list.querySelector("a"));
-  });
-
-  // A tapped destination must close the sheet, otherwise an in-page hash link
-  // leaves it covering the section it just scrolled to.
-  list.addEventListener("click", (event: MouseEvent) => {
-    if (event.target instanceof Element && event.target.closest("a")) {
-      sheet.close();
-    }
-  });
-
-  // The wide layer shows every link inline, so an open compact sheet has no
-  // meaning there. Left open, it would sit over a layout that has no menu.
-  window.matchMedia("(min-width: 56rem)").addEventListener("change", (event: MediaQueryListEvent) => {
-    if (event.matches) sheet.close();
-  });
-}
 
 mountNavMarker();
 
@@ -322,4 +284,7 @@ mountCarriedFilter();
 // After the filter, so a panel it hides on load is never the open one.
 mountPickers();
 mountRocket();
+mountStars();
+mountShips();
+mountJumps();
 partIsHeld();

@@ -12,8 +12,11 @@ import { holdPart } from "./address.js";
 import { publishedAt } from "./buildInfo.js";
 import { mountDecks } from "./deck.js";
 import { mountDisplayControl } from "./display.js";
-import { createSheet } from "./sheet.js";
+import { mountStarMap } from "./star-map.js";
 import { mountRocket } from "./rocket.js";
+import { mountShips } from "./ship.js";
+import { mountStars } from "./stars.js";
+import { mountJumps } from "./jump.js";
 import { mountNavMarker } from "./nav-marker.js";
 import { mountPickers } from "./picker.js";
 import { mountContactDetails } from "./contact-details.js";
@@ -46,35 +49,8 @@ if (footer) {
     line.hidden = false;
   }
 }
+mountStarMap();
 mountTopicCarry();
-const toggle = document.querySelector(".nav-toggle");
-const links = document.querySelector(".nav-links");
-if (toggle && links) {
-  const sheet = createSheet({ id: "nav-sheet", title: "Menu" });
-  const list = document.createElement("ul");
-  list.className = "sheet-nav";
-  links.querySelectorAll("a").forEach((source) => {
-    const item = document.createElement("li");
-    const copy = source.cloneNode(true);
-    item.appendChild(copy);
-    list.appendChild(item);
-  });
-  const nav = document.createElement("nav");
-  nav.setAttribute("aria-label", "Primary");
-  nav.appendChild(list);
-  sheet.body.appendChild(nav);
-  toggle.addEventListener("click", () => {
-    sheet.open(toggle, list.querySelector("[aria-current]") ?? list.querySelector("a"));
-  });
-  list.addEventListener("click", (event) => {
-    if (event.target instanceof Element && event.target.closest("a")) {
-      sheet.close();
-    }
-  });
-  window.matchMedia("(min-width: 56rem)").addEventListener("change", (event) => {
-    if (event.matches) sheet.close();
-  });
-}
 mountNavMarker();
 function isProjectId(value) {
   return Object.prototype.hasOwnProperty.call(PORTFOLIO.projects, value);
@@ -205,4 +181,7 @@ mountTopicFilters();
 mountCarriedFilter();
 mountPickers();
 mountRocket();
+mountStars();
+mountShips();
+mountJumps();
 partIsHeld();

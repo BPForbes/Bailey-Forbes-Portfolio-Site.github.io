@@ -1,7 +1,8 @@
 import { partInAddress } from "./address.js";
-import { projectAt, projectBetween, wentBack } from "./journey.js";
+import { isPlace, projectAt, projectBetween, wentBack } from "./journey.js";
 import { keepOpen, reopen } from "./keep-open.js";
 import { placeNavMarker } from "./nav-marker.js";
+import { nameWorld, warp, worldFor } from "./warp.js";
 const root = document.documentElement;
 const rule = document.head.appendChild(document.createElement("style"));
 const followChoice = () => {
@@ -74,6 +75,13 @@ function passClicks(trip) {
   root.addEventListener("click", onClick, true);
   trip.finished.then(done, done);
 }
+function isJump(kind, from, to) {
+  return kind === "push" && isPlace(from) && isPlace(to);
+}
+function worldHere(project) {
+  const own = Array.from(document.querySelectorAll(`[data-world="${project ?? ""}"]`)).find(seen);
+  return own ?? worldFor(partInAddress() ?? document.querySelector("main"));
+}
 function stepsOf(activation) {
   return activation?.navigationType === "traverse" ? activation.entry.index - (activation.from?.index ?? 0) : 0;
 }
@@ -87,6 +95,16 @@ window.addEventListener("pageswap", (event) => {
     return;
   }
   const project = projectBetween({ from: window.location.href, to, steps: stepsOf(event.activation) });
+  if (isJump(event.activation?.navigationType, window.location.href, to)) {
+    root.setAttribute("data-jump", "");
+    const unname = nameWorld(Array.from(document.querySelectorAll(`[data-world="${project ?? ""}"]`)).find(seen));
+    const done = () => {
+      unname();
+      root.removeAttribute("data-jump");
+    };
+    event.viewTransition.finished.then(done, done);
+    return;
+  }
   void carry(project, event.viewTransition.finished);
 });
 window.addEventListener("pagereveal", (event) => {
@@ -100,6 +118,12 @@ window.addEventListener("pagereveal", (event) => {
   const from = activation?.from?.url ?? document.referrer;
   if (!from) return;
   const to = window.location.href;
+  if (isJump(activation?.navigationType, from, to)) {
+    const unname = nameWorld(worldHere(projectBetween({ from, to, steps: 0 })));
+    event.viewTransition.finished.then(unname, unname);
+    warp(event.viewTransition);
+    return;
+  }
   const steps = stepsOf(activation);
   const next = document.querySelector(".onward-next");
   const nextIsWhereYouWere = next !== null && projectAt(next.href) !== void 0 && projectAt(next.href) === projectAt(from);

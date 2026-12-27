@@ -17,6 +17,11 @@ export function projectBetween({ from, to, steps }: Pick<Move, "from" | "to" | "
   return steps < 0 ? (projectAt(from) ?? projectAt(to)) : (projectAt(to) ?? projectAt(from));
 }
 
+/** One of the places on the star map: home, the projects, or a project. Not a release, not a file. */
+export function isPlace(url: string): boolean {
+  return /^\/(?:home|projects(?:\/[a-z0-9-]+)?)\/(?:index\.html)?$/.test(new URL(url).pathname);
+}
+
 const depth = (url: string): number =>
   new URL(url).pathname
     .replace(/index\.html$/, "")

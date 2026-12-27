@@ -24,6 +24,20 @@ function step(at, goal, speed, dt) {
   const next = speed + Math.min(limit, Math.max(-limit, wanted - speed));
   return [at + next * dt, next];
 }
+const ACROSS = [0.68, 0.3, 0.62, 0.36, 0.72, 0.32, 0.5];
+const LEAN = 0.6;
+function onLine(dots, y) {
+  const first = dots[0];
+  if (!first) return [0, 0];
+  if (y <= first.y) return [first.x, 0];
+  for (let index = 1; index < dots.length; index += 1) {
+    const [above, below] = [dots[index - 1], dots[index]];
+    if (y > below.y) continue;
+    const part = (y - above.y) / (below.y - above.y || 1);
+    return [above.x + (below.x - above.x) * part, Math.atan2(above.x - below.x, below.y - above.y) * 180 / Math.PI];
+  }
+  return [dots[dots.length - 1].x, 0];
+}
 function createFlight(on) {
   let at = 0;
   let speed = 0;
@@ -90,9 +104,9 @@ function mountRocket() {
   const root = document.querySelector("[data-flight]");
   const sky = root?.querySelector("[data-sky]");
   const rocket = root?.querySelector("[data-rocket]");
-  const stars = root?.querySelector("[data-sky-stars]");
+  const chart = root?.querySelector("[data-sky-chart]");
   const pad = root?.querySelector("[data-sky-pad]");
-  if (!root || !sky || !rocket || !stars || !pad) return;
+  if (!root || !sky || !rocket || !chart || !pad) return;
   const radios = Array.from(root.querySelectorAll('input[name="stop"]'));
   const stops = radios.map((radio) => radio.closest("label")).filter((label) => label !== null);
   if (stops.length === 0 || stops.length !== radios.length) return;
@@ -105,6 +119,21 @@ function mountRocket() {
     return stop ? stop.offsetTop - sky.offsetTop + (stop.offsetHeight - rocket.offsetHeight) / 2 : 0;
   };
   const ground = () => place(stops.reduce((low, stop, index) => stop.hidden ? low : index, 0));
+  let dots = [];
+  const plot = () => {
+    const left = stops.flatMap((stop, index) => stop.hidden ? [] : [index]);
+    dots = left.map((index) => ({ x: (ACROSS[index % ACROSS.length] ?? 0.5) * sky.offsetWidth, y: place(index) + rocket.offsetHeight / 2 }));
+    const lines = dots.map(({ x, y }) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L");
+    chart.innerHTML = `<path class="chart-line" d="M${lines}" />` + dots.map(({ x, y }, index) => `<circle class="chart-star" data-stop="${left[index]}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" />`).join("") + `<circle class="chart-here" r="${(rocket.offsetHeight * 0.72).toFixed(1)}" />`;
+    const last = dots[dots.length - 1];
+    if (last) pad.style.transform = `translate3d(${last.x.toFixed(2)}px, ${(last.y + rocket.offsetHeight / 2).toFixed(2)}px, 0)`;
+  };
+  const mark = (at) => {
+    const [x] = onLine(dots, at + rocket.offsetHeight / 2);
+    const ring = chart.querySelector(".chart-here");
+    ring?.setAttribute("cx", x.toFixed(1));
+    ring?.setAttribute("cy", (at + rocket.offsetHeight / 2).toFixed(1));
+  };
   const nearest = (at) => {
     let best = chosen();
     stops.forEach((stop, index) => {
@@ -117,14 +146,17 @@ function mountRocket() {
   };
   const flight = createFlight({
     draw(at, speed) {
-      rocket.style.transform = `translate3d(0, ${at.toFixed(2)}px, 0)`;
+      const [x, slope] = onLine(dots, at + rocket.offsetHeight / 2);
+      const lean = slope * LEAN * Math.min(1, Math.abs(speed) / (TOP_SPEED / 2));
+      rocket.style.transform = `translate3d(${(x - rocket.offsetWidth / 2).toFixed(2)}px, ${at.toFixed(2)}px, 0) rotate(${lean.toFixed(1)}deg)`;
       rocket.style.setProperty("--thrust", thrust(speed).toFixed(3));
-      stars.style.transform = `translate3d(0, ${(-at / 6).toFixed(2)}px, 0)`;
       if (root.hasAttribute("data-moving")) light(nearest(at));
     },
     moving(yes) {
       root.toggleAttribute("data-moving", yes);
-      if (!yes) light(void 0);
+      if (yes) return;
+      light(void 0);
+      mark(flight.at);
     }
   });
   root.addEventListener("change", () => {
@@ -186,7 +218,7 @@ function mountRocket() {
   rocket.addEventListener("pointercancel", letGo);
   rocket.addEventListener("dragstart", (event) => event.preventDefault());
   const settle = () => {
-    pad.style.transform = `translate3d(0, ${(ground() + rocket.offsetHeight).toFixed(2)}px, 0)`;
+    plot();
     if (held) return;
     const goal = place(chosen());
     if (flight.busy) flight.to(goal);
@@ -222,6 +254,8 @@ function onFirstSight(sky, run) {
   return true;
 }
 export {
+  ROCKET,
   mountRocket,
+  onLine,
   step
 };

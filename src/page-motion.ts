@@ -9,11 +9,15 @@
  * It is a classic script in the head (tools/page-shell.mjs), because
  * `pagereveal` fires before the first paint and a module would miss it.
  * Without it, or in a browser that has no page transitions, a link is a link.
+ *
+ * A link from one place to another is a jump through hyperspace (src/warp.ts).
+ * Back and forward are the short step they were, with the name and the picture.
  */
 import { partInAddress } from "./address.js";
-import { projectAt, projectBetween, wentBack } from "./journey.js";
+import { isPlace, projectAt, projectBetween, wentBack } from "./journey.js";
 import { keepOpen, reopen } from "./keep-open.js";
 import { placeNavMarker } from "./nav-marker.js";
+import { nameWorld, warp, worldFor } from "./warp.js";
 
 /** The part of the Navigation API this reads. TypeScript's DOM types stop short of it. */
 interface WithNavigation {
@@ -127,6 +131,17 @@ function passClicks(trip: ViewTransition): void {
   trip.finished.then(done, done);
 }
 
+/** A link from one place on the star map to another is a jump. Back and forward are steps, and stay short. */
+function isJump(kind: string | undefined, from: string, to: string): boolean {
+  return kind === "push" && isPlace(from) && isPlace(to);
+}
+
+/** The drawing of a project's planet that is on the screen, or of the part this page opens on. */
+function worldHere(project: string | undefined): HTMLElement | undefined {
+  const own = Array.from(document.querySelectorAll<HTMLElement>(`[data-world="${project ?? ""}"]`)).find(seen);
+  return own ?? worldFor(partInAddress() ?? document.querySelector("main"));
+}
+
 /** How far the browser's own history moved, or 0 when a link was followed. */
 function stepsOf(activation: NavigationActivation | null | undefined): number {
   return activation?.navigationType === "traverse" ? activation.entry.index - (activation.from?.index ?? 0) : 0;
@@ -144,6 +159,17 @@ window.addEventListener("pageswap", (event) => {
     return;
   }
   const project = projectBetween({ from: window.location.href, to, steps: stepsOf(event.activation) });
+  if (isJump(event.activation?.navigationType, window.location.href, to)) {
+    // The planet you picked comes along, and nothing else does.
+    root.setAttribute("data-jump", "");
+    const unname = nameWorld(Array.from(document.querySelectorAll<HTMLElement>(`[data-world="${project ?? ""}"]`)).find(seen));
+    const done = (): void => {
+      unname();
+      root.removeAttribute("data-jump");
+    };
+    event.viewTransition.finished.then(done, done);
+    return;
+  }
   void carry(project, event.viewTransition.finished);
 });
 
@@ -161,6 +187,12 @@ window.addEventListener("pagereveal", (event) => {
   const from = activation?.from?.url ?? document.referrer;
   if (!from) return;
   const to = window.location.href;
+  if (isJump(activation?.navigationType, from, to)) {
+    const unname = nameWorld(worldHere(projectBetween({ from, to, steps: 0 })));
+    event.viewTransition.finished.then(unname, unname);
+    warp(event.viewTransition);
+    return;
+  }
   const steps = stepsOf(activation);
   const next = document.querySelector<HTMLAnchorElement>(".onward-next");
   const nextIsWhereYouWere =

@@ -2,14 +2,18 @@ import { prefersReducedMotion } from "./display.js";
 import { choose } from "./picker.js";
 
 /**
- * The rocket in the Experience section, the only one on the site.
+ * The rocket in the Experience section. The career is a constellation: a star for
+ * each stop, joined in order, and the rocket flies along the lines.
  *
  * The stops are radio buttons and the stylesheet opens the one that is
  * chosen; src/picker.ts slides them where a stop opens in place. So this
  * module only flies the rocket: it lights the engine, climbs or comes back
- * down to the stop, always nose up, and shuts the engine off on arrival. The
- * stars go by more slowly than the rocket does. It can also be picked up and
- * dragged; let go, it settles at the nearest stop and chooses it.
+ * down to the stop, always nose up, and shuts the engine off on arrival. It can
+ * also be picked up and dragged; let go, it settles at the nearest stop and
+ * chooses it.
+ *
+ * Only the way up or down the page is flown. How far to the side the rocket is
+ * follows from that: it is on the line between two stars.
  *
  * One loop owns the position, so a new stop picked half way redirects a
  * moving rocket without a jump. It runs only while something moves. With
@@ -17,7 +21,7 @@ import { choose } from "./picker.js";
  */
 
 /** The drawing. Its box is the rocket itself: the flame hangs out below. */
-const ROCKET = `<svg class="rocket-art" viewBox="0 0 48 60" aria-hidden="true" focusable="false">
+export const ROCKET = `<svg class="rocket-art" viewBox="0 0 48 60" aria-hidden="true" focusable="false">
   <path class="rocket-flame" d="M16 57h16c0 9-4 13-8 19-4-6-8-10-8-19z" /><path class="rocket-core" d="M20 57h8c0 5-2 7-4 11-2-4-4-6-4-11z" />
   <path class="rocket-fin" d="M13 34 4 47v11l10-6zM35 34l9 13v11l-10-6z" />
   <path class="rocket-hull" d="M24 2c8 7 12 17 12 28 0 9-2 17-5 25H17c-3-8-5-16-5-25C12 19 16 9 24 2z" />
@@ -53,6 +57,30 @@ export function step(at: number, goal: number, speed: number, dt: number): [numb
   const limit = (Math.abs(wanted) > Math.abs(speed) ? PULL : BRAKE * 2) * dt;
   const next = speed + Math.min(limit, Math.max(-limit, wanted - speed));
   return [at + next * dt, next];
+}
+
+/** Where the stars stand across the sky, from the newest down, as a part of its width. */
+const ACROSS = [0.68, 0.3, 0.62, 0.36, 0.72, 0.32, 0.5];
+/** A rocket in flight leans along its line by this part of the line's own slope. */
+const LEAN = 0.6;
+
+export interface Dot {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** The place on the lines between `dots`, which go down the page, level with `y`: how far across, and how the line leans there, in degrees from upright. */
+export function onLine(dots: readonly Dot[], y: number): readonly [x: number, slope: number] {
+  const first = dots[0];
+  if (!first) return [0, 0];
+  if (y <= first.y) return [first.x, 0];
+  for (let index = 1; index < dots.length; index += 1) {
+    const [above, below] = [dots[index - 1]!, dots[index]!];
+    if (y > below.y) continue;
+    const part = (y - above.y) / (below.y - above.y || 1);
+    return [above.x + (below.x - above.x) * part, (Math.atan2(above.x - below.x, below.y - above.y) * 180) / Math.PI];
+  }
+  return [dots[dots.length - 1]!.x, 0];
 }
 
 /** One loop that owns the position of a rocket. */
@@ -145,9 +173,9 @@ export function mountRocket(): void {
   const root = document.querySelector<HTMLElement>("[data-flight]");
   const sky = root?.querySelector<HTMLElement>("[data-sky]");
   const rocket = root?.querySelector<HTMLElement>("[data-rocket]");
-  const stars = root?.querySelector<HTMLElement>("[data-sky-stars]");
+  const chart = root?.querySelector<SVGSVGElement>("[data-sky-chart]");
   const pad = root?.querySelector<HTMLElement>("[data-sky-pad]");
-  if (!root || !sky || !rocket || !stars || !pad) return;
+  if (!root || !sky || !rocket || !chart || !pad) return;
 
   const radios = Array.from(root.querySelectorAll<HTMLInputElement>('input[name="stop"]'));
   const stops = radios.map((radio) => radio.closest("label")).filter((label): label is HTMLLabelElement => label !== null);
@@ -167,6 +195,26 @@ export function mountRocket(): void {
   };
   /** The lowest stop that a topic filter has left: the launch pad is there. */
   const ground = (): number => place(stops.reduce((low, stop, index) => (stop.hidden ? low : index), 0));
+  /** The stars of the stops that are left, in pixels, and the lines between them. */
+  let dots: readonly Dot[] = [];
+  const plot = (): void => {
+    const left = stops.flatMap((stop, index) => (stop.hidden ? [] : [index]));
+    dots = left.map((index) => ({ x: (ACROSS[index % ACROSS.length] ?? 0.5) * sky.offsetWidth, y: place(index) + rocket.offsetHeight / 2 }));
+    const lines = dots.map(({ x, y }) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L");
+    chart.innerHTML =
+      `<path class="chart-line" d="M${lines}" />` +
+      dots.map(({ x, y }, index) => `<circle class="chart-star" data-stop="${left[index]}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" />`).join("") +
+      `<circle class="chart-here" r="${(rocket.offsetHeight * 0.72).toFixed(1)}" />`;
+    const last = dots[dots.length - 1];
+    if (last) pad.style.transform = `translate3d(${last.x.toFixed(2)}px, ${(last.y + rocket.offsetHeight / 2).toFixed(2)}px, 0)`;
+  };
+  /** A ring round the star the rocket is at. */
+  const mark = (at: number): void => {
+    const [x] = onLine(dots, at + rocket.offsetHeight / 2);
+    const ring = chart.querySelector(".chart-here");
+    ring?.setAttribute("cx", x.toFixed(1));
+    ring?.setAttribute("cy", (at + rocket.offsetHeight / 2).toFixed(1));
+  };
   const nearest = (at: number): number => {
     let best = chosen();
     stops.forEach((stop, index) => {
@@ -182,14 +230,17 @@ export function mountRocket(): void {
 
   const flight = createFlight({
     draw(at, speed) {
-      rocket.style.transform = `translate3d(0, ${at.toFixed(2)}px, 0)`;
+      const [x, slope] = onLine(dots, at + rocket.offsetHeight / 2);
+      const lean = slope * LEAN * Math.min(1, Math.abs(speed) / (TOP_SPEED / 2));
+      rocket.style.transform = `translate3d(${(x - rocket.offsetWidth / 2).toFixed(2)}px, ${at.toFixed(2)}px, 0) rotate(${lean.toFixed(1)}deg)`;
       rocket.style.setProperty("--thrust", thrust(speed).toFixed(3));
-      stars.style.transform = `translate3d(0, ${(-at / 6).toFixed(2)}px, 0)`;
       if (root.hasAttribute("data-moving")) light(nearest(at));
     },
     moving(yes) {
       root.toggleAttribute("data-moving", yes);
-      if (!yes) light(undefined);
+      if (yes) return;
+      light(undefined);
+      mark(flight.at);
     },
   });
 
@@ -260,7 +311,7 @@ export function mountRocket(): void {
 
   /** A new layout: a rocket on its way gets its new goal, one at rest is put there. */
   const settle = (): void => {
-    pad.style.transform = `translate3d(0, ${(ground() + rocket.offsetHeight).toFixed(2)}px, 0)`;
+    plot();
     if (held) return;
     const goal = place(chosen());
     if (flight.busy) flight.to(goal);

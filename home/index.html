@@ -46,7 +46,7 @@
       <div class="nav-tools">
         <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-sheet">
           <span class="nav-toggle-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 448 512" aria-hidden="true" focusable="false"><path d="M0 96C0 78.3 14.3 64 32 64l384 0c17.7 0 32 14.3 32 32s-14.3 32-32 32L32 128C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32l384 0c17.7 0 32 14.3 32 32s-14.3 32-32 32L32 288c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32L32 448c-17.7 0-32-14.3-32-32s14.3-32 32-32l384 0c17.7 0 32 14.3 32 32z"/></svg><svg class="icon" viewBox="0 0 384 512" aria-hidden="true" focusable="false"><path d="M342.6 150.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192 210.7 86.6 105.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L146.7 256 41.4 361.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192 301.3 297.4 406.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.3 256 342.6 150.6z"/></svg></span>
-          Menu
+          <span class="nav-toggle-menu">Menu</span><span class="nav-toggle-map">Star map</span>
         </button>
         <nav aria-label="Primary">
           <ul class="nav-links" id="site-nav">
@@ -70,10 +70,15 @@
     </div>
   </header>
 
-  <main id="main">
-    <section id="overview" class="opening" aria-labelledby="hero-title">
+  <main id="main" class="journey">
+    <section id="overview" class="opening space" aria-labelledby="hero-title" data-voyage>
+      <svg class="stars" data-stars="south" aria-hidden="true"></svg>
+      <svg class="route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <path class="route-wide" data-route d="M55 24C47 34 46 46 52 54C60 65 90 62 90 73C90 82 62 76 40 82C26 86 21 90 21 99" />
+        <path class="route-narrow" data-route d="M90 42C99 52 92 64 72 69C45 75 8 73 10 82C12 90 80 82 82 99" />
+      </svg>
       <div class="opening-grid">
-        <div class="opening-copy">
+        <div class="opening-copy" data-clear>
           <h1 id="hero-title">Bailey Forbes</h1>
           <p class="opening-line">A security professional with experience in software development.</p>
           <p class="opening-role">Currently working at Republic Bank as an <strong>Information Security Administrator</strong>.</p>
@@ -82,16 +87,26 @@
             <a class="btn btn-ghost" href="/bailey-forbes-resume.pdf" download="Bailey-Forbes-Resume.pdf">Download résumé</a>
           </div>
         </div>
-        <picture class="opening-portrait">
+        <picture class="opening-portrait" data-world="home" data-clear>
           <source media="(max-width: 55.99rem)" type="image/avif" srcset="/images/bailey-portrait-square-480.avif 480w, /images/bailey-portrait-square.avif 820w" sizes="100vw" width="820" height="820" />
           <source media="(max-width: 55.99rem)" type="image/webp" srcset="/images/bailey-portrait-square.webp" width="820" height="820" />
           <source type="image/avif" srcset="/images/bailey-portrait-wide-640.avif 640w, /images/bailey-portrait-wide.avif 1024w" sizes="46vw" />
           <img src="/images/bailey-portrait-wide.webp" alt="Bailey Forbes, smiling, in a navy suit and red tie" width="1024" height="1280" fetchpriority="high" />
         </picture>
       </div>
+      <div class="approach" aria-hidden="true">
+        <img src="/images/worlds/keyquorum.svg" alt="" width="200" height="200" data-pick="pick-keyquorum" decoding="async" />
+        <img src="/images/worlds/flinstone.svg" alt="" width="200" height="200" data-pick="pick-flinstone" decoding="async" />
+        <img src="/images/worlds/qpu.svg" alt="" width="200" height="200" data-pick="pick-qpu" decoding="async" />
+        <img src="/images/worlds/homework-central.svg" alt="" width="200" height="200" data-pick="pick-homework-central" decoding="async" />
+        <img src="/images/worlds/devops-team.svg" alt="" width="200" height="200" data-pick="pick-devops-team" decoding="async" />
+        <img src="/images/worlds/mitm-lab.svg" alt="" width="200" height="200" data-pick="pick-mitm" decoding="async" />
+        <img src="/images/worlds/emr.svg" alt="" width="200" height="200" data-pick="pick-emr" decoding="async" />
+      </div>
+      <div class="ship" data-ship aria-hidden="true"></div>
     </section>
 
-    <section id="projects" aria-labelledby="projects-title">
+    <section id="projects" class="ground" aria-labelledby="projects-title">
       <div class="wrap">
         <div class="section-head">
           <h2 id="projects-title">Projects</h2>
@@ -105,16 +120,17 @@
         <div class="picker picker-side" data-picker>
           <fieldset class="choices">
             <legend class="visually-hidden">Project</legend>
-            <label class="choice" style="--at: 1"><input class="radio" type="radio" name="project" id="pick-keyquorum" aria-controls="project-keyquorum" checked autocomplete="off" /><span>KeyQuorum</span></label>
-            <label class="choice" style="--at: 2"><input class="radio" type="radio" name="project" id="pick-flinstone" aria-controls="project-flinstone" autocomplete="off" /><span>Flinstone Kernel</span></label>
-            <label class="choice" style="--at: 3"><input class="radio" type="radio" name="project" id="pick-qpu" aria-controls="project-qpu" autocomplete="off" /><span>QPU</span></label>
-            <label class="choice" style="--at: 4"><input class="radio" type="radio" name="project" id="pick-homework-central" aria-controls="project-homework-central" autocomplete="off" /><span>Homework Central</span></label>
-            <label class="choice" style="--at: 5"><input class="radio" type="radio" name="project" id="pick-devops-team" aria-controls="project-devops-team" autocomplete="off" /><span>DevOps Multi-Agent Team</span></label>
-            <label class="choice" style="--at: 6"><input class="radio" type="radio" name="project" id="pick-mitm" aria-controls="project-mitm" autocomplete="off" /><span>Extending MiTM via reverse shells</span></label>
-            <label class="choice" style="--at: 7"><input class="radio" type="radio" name="project" id="pick-emr" aria-controls="project-emr" autocomplete="off" /><span>Electronic medical record</span></label>
+            <label class="choice" style="--at: 1"><input class="radio" type="radio" name="project" id="pick-keyquorum" aria-controls="project-keyquorum" checked autocomplete="off" /><img class="choice-world" src="/images/worlds/keyquorum.svg" alt="" width="200" height="200" data-world="keyquorum" decoding="async" /><span>KeyQuorum</span></label>
+            <label class="choice" style="--at: 2"><input class="radio" type="radio" name="project" id="pick-flinstone" aria-controls="project-flinstone" autocomplete="off" /><img class="choice-world" src="/images/worlds/flinstone.svg" alt="" width="200" height="200" data-world="flinstone" decoding="async" /><span>Flinstone Kernel</span></label>
+            <label class="choice" style="--at: 3"><input class="radio" type="radio" name="project" id="pick-qpu" aria-controls="project-qpu" autocomplete="off" /><img class="choice-world" src="/images/worlds/qpu.svg" alt="" width="200" height="200" data-world="qpu" decoding="async" /><span>QPU</span></label>
+            <label class="choice" style="--at: 4"><input class="radio" type="radio" name="project" id="pick-homework-central" aria-controls="project-homework-central" autocomplete="off" /><img class="choice-world" src="/images/worlds/homework-central.svg" alt="" width="200" height="200" data-world="homework-central" decoding="async" /><span>Homework Central</span></label>
+            <label class="choice" style="--at: 5"><input class="radio" type="radio" name="project" id="pick-devops-team" aria-controls="project-devops-team" autocomplete="off" /><img class="choice-world" src="/images/worlds/devops-team.svg" alt="" width="200" height="200" data-world="devops-team" decoding="async" /><span>DevOps Multi-Agent Team</span></label>
+            <label class="choice" style="--at: 6"><input class="radio" type="radio" name="project" id="pick-mitm" aria-controls="project-mitm" autocomplete="off" /><img class="choice-world" src="/images/worlds/mitm-lab.svg" alt="" width="200" height="200" data-world="mitm-lab" decoding="async" /><span>Extending MiTM via reverse shells</span></label>
+            <label class="choice" style="--at: 7"><input class="radio" type="radio" name="project" id="pick-emr" aria-controls="project-emr" autocomplete="off" /><img class="choice-world" src="/images/worlds/emr.svg" alt="" width="200" height="200" data-world="emr" decoding="async" /><span>Electronic medical record</span></label>
           </fieldset>
           <div class="panels" data-filter-group data-filter-noun="project" data-filter-empty="No projects use the selected topics.">
           <article data-filter-item data-newsletter-project="flinstone" class="panel project" id="project-flinstone" aria-labelledby="tile-flinstone" style="--at: 2">
+            <img class="panel-world" src="/images/worlds/flinstone.svg" alt="" width="200" height="200" data-world="flinstone" decoding="async" />
             <h3 id="tile-flinstone">Flinstone Kernel</h3>
             <p class="project-line">Portable C and Assembly kernel with versioned contracts, FAT32, identity, and a first-principles TCP/IP and Wi-Fi stack.</p>
             <div class="project-actions">
@@ -142,6 +158,7 @@
           </article>
 
           <article data-filter-item data-newsletter-project="qpu" class="panel project" id="project-qpu" aria-labelledby="tile-qpu" style="--at: 3">
+            <img class="panel-world" src="/images/worlds/qpu.svg" alt="" width="200" height="200" data-world="qpu" decoding="async" />
             <h3 id="tile-qpu">QPU</h3>
             <p class="project-line">A quantum instruction language and compiler on a physics engine with density matrices, noise, and pulse timing, in a browser workbench.</p>
             <div class="project-actions">
@@ -162,6 +179,7 @@
           </article>
 
           <article data-filter-item data-newsletter-project="keyquorum" class="panel project" id="project-keyquorum" aria-labelledby="tile-keyquorum" style="--at: 1">
+            <img class="panel-world" src="/images/worlds/keyquorum.svg" alt="" width="200" height="200" data-world="keyquorum" decoding="async" />
             <h3 id="tile-keyquorum">KeyQuorum</h3>
             <p class="project-line">Hardware-key file sharing: recursive M-of-N trees, PIN windows, sealed mailbox envelopes, and a CLI that refuses to take secrets as argv.</p>
             <div class="project-actions">
@@ -189,6 +207,7 @@
           </article>
 
           <article data-filter-item data-newsletter-project="homework-central" class="panel project" id="project-homework-central" aria-labelledby="tile-hc" style="--at: 4">
+            <img class="panel-world" src="/images/worlds/homework-central.svg" alt="" width="200" height="200" data-world="homework-central" decoding="async" />
             <h3 id="tile-hc">Homework Central</h3>
             <p class="project-line">C#/.NET 10, React, PostgreSQL, and Docker that replaced Discord for a 16,000-member education community: bitmask auth, rooms, tickets, and an on-box moderation net.</p>
             <div class="project-actions">
@@ -215,6 +234,7 @@
           </article>
 
           <article data-filter-item data-newsletter-project="devops-team" class="panel project" id="project-devops-team" aria-labelledby="tile-devops" style="--at: 5">
+            <img class="panel-world" src="/images/worlds/devops-team.svg" alt="" width="200" height="200" data-world="devops-team" decoding="async" />
             <h3 id="tile-devops">DevOps Multi-Agent Team</h3>
             <p class="project-line">A coding assistant that works like a DevOps team: twelve agent roles in Agile sprints, checked hand-offs, and a client who approves every push.</p>
             <div class="project-actions">
@@ -248,6 +268,7 @@
           </article>
 
           <article data-filter-item class="panel project" id="project-emr" aria-labelledby="tile-emr" style="--at: 7">
+            <img class="panel-world" src="/images/worlds/emr.svg" alt="" width="200" height="200" data-world="emr" decoding="async" />
             <h3 id="tile-emr">Electronic medical record</h3>
             <p class="project-line">Hospital EMR for 26 locations: planning, a PoC, front end, staff side, a HIPAA pass, and a May handoff.</p>
             <div class="project-actions">
@@ -274,6 +295,7 @@
           </article>
 
           <article data-filter-item class="panel project" id="project-mitm" aria-labelledby="tile-mitm" style="--at: 6">
+            <img class="panel-world" src="/images/worlds/mitm-lab.svg" alt="" width="200" height="200" data-world="mitm-lab" decoding="async" />
             <h3 id="tile-mitm">Extending MiTM via reverse shells</h3>
             <p class="project-line">Security research with Deecon Precht: a reverse shell extends a local ARP-spoofing MiTM attack past its own network segment, run on an isolated private network, with the detection and prevention that stop it.</p>
             <div class="project-actions">
@@ -304,15 +326,16 @@
       </div>
     </section>
 
-    <section id="experience" class="band" aria-labelledby="experience-title">
+    <section id="experience" class="space" aria-labelledby="experience-title">
+      <svg class="stars" data-stars="north" aria-hidden="true"></svg>
       <div class="wrap">
-        <div class="section-head">
+        <div class="section-head" data-clear>
           <h2 id="experience-title">Experience</h2>
           <p>Information security at Republic Bank today. Before that, production finance systems, then an independent platform migration I led.</p>
         </div>
 
-        <p class="flight-hint">Pick a stop, or <span class="by-mouse">drag the rocket</span><span class="by-touch">hold the rocket and drag it</span>.</p>
-        <div class="flight" data-flight data-picker>
+        <p class="flight-hint" data-clear>Pick a stop, or <span class="by-mouse">drag the rocket</span><span class="by-touch">hold the rocket and drag it</span>.</p>
+        <div class="flight" data-flight data-picker data-clear>
           <div class="stops" role="radiogroup" aria-label="Career stop">
             <label class="stop" style="--stop: 1"><input class="radio" type="radio" name="stop" id="stop-now" aria-controls="stop-panel-now" checked autocomplete="off" /><span class="stop-year">Now</span><span class="stop-name">Republic Bank &amp; Trust Company</span></label>
             <label class="stop" style="--stop: 2"><input class="radio" type="radio" name="stop" id="stop-2026" aria-controls="role-homework-central-migration" autocomplete="off" /><span class="stop-year">2026</span><span class="stop-name">Homework Central</span></label>
@@ -324,7 +347,7 @@
           </div>
 
           <div class="sky" data-sky aria-hidden="true">
-            <div class="sky-stars" data-sky-stars></div>
+            <svg class="sky-chart" data-sky-chart data-world="experience"></svg>
             <div class="sky-pad" data-sky-pad></div>
             <div class="rocket" data-rocket></div>
           </div>
@@ -449,7 +472,7 @@
           </div>
         </div>
 
-        <dl class="stat-list">
+        <dl class="stat-list" data-clear>
           <div>
             <dt>16,000</dt>
             <dd>Discord members the Homework Central platform was built to replace</dd>
@@ -467,7 +490,7 @@
             <dd>Core kernel releases, 4.0.0 through <span data-project-version="flinstone">5.2.2</span>, each with migration notes</dd>
           </div>
         </dl>
-        <p class="source-note">
+        <p class="source-note" data-clear>
           Figures are from my
           <a href="/bailey-forbes-resume.pdf">résumé</a>
           and the public
@@ -478,13 +501,14 @@
       </div>
     </section>
 
-    <section id="skills" aria-labelledby="skills-title">
+    <section id="skills" class="space" aria-labelledby="skills-title">
+      <svg class="stars" data-stars="east" aria-hidden="true"></svg>
       <div class="wrap">
-        <div class="section-head">
+        <div class="section-head" data-clear>
           <h2 id="skills-title">Skills</h2>
         </div>
-        <div class="picker" data-picker="in-order">
-          <fieldset class="choices">
+        <div class="picker" data-picker="in-order" data-clear>
+          <fieldset class="choices station" data-world="skills">
             <legend class="visually-hidden">Kind of skill</legend>
             <label class="choice"><input class="radio" type="radio" name="skill" id="skill-1" aria-controls="skill-list-1" checked autocomplete="off" /><span>Languages</span></label>
             <label class="choice"><input class="radio" type="radio" name="skill" id="skill-2" aria-controls="skill-list-2" autocomplete="off" /><span>Web and APIs</span></label>
@@ -501,7 +525,16 @@
       </div>
     </section>
 
-    <section id="about" aria-labelledby="about-title">
+    <div class="leg space" data-voyage data-lands="0.7" aria-hidden="true">
+      <svg class="route" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <path class="route-wide" data-route d="M88 -6C86 30 60 20 48 42C40 58 76 50 76 97" />
+        <path class="route-narrow" data-route d="M80 -6C90 30 30 20 26 48C24 70 70 60 70 97" />
+      </svg>
+      <img class="leg-earth" src="/images/worlds/earth.svg" alt="" width="200" height="200" loading="lazy" decoding="async" />
+      <div class="ship" data-ship></div>
+    </div>
+
+    <section id="about" class="ground moon" aria-labelledby="about-title">
       <div class="wrap">
         <div class="section-head">
           <h2 id="about-title">Off the clock</h2>
@@ -653,7 +686,17 @@
       </div>
     </section>
 
-    <section id="contact" class="band" aria-labelledby="contact-title">
+    <div class="leg space" data-voyage data-lands="0.7" aria-hidden="true">
+      <svg class="route" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <path class="route-wide" data-route d="M76 -6C70 24 20 14 18 44C16 66 52 60 52 98" />
+        <path class="route-narrow" data-route d="M70 -6C60 24 10 14 14 44C18 66 34 60 34 98" />
+      </svg>
+      <img class="leg-moon" src="/images/worlds/moon.svg" alt="" width="200" height="200" loading="lazy" decoding="async" />
+      <img class="leg-dish" src="/images/worlds/dish.svg" alt="" width="200" height="200" data-world="contact" loading="lazy" decoding="async" />
+      <div class="ship" data-ship></div>
+    </div>
+
+    <section id="contact" class="ground" aria-labelledby="contact-title">
       <div class="wrap">
         <div class="section-head">
           <h2 id="contact-title">Contact</h2>

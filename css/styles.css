@@ -151,7 +151,13 @@
   --line-art: none;
   --line-blend: normal;
 
-  /* The rocket and the sky it flies in. */
+  /* The journey: the night between places, the ground of a place, and its edge
+     against the night. */
+  --night: #0e1217;
+  --ground: #ffffff;
+  --limb: #8d9ab0;
+
+  /* The rocket. --sky is what its window shows. */
   --sky: #e4e8ed;
   --hull: #ffffff;
   --hull-shade: #b9c3cf;
@@ -295,6 +301,9 @@
     --scrim: light-dark(rgba(16, 21, 28, 0.44), rgba(0, 0, 0, 0.62));
     --shadow: light-dark(rgba(16, 21, 28, 0.14), rgba(0, 0, 0, 0.5));
 
+    --ground: light-dark(#ffffff, #161b22);
+    --limb: light-dark(#8d9ab0, #7f8b9b);
+
     --sky: light-dark(#e4e8ed, #1b212a);
     --hull: light-dark(#ffffff, #eef2f6);
     --hull-shade: light-dark(#b9c3cf, #a9b5c3);
@@ -310,6 +319,8 @@
  */
 :root[data-contrast="high"] {
   --surface-page: light-dark(#ffffff, #000000);
+  --night: #000000;
+  --ground: light-dark(#ffffff, #000000);
   --surface-band: light-dark(#ffffff, #000000);
   --surface-raised: light-dark(#ffffff, #0b0e12);
   --surface-sunken: light-dark(#f0f0f0, #15191f);
@@ -339,6 +350,8 @@
 @media (prefers-contrast: more) {
   :root:not([data-contrast="standard"]) {
     --surface-page: light-dark(#ffffff, #000000);
+    --night: #000000;
+    --ground: light-dark(#ffffff, #000000);
     --surface-band: light-dark(#ffffff, #000000);
     --surface-raised: light-dark(#ffffff, #0b0e12);
     --surface-sunken: light-dark(#f0f0f0, #15191f);
@@ -1518,8 +1531,9 @@ section {
 /* --------------------------------------------------------------- opening -- */
 
 /*
- * His name and what he does on one side, his photograph on the other, running
- * to the edge of the window. The words keep to the page's own column.
+ * His name and what he does on one side, and his photograph on the other: the
+ * world this journey starts from. Under them the rocket goes past the seven
+ * planets and comes down at the projects.
  */
 .opening {
   padding-block: 0;
@@ -1566,7 +1580,11 @@ section {
 
 .opening-portrait {
   display: block;
+  width: min(74vw, 22rem);
+  aspect-ratio: 1;
+  margin: 0 auto;
   overflow: clip;
+  border-radius: 50%;
   background: #34373a;
 }
 
@@ -1590,7 +1608,8 @@ section {
   }
 
   .opening-portrait {
-    align-self: stretch;
+    width: calc(100% - var(--content-padding));
+    margin-left: 0;
   }
 }
 
@@ -1598,28 +1617,20 @@ section {
   .opening-grid {
     --gutter: max(var(--content-padding), (100% - var(--measure-page)) / 2);
     display: grid;
-    grid-template-columns: var(--gutter) minmax(0, 1fr) minmax(0, calc(var(--gutter) + min(var(--measure-page), 100% - var(--content-padding) * 2) * 0.44));
-    /* On a very wide window the photograph grows with it, so it is never a
-       strip, until it would have to be stretched to go on. */
-    max-width: 160rem;
-    height: min(clamp(48rem, 40vw, 64rem), calc(100svh - var(--nav-h) - 3rem));
-    min-height: 34rem;
-    margin-inline: auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 27rem);
+    column-gap: var(--space-7);
+    align-items: center;
+    height: min(46rem, calc(100svh - var(--nav-h) - 6rem));
+    min-height: 32rem;
+    padding-inline: var(--gutter);
   }
 
   .opening-copy {
-    grid-column: 2;
-    align-self: center;
-    padding: var(--space-6) var(--space-7) var(--space-6) 0;
+    padding: var(--space-6) 0;
   }
 
   .opening-portrait {
-    grid-column: 3;
-    min-height: 0;
-  }
-
-  .opening-portrait img {
-    object-position: 50% 12%;
+    width: 100%;
   }
 }
 
@@ -1654,6 +1665,397 @@ section {
   from {
     transform: scale(1.06);
   }
+}
+
+/* --------------------------------------------------------------- journey -- */
+
+/*
+ * The home page is one trip, told by scrolling: night between the places, and
+ * the ground of each place with a round horizon. Night parts turn dark by
+ * setting color-scheme, so they use the same roles as everything else. All of it
+ * is drawn flat, and none of it holds a word that is not in the text as well.
+ */
+.journey {
+  --arc: clamp(1.75rem, 5vw, 5rem);
+  overflow-x: clip;
+  background: var(--night);
+}
+
+.space {
+  color-scheme: dark;
+  position: relative;
+  background: var(--night);
+  color: var(--text);
+}
+
+.ground {
+  padding-block: calc(var(--section-spacing) * 0.75);
+  border-block: 3px solid var(--limb);
+  border-radius: 50% / var(--arc);
+  background: var(--ground);
+}
+
+/* Somebody who jumps here sees the horizon they come down on. */
+.leg + .ground {
+  scroll-margin-top: min(11rem, 24svh);
+}
+
+/* The last place runs on into the foot of the page. */
+.ground:last-child {
+  border-bottom: 0;
+  border-radius: 50% 50% 0 0 / var(--arc) var(--arc) 0 0;
+}
+
+.moon {
+  background: var(--surface-band);
+}
+
+/* The sky over Sellersburg (src/stars.ts). */
+.stars,
+.route {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.stars {
+  stroke: var(--text);
+  stroke-linecap: round;
+}
+
+/* What stands in a night part stands before the stars. */
+.space > :not(.stars, .route, .ship) {
+  position: relative;
+}
+
+.route path {
+  fill: none;
+  stroke: var(--border-interactive);
+  stroke-width: 1.5px;
+  stroke-dasharray: 2 9;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.route-wide {
+  display: none;
+}
+
+/* The rocket on its way (src/ship.ts). Without script there is none. */
+.ship {
+  --thrust: 0.85;
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  width: 2.5rem;
+  height: 3.125rem;
+  pointer-events: none;
+}
+
+.ship :is(.rocket-flame, .rocket-core) {
+  transition: none;
+}
+
+/* The seven planets on the way to the projects. */
+.approach {
+  height: 26rem;
+}
+
+.approach img {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: var(--size);
+  height: auto;
+  cursor: pointer;
+}
+
+.approach > :nth-child(1) { --x: 52%; --y: 6%; --size: 9.5rem; }
+.approach > :nth-child(2) { --x: 8%; --y: 16%; --size: 5.5rem; }
+.approach > :nth-child(3) { --x: 34%; --y: 30%; --size: 3.75rem; }
+.approach > :nth-child(4) { --x: 76%; --y: 50%; --size: 4.75rem; }
+.approach > :nth-child(5) { --x: 22%; --y: 58%; --size: 6.5rem; }
+.approach > :nth-child(6) { --x: 52%; --y: 66%; --size: 3.5rem; }
+.approach > :nth-child(7) { --x: 4%; --y: 82%; --size: 3.25rem; }
+
+.leg {
+  height: 19rem;
+}
+
+.leg img {
+  position: absolute;
+  height: auto;
+}
+
+.leg .leg-earth {
+  right: 8%;
+  bottom: 18%;
+  width: 4.5rem;
+}
+
+.leg .leg-moon {
+  top: 0;
+  right: 16%;
+  width: 3.5rem;
+}
+
+.leg .leg-dish {
+  right: 8%;
+  bottom: calc(var(--arc) * -0.62);
+  width: 9rem;
+  z-index: 1;
+}
+
+@media (min-width: 56rem) {
+  .route-wide {
+    display: inline;
+  }
+
+  .route-narrow {
+    display: none;
+  }
+
+  .ship {
+    width: 3.25rem;
+    height: 4.0625rem;
+  }
+
+  .approach > :nth-child(1) { --x: 66%; --y: -4%; --size: 12rem; }
+  .approach > :nth-child(2) { --x: 9%; --y: 2%; --size: 7rem; }
+  .approach > :nth-child(3) { --x: 29%; --y: 14%; --size: 5rem; }
+  .approach > :nth-child(4) { --x: 47%; --y: 6%; --size: 6rem; }
+  .approach > :nth-child(5) { --x: 74%; --y: 58%; --size: 8.5rem; }
+  .approach > :nth-child(6) { --x: 50%; --y: 62%; --size: 5.5rem; }
+  .approach > :nth-child(7) { --x: 34%; --y: 58%; --size: 4.5rem; }
+
+  .leg {
+    height: 22rem;
+  }
+
+  .leg .leg-earth {
+    right: 40%;
+    bottom: 24%;
+    width: 7rem;
+  }
+
+  .leg .leg-moon {
+    right: 24%;
+    width: 5rem;
+  }
+
+  .leg .leg-dish {
+    right: 14%;
+    bottom: calc(var(--arc) * -0.3);
+    width: 13rem;
+  }
+}
+
+/* A project's planet, beside its name in the list and on its panel. */
+.picker-side .choice {
+  gap: var(--space-4);
+}
+
+.choice-world {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.panel-world {
+  display: none;
+}
+
+@media (min-width: 56rem) {
+  .panel-world {
+    float: right;
+    display: block;
+    width: 9rem;
+    height: 9rem;
+    margin: calc(var(--space-5) * -1) 0 var(--space-4) var(--space-5);
+  }
+}
+
+/* The station: four modules on one truss, and each is a button. */
+.js .choices.station {
+  position: relative;
+  display: grid;
+  gap: var(--space-3);
+  justify-items: stretch;
+  width: min(100%, 22rem);
+  margin-bottom: var(--space-7);
+  padding-block: var(--space-4);
+}
+
+.station::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 calc(50% - 0.5rem);
+  width: 1rem;
+  background: #8d9ab0;
+}
+
+.station .choice {
+  justify-content: center;
+  min-height: 4rem;
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: #cfd7e3;
+  color: #10151c;
+  text-align: center;
+}
+
+.station .choice:has(> :checked) {
+  background: #1f5fd0;
+  color: #ffffff;
+}
+
+.station .radio {
+  border-radius: var(--radius-md);
+}
+
+.station .radio::before {
+  content: none;
+}
+
+@media (min-width: 56rem) {
+  .js .choices.station {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-4);
+    width: 100%;
+    padding: 0 12.5rem;
+  }
+
+  .station::before {
+    inset: calc(50% - 0.5rem) 9rem auto;
+    width: auto;
+    height: 1rem;
+  }
+
+  /* Its solar panels. */
+  .station::after {
+    content: "";
+    position: absolute;
+    inset: calc(50% - 3.5rem) 0 auto;
+    height: 7rem;
+    background:
+      url("/images/worlds/panels.svg") left / 11rem auto no-repeat,
+      url("/images/worlds/panels.svg") right / 11rem auto no-repeat;
+    pointer-events: none;
+  }
+
+  .station .choice {
+    min-height: 6.5rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .station .choice {
+    border: 2px solid;
+  }
+
+  .station .choice:has(> :checked) {
+    outline: 3px solid Highlight;
+  }
+}
+
+/* -------------------------------------------------------------- star map -- */
+
+.nav-toggle-map {
+  display: none;
+}
+
+@media (min-width: 56rem) {
+  .nav-toggle-menu {
+    display: none;
+  }
+
+  .nav-toggle-map {
+    display: inline;
+  }
+}
+
+.map,
+.map ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The way from place to place. */
+.map > li {
+  position: relative;
+}
+
+.map > li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  inset: 1.75rem auto -1.75rem 1.375rem;
+  border-left: 2px dotted var(--border-interactive);
+}
+
+.map a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 3.5rem;
+  color: var(--text);
+  font-size: var(--type-lede);
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.map a:hover {
+  color: var(--accent);
+}
+
+.map a > img {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.map > li > a > img {
+  background: var(--surface-page);
+}
+
+.map > li > a {
+  font-weight: 600;
+}
+
+.map-as {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: var(--type-small);
+  font-weight: 400;
+}
+
+.map > li > a:not(:has(img)) {
+  padding-left: calc(2.75rem + var(--space-4));
+}
+
+.map ul {
+  padding-left: calc(2.75rem + var(--space-4));
+}
+
+.map ul a {
+  min-height: 3rem;
+  gap: var(--space-3);
+  font-size: var(--type-body);
+}
+
+.map ul img {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.map a[aria-current] {
+  color: var(--accent);
+  font-weight: 700;
 }
 
 /* -------------------------------------------------------------- projects -- */
@@ -2309,17 +2711,6 @@ section {
   letter-spacing: 0;
 }
 
-/* The line under a stop runs on to the sky. */
-.stop::before {
-  content: "";
-  position: absolute;
-  right: 100%;
-  bottom: calc(var(--rule) * -1);
-  width: var(--landing, var(--space-4));
-  height: var(--rule);
-  background: var(--border);
-}
-
 /* Little room, or large letters: the year stands over the name. */
 @container career (max-width: 18.99rem) {
   .stop {
@@ -2339,45 +2730,49 @@ section {
   color: var(--accent);
 }
 
-/* ---- the sky ---- */
+/* ---- the constellation ---- */
 
-/* Always night. Setting color-scheme gives it the dark value of every token inside. */
+/* A star for each stop, joined in order (src/rocket.ts plots them). */
 .sky {
-  color-scheme: dark;
   position: relative;
   grid-column: 1;
   grid-row: 1 / span 14;
-  overflow: clip;
-  border-radius: var(--radius-sm);
-  background: var(--sky);
 }
 
-/* Stars, going by more slowly than the rocket. Taller than the sky, so their edge never shows. */
-.sky-stars {
+.sky-chart {
   position: absolute;
-  inset: 0 0 -20rem;
-  background-image:
-    radial-gradient(circle at 18% 12%, var(--text) 1px, transparent 1.5px),
-    radial-gradient(circle at 78% 30%, var(--border-interactive) 1px, transparent 1.5px),
-    radial-gradient(circle at 32% 55%, var(--border-interactive) 1.5px, transparent 2px),
-    radial-gradient(circle at 88% 72%, var(--text) 1px, transparent 1.5px),
-    radial-gradient(circle at 12% 88%, var(--border-interactive) 1px, transparent 1.5px);
-  background-size: 100% 11rem;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
 
-/* The way up. */
-.sky::before {
-  content: "";
-  position: absolute;
-  inset: var(--space-5) auto 0 50%;
-  border-left: 2px dashed var(--border-strong);
-  transform: translateX(-50%);
+.chart-line {
+  fill: none;
+  stroke: var(--border-interactive);
+  stroke-width: 1.5px;
+}
+
+.chart-star {
+  fill: var(--text);
+}
+
+.chart-here {
+  fill: var(--night);
+  stroke: var(--accent);
+  stroke-width: 1.5px;
+}
+
+.flight[data-moving] .chart-here {
+  opacity: 0;
 }
 
 /* The launch pad, under the lowest stop. */
 .sky-pad {
   position: absolute;
-  inset: 0 20% auto;
+  top: 0;
+  left: -1.5rem;
+  width: 3rem;
   height: 0.25rem;
   border-radius: 2px;
   background: var(--border-interactive);
@@ -2390,7 +2785,7 @@ section {
 .rocket {
   position: absolute;
   top: 0;
-  left: calc(50% - 1.25rem);
+  left: 0;
   width: 2.5rem;
   height: 3.125rem;
   cursor: grab;
@@ -2465,11 +2860,11 @@ html:not(.js) .flight-hint {
   @media screen {
     @container career (min-width: 66rem) {
       .flight-hint {
-        padding-left: calc(8.5rem + var(--space-6));
+        padding-left: calc(13rem + var(--space-6));
       }
 
       .js .flight {
-        grid-template-columns: 8.5rem minmax(0, 27rem) minmax(0, 1fr);
+        grid-template-columns: 13rem minmax(0, 23rem) minmax(0, 1fr);
         /* The last row takes up a long panel, so a stop the filter hides leaves no gap. */
         grid-template-rows: repeat(7, auto) 1fr;
         column-gap: var(--space-6);
@@ -2490,12 +2885,7 @@ html:not(.js) .flight-hint {
         grid-row: 1 / span 7;
       }
 
-      .stop {
-        --landing: var(--space-6);
-      }
-
       .rocket {
-        left: calc(50% - 1.5rem);
         width: 3rem;
         height: 3.75rem;
       }
@@ -6159,6 +6549,111 @@ html:not(.js) :is(.object-live, .object-about) {
 .ledger-row h2,
 .onward strong {
   width: fit-content;
+}
+
+/* ------------------------------------------------------------------ jump -- */
+
+/*
+ * From place to place through hyperspace (src/warp.ts): the old place goes dark,
+ * lines run out of the middle, and the world you go to grows from a point until
+ * it stands where it belongs. Under a second, and any press ends it. The
+ * stylesheet only moves pictures here, so it stays smooth while a page starts.
+ */
+.warp > div {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  color-scheme: dark;
+}
+
+.warp svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.warp path {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 0.004;
+  stroke-linecap: round;
+}
+
+.warp > :nth-child(2) path {
+  stroke: var(--accent);
+}
+
+.warp > :nth-child(1) { view-transition-name: warp-1; }
+.warp > :nth-child(2) { view-transition-name: warp-2; }
+
+:root[data-jump]::view-transition {
+  background: var(--night);
+}
+
+:root[data-jump]::view-transition-old(root) {
+  animation: page-out 160ms linear both;
+}
+
+:root[data-jump]::view-transition-new(root) {
+  animation: page-in 260ms linear 640ms both;
+}
+
+::view-transition-new(warp-1),
+::view-transition-new(warp-2) {
+  animation: warp 720ms cubic-bezier(0.5, 0, 0.9, 0.6) both;
+}
+
+::view-transition-new(warp-2) {
+  animation-delay: 160ms;
+}
+
+@keyframes warp {
+  0% {
+    opacity: 0;
+    transform: scale(0.12);
+  }
+
+  20% {
+    opacity: 1;
+  }
+
+  80% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
+/* A planet you picked flies on to where it stands on the next page. */
+::view-transition-group(world) {
+  z-index: 1;
+  animation-duration: 820ms;
+  animation-timing-function: var(--ease-in-out);
+}
+
+/* One that was not on the screen comes out of the middle. */
+:root[data-jump]::view-transition-new(world):only-child {
+  animation: world-in 560ms var(--ease-out) 340ms both;
+}
+
+@keyframes world-in {
+  from {
+    opacity: 0;
+    transform: scale(0.04);
+  }
+
+  30% {
+    opacity: 1;
+  }
+}
+
+/* The header is there all the time. */
+:root[data-jump]::view-transition-group(site-header),
+:root[data-jump]::view-transition-group(nav-marker) {
+  z-index: 2;
 }
 
 /* --------------------------------------------------------------- fingers -- */
