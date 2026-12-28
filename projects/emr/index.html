@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
-  <title>Electronic medical record — Bailey Forbes</title>
-  <meta name="description" content="Client-sponsored EMR for 26 hospital locations. Timeline: planning and PoC, front end, client stack, staff side, wiring, HIPAA hardening, and handoff." />
+  <title>Electronic medical record | Bailey Forbes</title>
+  <meta name="description" content="A patient record system for 26 hospital locations, built by a team of five, from a proof of concept in 2021 to the handoff in May 2022." />
   <link rel="canonical" href="https://bailey-forbes.com/projects/emr/" />
-  <meta property="og:title" content="Electronic medical record — Bailey Forbes" />
-  <meta property="og:description" content="Client-sponsored EMR for 26 hospital locations. Timeline: planning and PoC, front end, client stack, staff side, wiring, HIPAA hardening, and handoff." />
+  <meta property="og:title" content="Electronic medical record | Bailey Forbes" />
+  <meta property="og:description" content="A patient record system for 26 hospital locations, built by a team of five, from a proof of concept in 2021 to the handoff in May 2022." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://bailey-forbes.com/projects/emr/" />
   <meta property="og:image" content="https://bailey-forbes.com/images/share.jpg" />
@@ -83,12 +83,11 @@
           <h1>Electronic medical record</h1>
           <p class="page-meta">Software engineer · Aug 2021 – May 2022</p>
           <p class="lede">
-            Client-sponsored healthcare system for an organization serving 26 hospital locations.
-            REST APIs, Firebase, Kotlin patient services, Java staff endpoints, and HIPAA-focused
-            testing. It replaced spreadsheets.
+            A patient record system for a client with 26 hospital locations. We built it on Firebase with REST APIs, Kotlin services for patients and Java
+            endpoints for staff, and tested it with HIPAA in mind. It replaced spreadsheets.
           </p>
           <div class="hero-actions">
-            <a class="more" href="#timeline">Jump to the engagement timeline</a>
+            <a class="more" href="#timeline">Jump to the timeline</a>
           </div>
         </div>
         <div class="cover">
@@ -105,7 +104,7 @@
 
       <div class="project-facts project-facts-short">
         <div class="strength">
-          <p class="strength-label">Regulated systems delivery</p>
+          <p class="strength-label">Software for a regulated industry</p>
         </div>
         <dl class="stat-list">
           <div>
@@ -132,20 +131,18 @@
           <section class="prose" aria-labelledby="emr-why-title">
             <h2 id="emr-why-title">Why it exists</h2>
             <p>
-              The client hospital's nutrition department was tracking patient information on paper
-              and in spreadsheets, which made it difficult to share records across staff or
-              communicate reliably with patients. This client-sponsored engagement replaced that
-              process with a Firebase-backed system built in Java and Kotlin for real-time data entry
-              and retrieval between patients and staff, with the previous Access-based records kept
-              as a backup during the transition.
+              The hospital's nutrition department kept patient information on paper and in
+              spreadsheets. That made it hard for staff to share records or keep in touch with
+              patients. We replaced it with a Firebase system written in Java and Kotlin, where
+              patients and staff enter and look up information in real time. The old Access records
+              stayed as a backup during the move.
             </p>
           </section>
 
           <div data-lang-bar="emr"></div>
           <p class="note">
-            <strong>Estimate, not a measurement.</strong> The client tree is not public, so this
-            split is recalled from the engagement rather than computed by GitHub linguist. Treat the
-            percentages as approximate.
+            <strong>These are estimates.</strong> The client's code isn't public, so GitHub can't
+            count it. I worked out this split from what I remember of the project.
           </p>
 
           <details class="disclosure">
@@ -161,10 +158,10 @@
             </p>
             <p>
               The year ran in phases: August planning and a proof of concept, September–October for
-              the first front end, the rest of 2021 on the client full stack, January–February on
-              staff services, March–April wiring those two sides, then April–May on security and a
-              May handoff. We checked HIPAA rules all year and tested hardest in April. There is no
-              public git history for this tree.
+              the first front end, the rest of 2021 on the patient side, January–February on the
+                staff side, March–April connecting the two, then April–May on security and a May
+                handoff. We checked HIPAA rules all year and tested hardest in April. There's no
+                public git history for this project.
             </p>
           </section>
               </div>
@@ -175,7 +172,7 @@
         <aside class="project-rail" id="timeline" aria-labelledby="tl-emr-title">
           <div class="section-head">
             <h2 id="tl-emr-title">Project timeline</h2>
-            <p>There is no public repository for this work; the entries below follow the phases of the engagement.</p>
+            <p>The code isn't public, so this timeline follows the phases of the project.</p>
           </div>
           <div data-timeline data-project="emr" data-hide-project-chip></div>
           <noscript><p class="note">The timeline needs JavaScript.</p></noscript>

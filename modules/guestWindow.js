@@ -228,7 +228,7 @@ function createGuestWindow(mount) {
     errorOpenTextEl.textContent = `Open ${guest.name} in a new tab`;
     errorEl.hidden = false;
     retryBtn.hidden = false;
-    setStatus("Could not attach", "error");
+    setStatus("Couldn\u2019t attach", "error");
   }
   function attachLive(guest) {
     guestReady = false;
@@ -240,7 +240,7 @@ function createGuestWindow(mount) {
     iframe.inert = true;
     letGo();
     letGo = keepPlace(iframe);
-    iframe.title = `${guest.name} \u2014 ${guest.subtitle}`;
+    iframe.title = `${guest.name}: ${guest.subtitle}`;
     iframe.setAttribute("allow", `${guest.iframeAllow}; ${NO_STOLEN_FOCUS}`);
     iframe.referrerPolicy = guest.id === "flinstone" || guest.id === "flinstone-security" || guest.id === "flinstone-develop" ? "strict-origin" : "strict-origin-when-cross-origin";
     bootTextEl.textContent = `Attaching ${guest.name} from ${guest.origin}\u2026`;
@@ -308,7 +308,7 @@ function createGuestWindow(mount) {
       return;
     }
     if (!errorEl.hidden) {
-      setStatus("Could not attach", "error");
+      setStatus("Couldn\u2019t attach", "error");
       return;
     }
     if (guestReady) {

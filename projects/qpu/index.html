@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
-  <title>QPU — Bailey Forbes</title>
-  <meta name="description" content="QPU quantum process language and browser workbench. Timeline from BPForbes.QPU.github.io." />
+  <title>QPU | Bailey Forbes</title>
+  <meta name="description" content="QPU, a language for quantum circuits with a compiler and simulator you can run in your browser." />
   <link rel="canonical" href="https://bailey-forbes.com/projects/qpu/" />
-  <meta property="og:title" content="QPU — Bailey Forbes" />
-  <meta property="og:description" content="QPU quantum process language and browser workbench. Timeline from BPForbes.QPU.github.io." />
+  <meta property="og:title" content="QPU | Bailey Forbes" />
+  <meta property="og:description" content="QPU, a language for quantum circuits with a compiler and simulator you can run in your browser." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://bailey-forbes.com/projects/qpu/" />
   <meta property="og:image" content="https://bailey-forbes.com/images/share.jpg" />
@@ -83,8 +83,8 @@
           <h1>QPU</h1>
           <p class="page-meta">TypeScript · Jun 2026 – present</p>
           <p class="lede">
-            A quantum circuit simulator with its own assembly-style language, and a static
-            React workbench that compiles those processes in the browser.
+            A quantum circuit simulator with its own assembly-style language, and a React workbench
+            that compiles and runs it in your browser.
           </p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="#live-lab">Run the workbench</a>
@@ -101,8 +101,7 @@
         <div class="strength">
           <p class="strength-label">Language and compiler design</p>
           <p class="strength-evidence">
-            QPU has its own language, a TypeScript compiler for it, and a physics engine that
-            simulates noise and timing. You can run all of it in your browser.
+            The compiler is written in TypeScript, and a physics engine simulates noise and timing.
           </p>
         </div>
         <dl class="stat-list">
@@ -130,9 +129,9 @@
           <section class="prose" aria-labelledby="qpu-why-title">
             <h2 id="qpu-why-title">Why it exists</h2>
             <p>
-              QPU began as a small Python script I wrote while preparing a presentation on quantum
-              hardware fingerprinting, a topic explored in research on securing NISQ-era cloud
-              quantum computing. A quantum computer's own noise and gate errors can identify it. To
+              QPU began as a small Python script I wrote for a presentation on quantum hardware
+              fingerprinting. The idea comes from research on securing today's cloud quantum
+              computers. A quantum computer's own noise and gate errors can identify it. To
               follow that, I first had to learn how a quantum instruction runs. The script grew
               into a compiler and simulator, and then into this workbench, so you don't need Python
               to try a circuit.
@@ -148,8 +147,8 @@
               <p>
                 The workbench is published from
                 <a href="https://github.com/BPForbes/BPForbes.QPU.github.io">BPForbes.QPU.github.io</a>
-                and loads below as a guest window. This is the live version. If it does not attach
-                within twelve seconds the window says so and offers a reload.
+                and loads in the window below. This is the live version. If it doesn't attach within
+                  twelve seconds, the window says so and lets you reload.
               </p>
             </div>
             <div data-guest-window data-guest="qpu" data-guest-solo id="live-lab-window"></div>
@@ -168,10 +167,11 @@
                 <div class="panel" id="run-teleport">
                   <h3 class="panel-name">Quantum teleportation</h3>
                   <p>
-                    The workbench compiles a QPU protocol into a circuit and hands every state change to its
-                    physics engine. Below is the bundled <strong>Quantum teleportation</strong> circuit after
-                    <strong>Run all</strong>: mid-circuit measurements drawn as meters, classical results on
-                    double lines, and the two <code>IF</code>-conditioned corrections marked as taken.
+                    The workbench compiles a QPU protocol into a circuit and runs every step through
+                    its physics engine. This is the bundled <strong>Quantum teleportation</strong>
+                    circuit after <strong>Run all</strong>. Measurements are drawn as meters,
+                    classical results run on double lines, and the two <code>IF</code> corrections
+                    are marked as taken.
                   </p>
                   <figure class="shot">
                     <img
@@ -192,9 +192,9 @@
                   <h3 class="panel-name">A noisy run</h3>
                   <p>
                     The Physics inspector reruns a circuit as an open system. Here the GHZ example
-                    runs with 2% depolarizing noise after every gate; stepping back to the third gate shows
-                    the noisy density matrix at 0.93 fidelity with the ideal run, and each qubit at purity
-                    0.5 — maximally entangled with the other two.
+                    runs with 2% depolarizing noise after every gate. Stepping back to the third
+                    gate shows the noisy density matrix at 0.93 fidelity with the ideal run. Each
+                    qubit is at purity 0.5, maximally entangled with the other two.
                   </p>
                   <figure class="shot">
                     <img
@@ -260,7 +260,9 @@
           </details>
 
           <p class="source-note">
-            <a href="https://github.com/BPForbes/BPForbes.QPU.github.io">BPForbes.QPU.github.io on GitHub</a> — the full commit history and source.
+            The code and full history are in
+            <a href="https://github.com/BPForbes/BPForbes.QPU.github.io">BPForbes.QPU.github.io on
+            GitHub</a>.
           </p>
         </div>
 

@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
-  <title>Flinstone Kernel — Bailey Forbes</title>
-  <meta name="description" content="Flinstone: portable C/Assembly kernel with versioned contracts and a documented 2.2–5.2 release train from git history." />
+  <title>Flinstone Kernel | Bailey Forbes</title>
+  <meta name="description" content="Flinstone, a portable kernel in C and Assembly with versioned contracts. Run it in your browser and read its release history from 2.2 to 5.2." />
   <link rel="canonical" href="https://bailey-forbes.com/projects/flinstone/" />
-  <meta property="og:title" content="Flinstone Kernel — Bailey Forbes" />
-  <meta property="og:description" content="Flinstone: portable C/Assembly kernel with versioned contracts and a documented 2.2–5.2 release train from git history." />
+  <meta property="og:title" content="Flinstone Kernel | Bailey Forbes" />
+  <meta property="og:description" content="Flinstone, a portable kernel in C and Assembly with versioned contracts. Run it in your browser and read its release history from 2.2 to 5.2." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://bailey-forbes.com/projects/flinstone/" />
   <meta property="og:image" content="https://bailey-forbes.com/images/share.jpg" />
@@ -83,7 +83,7 @@
           <h1>Flinstone Kernel</h1>
           <p class="page-meta">Creator · 2023 – present</p>
           <p class="lede">
-            A portable kernel built from first principles in C and Assembly. Each part, such as the
+            A portable kernel I'm building from scratch in C and Assembly. Each part, such as the
             filesystem or process control, has a written, versioned contract, so a new release
             doesn't break the last one.
           </p>
@@ -128,7 +128,7 @@
           </div>
           <div>
             <dt data-project-version="flinstone">5.2.2</dt>
-            <dd>Current release, on the 5.x contract train</dd>
+            <dd>Current release, in the 5.x series</dd>
           </div>
           <div>
             <dt>17</dt>
@@ -142,18 +142,17 @@
           <section class="prose" aria-labelledby="fl-why-title">
             <h2 id="fl-why-title">Why it exists</h2>
             <p>
-              Flinstone began as a disk-operations exercise for a school assignment — a simple
-              drive simulator meant to run against real hardware rather than an emulator. I came
-              back to it later to learn computer architecture, Linux internals, and low-level
-              systems in support of infrastructure work. That’s what turned the exercise into a
-              kernel with its own scheduler and network stack.
+              Flinstone started as a school assignment on disk operations, a simple drive simulator
+              meant to run on real hardware instead of an emulator. I came back to it later to learn
+              computer architecture, Linux internals and low-level systems for infrastructure work.
+              That’s how it grew into a kernel with its own scheduler and network stack.
             </p>
             <p>
-              A few terms first: a <strong>kernel</strong> is the core program an operating system
-              is built around — it decides what runs, when, and what each program is allowed to
-              touch. A <strong>driver</strong> is the small piece of software that lets the kernel
-              talk to one specific piece of hardware — a disk, a keyboard, a network card — so the
-              rest of the system never has to know that hardware's specifics. A
+              A few terms first. A <strong>kernel</strong> is the core program an operating system
+              is built around. It decides what runs, when, and what each program is allowed to
+              touch. A <strong>driver</strong> is a small piece of software that lets the kernel
+                talk to one piece of hardware, like a disk, a keyboard or a network card. The rest
+                of the system doesn't need to know how that hardware works. A
               <strong>scheduler</strong> decides which program gets the processor next. A
               <strong>contract</strong> is a written promise of what one part of the kernel does.
               The code behind it can change as long as the promise holds.
@@ -166,23 +165,22 @@
               <p>
                 The freestanding x86 kernel lab is published from
                 <a href="https://github.com/BPForbes/Bailey-Forbes-Flinstone">Bailey-Forbes-Flinstone</a>
-                to GitHub Pages and boots below as a guest window.
+                to GitHub Pages and boots in the window below.
               </p>
             </div>
             <div data-guest-window data-guest="flinstone" data-guest-solo id="live-lab-window"></div>
             <noscript><p class="note">The lab needs JavaScript.</p></noscript>
             <p class="note">
-              <strong>Known limitation.</strong> The lab needs cross-origin isolation, which some
-              browsers only grant after the page has been visited on its own origin. If the lab
-              doesn't load, open <a href="https://bpforbes.github.io/Bailey-Forbes-Flinstone/">the
-              lab in its own tab</a> once, then come back and reload it here.
+              <strong>If it doesn't load.</strong> The lab needs cross-origin isolation, and some
+              browsers only allow that once you've visited the lab's own page. Open
+              <a href="https://bpforbes.github.io/Bailey-Forbes-Flinstone/">the lab in its own
+              tab</a> once, then come back and reload it here.
             </p>
             <p class="note">
-              <strong>How it is served.</strong> The lab is published over HTTPS and
-              boots from a Cloudflare Worker on first visit; visitors share a chat room backed by a
-              Cloudflare Durable Object, and the guest falls back to a same-origin BroadcastChannel
-              if that hub is unreachable. Guest DNS resolves through same-origin <code>/lab-dns</code>
-              first and only then Cloudflare DoH.
+              <strong>How it's served.</strong> The lab runs over HTTPS and boots from a Cloudflare
+              Worker on your first visit. Visitors share a chat room on a Cloudflare Durable Object.
+              If that's down, the lab falls back to a BroadcastChannel inside your own browser. DNS
+              lookups try <code>/lab-dns</code> on the same site first, then Cloudflare DoH.
             </p>
           </section>
 
@@ -241,7 +239,8 @@
             </p>
             <p>
               The volume is cut into blocks of equal size, called clusters. With blocks of 512 bytes, a file of 1,900 bytes
-              needs four. A new file takes the first free blocks, so its parts need not lie side by side. A table on
+              needs four. A new file takes the first free blocks, so its parts don’t have to sit
+                side by side. A table on
               the volume links each block to the next. When the file is deleted, its blocks are free again.
             </p>
             <div class="object object-live" data-object="files">
@@ -264,9 +263,9 @@
             <h2 id="fl-run-title">Running it</h2>
             <p>
               The kernel builds and runs on a Linux host as well as in the browser lab.
-              <code>make all</code> produces <code>BPForbes_Flinstone_Shell</code>; the session below
-              is that binary reporting its version and dumping the contract bundle — the versioned
-              P0–P9 surfaces this page describes, with their revisions.
+              <code>make all</code> produces <code>BPForbes_Flinstone_Shell</code>. In the session
+                below, that binary prints its version and its P0–P9 contracts, with the revision of
+                each.
             </p>
             <div class="transcript">
               <p class="transcript-bar">BPForbes_Flinstone_Shell · x86-64 host build</p>
@@ -296,7 +295,7 @@ contracts: bundle rev 9, P0 foundations rev 5
             </div>
             <p class="evidence-note">
               Real output, captured 16 Sep 2026 from a host build at commit <code>da46784</code>.
-              The surface list is reflowed onto two lines to fit; nothing else is edited.
+              I split the surface list over two lines to fit, and changed nothing else.
             </p>
           </section>
 
@@ -310,8 +309,8 @@ contracts: bundle rev 9, P0 foundations rev 5
             <p>
               100 versioned contracts cover networking, storage, drivers, diagnostics, and
               identity. Releases keep older interfaces working and come with migration notes. The
-              4.x train on that policy runs 4.0.0, 4.0.1, 4.1.x, 4.2.0, 4.3.0, 4.4.0 and 4.5.0
-              through 4.5.4, after a 2.x/3.x train that installed the versioning itself.
+                2.x and 3.x releases set up the versioning, and the 4.x releases follow it: 4.0.0,
+                4.0.1, 4.1.x, 4.2.0, 4.3.0, 4.4.0 and 4.5.0 through 4.5.4.
             </p>
           </section>
 
@@ -325,15 +324,14 @@ contracts: bundle rev 9, P0 foundations rev 5
               on x86-64 and AArch64.
             </p>
             <p>
-              <strong>Contracts.</strong> 3.3.0 (12 May) splits audit from command history and
-              documents fs_jail — the boundary that confines a session, like the one running in the
-              browser lab above, to the directory tree it was given. 4.0.0 (18 May) is the major
-              bump: inheritable P0–P9 bundles (foundations through hardening) — the versioned
-              contracts described above, one per subsystem, numbered so a later one can build on an
-              earlier one without redefining it. 4.1.0 wires identity — SQLite users, PBKDF2,
-              login/su/sudo, elevation. 4.1.1 is a 50-issue hardening sweep. 4.2.0 (19 Jun) is the
-              networking milestone, and the September 4.3–4.5 train takes it to production Wi-Fi, a
-              browser-kernel contract, and a freestanding boot path.
+              <strong>Contracts.</strong> 3.3.0 (12 May) splits the audit log from command history
+              and documents fs_jail, which keeps a session, like the one in the browser lab above,
+              inside the directory tree it was given. 4.0.0 (18 May) is the big one. It adds the
+              P0–P9 contracts described above, one per subsystem from foundations to hardening.
+              They're numbered so a later one can build on an earlier one without redefining it.
+              4.1.0 adds identity, with SQLite users, PBKDF2, login/su/sudo and elevation. 4.1.1
+              fixes 50 issues. 4.2.0 (19 Jun) adds networking, and the 4.3–4.5 releases in September
+              add production Wi-Fi, a browser-kernel contract and a freestanding boot path.
             </p>
             <p>
               <strong>Networking.</strong> The 4.2.0 <code>.ver</code> file lists netdev, software
@@ -347,13 +345,11 @@ contracts: bundle rev 9, P0 foundations rev 5
               code, down to the driver.
             </p>
             <p>
-              <strong>Linking to this site.</strong> 5.0.0 adds a project-metadata contract, so
-              this page reads Flinstone's own version and release history directly from the
-              repository instead of a person copying numbers over by hand. 5.1.0 adds a
-              notify-on-publish workflow, so a shipped change reaches this page the same day rather
-              than waiting on the next scheduled check. 5.2.0 adds netlab, a simulated
-              network-security teaching lab that opens no sockets and sits behind a build flag that
-              is off by default, and 5.2.1 and 5.2.2 keep the main and In development labs
+              <strong>Linking to this site.</strong> 5.0.0 adds a project-metadata contract, so this
+              page reads Flinstone's version and release history straight from the repository. 5.1.0
+              adds a notify-on-publish workflow, so a change shows up here the same day. 5.2.0 adds
+              netlab, a simulated lab for teaching network security. It opens no sockets, and its
+              build flag is off by default. 5.2.1 and 5.2.2 keep the main and In development labs
               published side by side.
             </p>
           </section>
@@ -365,10 +361,10 @@ contracts: bundle rev 9, P0 foundations rev 5
             <h2 id="fl-dev-title">In development: PRE 5.3.0</h2>
             <p>
               Main is at 5.2.2. The <code>develop</code> branch is thirteen builds past 5.2.0 on the
-              way to 5.3.0, and its shell reports <code>PRE 5.3.0, BUILD 13</code>; choosing In development at
-              the top of this page runs that build in the lab. Each build is stamped as one change lands, and
-              none is a release: they reach main together, as 5.3.0, when that version is promoted. The timeline
-              beside this page shows them the same way, as one layer.
+              way to 5.3.0, and its shell reports <code>PRE 5.3.0, BUILD 13</code>. Choose In
+                development at the top of this page to run that build in the lab. Each build is one
+                change, and none of them is a release yet. They'll reach main together as 5.3.0, so
+                the timeline shows them as one layer.
             </p>
             <p>
               <strong>KeyQuorum moves into the kernel.</strong> Accounts take KeyQuorum-shaped key ids
@@ -379,8 +375,8 @@ contracts: bundle rev 9, P0 foundations rev 5
             <p>
               <strong>Files both sides sign.</strong> In build 5 a tracked file sent with
               <code>server file send -t</code> reaches its recipient only after the sender signs it
-              and the recipient co-signs it; the host holds a sealed letter it cannot open and
-              releases it once. Build 6 brings the same delivery to users connected in the browser
+              and the recipient co-signs it. The host holds a sealed letter it can't open, and
+                releases it once. Build 6 brings the same delivery to users connected in the browser
               lab, and build 7 gives every share an append-only history.
             </p>
             <p>
@@ -391,8 +387,8 @@ contracts: bundle rev 9, P0 foundations rev 5
             </p>
             <p>
               <strong>The bare-metal build.</strong> Build 13 makes the freestanding VGA console wrap long
-              lines instead of overwriting them, and <code>make baremetal</code> now builds a bootable
-              image rather than the hosted program.
+              lines instead of overwriting them, and <code>make baremetal</code> now builds a
+                bootable image instead of the hosted program.
             </p>
             <p>
               Builds 3 and 4, the lab's own version line and the side-by-side main and develop labs,
@@ -410,7 +406,8 @@ contracts: bundle rev 9, P0 foundations rev 5
                 <section>
                   <div class="section-head">
                     <h2>Named releases</h2>
-                    <p>Promoted releases only, from <code>version/entries</code> in the Flinstone repository. Pick one for the full note.</p>
+                    <p>These are the promoted releases, from <code>version/entries</code> in the
+                      Flinstone repository. Pick one for the full note.</p>
                   </div>
                   <div data-named-releases="flinstone"></div>
                 </section>
@@ -419,7 +416,9 @@ contracts: bundle rev 9, P0 foundations rev 5
           </details>
 
           <p class="source-note">
-            <a href="https://github.com/BPForbes/Bailey-Forbes-Flinstone">Bailey-Forbes-Flinstone on GitHub</a> — the full commit history and contract files.
+            The code and the contract files are in
+            <a href="https://github.com/BPForbes/Bailey-Forbes-Flinstone">Bailey-Forbes-Flinstone on
+            GitHub</a>.
           </p>
         </div>
 

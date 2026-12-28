@@ -28,7 +28,7 @@ const OLD_PAGE = `<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>R&amp;D at $&amp; — Bailey Forbes</title>
+  <title>R&amp;D at $&amp; | Bailey Forbes</title>
   <meta name="description" content="A -> B for $1 &amp; &quot;more&quot;." />
   <!-- A note of the page's own. -->
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -74,7 +74,7 @@ test("applying the shell twice changes nothing", () => {
 test("a page keeps what is its own and loses the old shell", () => {
   const html = applyShell(OLD_PAGE, { expect: "page-top" });
   const [inner] = html.split("</head>");
-  assert.ok(inner.includes(head({ title: "R&amp;D at $&amp; — Bailey Forbes", description: "A -> B for $1 &amp; &quot;more&quot;.", expect: "page-top" })));
+  assert.ok(inner.includes(head({ title: "R&amp;D at $&amp; | Bailey Forbes", description: "A -> B for $1 &amp; &quot;more&quot;.", expect: "page-top" })));
   assert.ok(inner.endsWith(`  <!-- A note of the page's own. -->\n  <meta name="author" content="Bailey Forbes" />\n`));
   assert.ok(html.includes(`<body data-page="projects">\n${header("projects")}\n  <main id="main">`));
   assert.ok(html.endsWith(`  </main>\n${footer()}\n  <script type="module" src="/js/site.js"></script>\n  <script type="module" src="/js/whatif.js"></script>\n</body>\n</html>\n`));
@@ -172,7 +172,7 @@ test("a release article uses the same head, header and footer", () => {
     events: [{ id: "x", title: "Gates", href: "https://github.com/BPForbes/BPForbes.QPU.github.io/pull/1" }],
   });
   const title = "QPU R&amp;D &quot;$&amp;&quot;";
-  assert.ok(html.includes(head({ title: `${title} — Bailey Forbes`, description: `What changed in ${title}, from the project's own pull requests.`, path, expect: "page-top" })), "escaped once");
+  assert.ok(html.includes(head({ title: `${title} | Bailey Forbes`, description: `What changed in ${title}, from the project's own pull requests.`, path, expect: "page-top" })), "escaped once");
   assert.ok(html.includes(header("projects", { exact: false })));
   assert.ok(html.includes(footer()));
   assert.match(html, /<header class="page-hero" id="page-top">/);

@@ -241,7 +241,7 @@ ${figures.join("\n")}
 <html lang="en">
 <head>
 ${head({
-    title: `${escapeHtml(title)} — Bailey Forbes`,
+    title: `${escapeHtml(title)} | Bailey Forbes`,
     description: `What changed in ${escapeHtml(title)}, from the project's own pull requests.`,
     path: release.path,
     expect: "page-top",

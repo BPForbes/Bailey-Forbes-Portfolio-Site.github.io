@@ -295,7 +295,7 @@ function createGuestWindow(mount: HTMLElement): void {
     errorOpenTextEl.textContent = `Open ${guest.name} in a new tab`;
     errorEl.hidden = false;
     retryBtn.hidden = false;
-    setStatus("Could not attach", "error");
+    setStatus("Couldn’t attach", "error");
   }
 
   function attachLive(guest: LiveGuest): void {
@@ -309,7 +309,7 @@ function createGuestWindow(mount: HTMLElement): void {
     iframe.inert = true;
     letGo();
     letGo = keepPlace(iframe);
-    iframe.title = `${guest.name} — ${guest.subtitle}`;
+    iframe.title = `${guest.name}: ${guest.subtitle}`;
     iframe.setAttribute("allow", `${guest.iframeAllow}; ${NO_STOLEN_FOCUS}`);
     iframe.referrerPolicy =
       guest.id === "flinstone" || guest.id === "flinstone-security" || guest.id === "flinstone-develop"
@@ -398,7 +398,7 @@ function createGuestWindow(mount: HTMLElement): void {
     }
 
     if (!errorEl.hidden) {
-      setStatus("Could not attach", "error");
+      setStatus("Couldn’t attach", "error");
       return;
     }
 
