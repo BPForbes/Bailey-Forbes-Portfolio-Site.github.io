@@ -75,7 +75,7 @@ success_condition: >
   or running the live QPU / Flinstone / KeyQuorum lab; contact details are reachable from
   every page footer.
 evidence_and_known_constraints:
-  - "Copy is sourced from Bailey's résumé and public git history on github.com/BPForbes (curated entries compiled 26 Sep 2026; generated facts refreshed by the sync). Numbers on the page must trace back to one of those."
+  - "Copy is sourced from Bailey's résumé and public git history on github.com/BPForbes (curated entries compiled 26 Sep 2026; generated facts refreshed by the sync). 'About me' on the home page also draws on Bailey's own account, given 27 Dec 2026. Numbers on the page must trace back to one of those."
   - "Static hosting: no server, no analytics, no build step beyond `tsc` and esbuild. All behavior is client-side."
   - "The QPU, Flinstone and KeyQuorum labs are third-party-origin iframes from bpforbes.github.io; Flinstone additionally needs cross-origin isolation and may legitimately fail to attach."
   - "KeyQuorum's lab is a WebAssembly build of the crate's own quorum, custody and delivery code, published to bpforbes.github.io; its seeded users, mock USB drives and passphrases are synthetic and public."

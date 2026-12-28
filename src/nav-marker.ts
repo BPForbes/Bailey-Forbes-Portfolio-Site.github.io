@@ -11,6 +11,7 @@ const SECTIONS: Readonly<Record<string, string>> = {
   experience: "experience",
   skills: "experience",
   about: "about",
+  "off-the-clock": "about",
   contact: "contact",
 };
 

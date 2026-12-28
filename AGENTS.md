@@ -40,7 +40,8 @@ The site presents Bailey's work in seven projects. Five have their own repositor
 ## Hard rules
 
 1. **Every factual claim must trace.** A number, date, version, or quotation on the site
-   comes from the résumé, from public git history, or from a project's own docs. If you
+   comes from the résumé, from public git history, or from a project's own docs. "About me" on
+   the home page also draws on Bailey's own account, given on 27 Dec 2026. If you
    cannot point to the source, do not write it. Do not invent testimonials, metrics, or
    awards (DESIGN.md R15, R16).
 2. **Never hand-edit generated files.** They are written by the sync job or the build:
@@ -95,7 +96,7 @@ change under `src/` altered in it.
 
 | Path | What it holds |
 |---|---|
-| `home/index.html` | The home page: who he is, projects, experience (the rocket), skills, off the clock, contact |
+| `home/index.html` | The home page: who he is, projects, experience (the rocket), skills, about me, off the clock, contact |
 | `projects/` | Project index, one folder per project (`devops-team`, `emr`, `flinstone`, `homework-central`, `keyquorum`, `mitm-lab`, `qpu`), plus the old `*.html` redirects. `projects/<id>/releases/` holds generated release articles |
 | `src/` | TypeScript sources. `site.ts`, `contact.ts`, `newsletter.ts` and `whatif.ts` are the entry points (`newsletter-api.ts` is the shared sign-up call); `page-motion.ts` is a small classic script in every `<head>` that names what travels between pages. `turnstile.ts` loads Turnstile for the two forms. `display.ts` is the Display control. `objects/` holds the moving things that stand for the projects. `picker.ts` runs the radio buttons and their panels, and `rocket.ts` the career's rocket. `keep-open.ts` keeps what was open for Back and reload, and `address.ts` goes to the part of a page an address names. `near.ts` starts something heavy when the visitor is close to it. `sheet.ts` is the bottom and side sheet used by the menus. `topics.ts` is the topic list and filter. `sprint.ts` plays the animated sprint on the DevOps team page, and the `whatif*.ts` modules load a visitor's project into it. `apps.ts` holds the lab URLs |
 | `css/styles.css` | The single stylesheet, in parts: tokens, base, shell, pickers, home, rocket, decks, project pages, the sprint, page motion, then touch, print and reduced motion. Compact first; the wide rules sit beside what they change |

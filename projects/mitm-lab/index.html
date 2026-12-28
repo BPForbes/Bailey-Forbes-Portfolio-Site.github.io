@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
-  <title>Extending MiTM via reverse shells — Bailey Forbes</title>
-  <meta name="description" content="Security research with Deecon Precht: a reverse shell extends a local ARP-spoofing MiTM attack past its own network segment, on an isolated private network, plus the detection and prevention that stop it." />
+  <title>Extending MiTM via reverse shells | Bailey Forbes</title>
+  <meta name="description" content="Security research with Deecon Precht on how a reverse shell can carry a local network attack onto other networks, and how to detect and stop it." />
   <link rel="canonical" href="https://bailey-forbes.com/projects/mitm-lab/" />
-  <meta property="og:title" content="Extending MiTM via reverse shells — Bailey Forbes" />
-  <meta property="og:description" content="Security research with Deecon Precht: a reverse shell extends a local ARP-spoofing MiTM attack past its own network segment, on an isolated private network, plus the detection and prevention that stop it." />
+  <meta property="og:title" content="Extending MiTM via reverse shells | Bailey Forbes" />
+  <meta property="og:description" content="Security research with Deecon Precht on how a reverse shell can carry a local network attack onto other networks, and how to detect and stop it." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://bailey-forbes.com/projects/mitm-lab/" />
   <meta property="og:image" content="https://bailey-forbes.com/images/share.jpg" />
@@ -81,12 +81,12 @@
         </nav>
         <div>
           <h1>Extending MiTM via reverse shells</h1>
-          <p class="page-meta">With Deecon Precht · Information Security · Jul 2024</p>
+          <p class="page-meta">With Deecon Precht · Information Security, Indiana University Southeast · Jul 2024</p>
           <p class="lede">
-            A local ARP-spoofing man-in-the-middle attack is confined to one network segment. This
-            work, built with Deecon Precht on an isolated private network, shows how a reverse
-            shell extends that reach past the segment it started on, and documents the traffic
-            monitoring, firewall, and intrusion-detection measures that catch and stop it.
+            ARP spoofing is a man-in-the-middle attack that normally stays on one part of a network.
+            Deecon Precht and I showed how a reverse shell can take it further. We ran it on our own
+            isolated network, and we wrote up the traffic monitoring, firewall rules and intrusion
+            detection that catch it.
           </p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="#security-lab">Run the security lab</a>
@@ -110,20 +110,13 @@
       <div class="project-facts">
         <div class="strength">
           <p class="strength-label">Attack-and-defense security research</p>
-          <p class="strength-evidence">
-            Two-person Information Security research at Indiana University Southeast. It shows how
-            a reverse shell turns a local ARP-spoofing attack into one that can reach past its own
-            network, run entirely on an isolated private network, and covers the monitoring,
-            firewall, and intrusion-detection work that defends against it.
-          </p>
           <div class="legal-note">
             <p class="legal-note-label">Important</p>
             <p>
-              This work was built and run entirely on an isolated private lab network, with every
-              device and address controlled by its own two authors. Reproducing it, the ARP spoofing
-              and the reverse shell alike, against a network or device without the owner's explicit
-              authorization is a federal crime under 18 U.S.C. §&nbsp;1030 of the Computer Fraud and Abuse
-              Act, and under similar state and international law.
+              We built and ran this on an isolated private lab network, where we controlled every
+              device and address. Using ARP spoofing or a reverse shell on a network or device
+              without the owner's explicit permission is a federal crime under 18 U.S.C. § 1030, the
+              Computer Fraud and Abuse Act. Similar state and international laws apply too.
             </p>
           </div>
         </div>
@@ -152,15 +145,10 @@
           <section class="prose" aria-labelledby="mitm-why-title">
             <h2 id="mitm-why-title">Why it exists</h2>
             <p>
-              Built with Deecon Precht on a private lab network we controlled end to end. A victim
-              host, a router, and an attacker host, all on addresses we assigned ourselves.
-            </p>
-            <p>
-              A man-in-the-middle, or MiTM, attack is a third party sitting between two devices that
-              believe they are talking directly to each other, able to read or change the traffic
-              passing between them. That attack is normally stuck on one local network. The question
-              was simple: could it be made to reach further, and what would actually catch it if it
-              did.
+              In a man-in-the-middle (MiTM) attack, someone sits between two devices that think
+              they're talking directly to each other. They can read or change what passes between
+              them. The attack is normally stuck on one local network. We wanted to know if it could
+              reach further, and what would catch it if it did.
             </p>
 
             <div class="picker" data-picker="in-order">
@@ -176,15 +164,14 @@
                     Every device on a network answers to two addresses: an IP address, like a street
                     address, and a MAC address, a fixed serial number built into its network hardware. ARP,
                     the Address Resolution Protocol, is how a device finds the MAC address that goes with an
-                    IP address. It is the equivalent of calling out "who is at number 12" and trusting
-                    whoever answers back.
+                    IP address. It's like calling out "who's at number 12?" and trusting whoever
+                      answers.
                   </p>
                   <p>
-                    ARP spoofing abuses that trust. The attacker answers on another device's behalf,
-                    claiming its own MAC address belongs to the victim or the router, so traffic meant for
-                    one of them is sent to the attacker instead. This only works locally, on the same
-                    network segment as the devices being fooled, which is exactly the reach this work set
-                    out to extend.
+                    ARP spoofing abuses that trust. The attacker answers for another device and says
+                    its own MAC address belongs to the victim or the router, so their traffic goes
+                    to the attacker instead. This only works on the same network segment as the
+                    devices being fooled. That's the limit we wanted to get past.
                   </p>
 
                   <figure class="diagram">
@@ -244,19 +231,16 @@
                 <div class="panel" id="why-shell">
                   <h3 class="panel-name">Why it needs a reverse shell</h3>
                   <p>
-                    That locality is not a policy choice, it is the protocol itself. ARP operates at Layer
-                    2 of the OSI model, the Data Link Layer, which only exists within one network segment. A
-                    router bridges separate segments at Layer 3 and does not forward ARP traffic between
-                    them, so a forged ARP reply simply stops at the router's edge. Spoofing it only ever
-                    works within earshot.
+                    ARP works at Layer 2 of the OSI model, the Data Link Layer, which only exists
+                    within one network segment. A router joins segments at Layer 3 and doesn't pass
+                    ARP traffic between them, so a forged ARP reply stops at the router.
                   </p>
                   <p>
-                    A reverse shell is not a Layer 2 trick. It is an ordinary Layer 3/4 connection, the kind
-                    a router forwards without a second thought. Once it gives the attacker a foothold on a
-                    device, that device becomes the new vantage point: whatever network segment it later
-                    joins, the same local ARP spoofing can be run again from there. The attacker hops
-                    segment to segment with the compromised device rather than ever actually breaking
-                    Layer 2's reach.
+                    A reverse shell is an ordinary Layer 3/4 connection, so a router forwards it
+                    like any other traffic. Once the attacker has a foothold on a device, they can
+                      run the same ARP spoofing on whatever network that device joins next. The
+                      spoofing itself still never leaves a segment, but the attack moves with the
+                      device.
                   </p>
 
                   <figure class="diagram">
@@ -297,7 +281,7 @@
                       <li><svg class="diagram-legend-swatch" viewBox="0 0 28 10" aria-hidden="true"><line class="diagram-line-attack" x1="0" y1="5" x2="28" y2="5" /></svg>ARP spoofing: Layer 2 only, stays inside this segment</li>
                       <li><svg class="diagram-legend-swatch" viewBox="0 0 28 10" aria-hidden="true"><line class="diagram-line-ok" x1="0" y1="5" x2="28" y2="5" /></svg>Reverse shell: an ordinary Layer 3/4 connection, crosses like any routed traffic</li>
                     </ul>
-                    <figcaption>Why the attack needed a reverse shell to go anywhere past its own segment.</figcaption>
+                    <figcaption>Why the attack needed a reverse shell to get past its own segment.</figcaption>
                   </figure>
                 </div>
               </div>
@@ -305,11 +289,10 @@
           </section>
 
           <section class="prose" aria-labelledby="mitm-lab-title">
-            <h2 id="mitm-lab-title">Setting up and watching the lab, in plain terms</h2>
+            <h2 id="mitm-lab-title">Setting up and watching the lab</h2>
             <p>
-              Three ordinary machines, not three mysteries. The whole lab was a handful of devices
-              talking to each other and to one shared router, the same shape as a home Wi-Fi network.
-              None of it touched the public internet.
+              The lab was a victim machine, an attacker machine and a router, laid out like a home
+                Wi-Fi network. We assigned every address ourselves. None of it touched the public internet.
             </p>
 
             <div class="picker" data-picker="in-order">
@@ -322,15 +305,14 @@
               <div class="panels">
                 <div class="panel" id="lab-setup">
                   <h3 class="panel-name">Setting up the network</h3>
-                  <p><strong>Setting up the network.</strong> Every device got its own private address, the
-                    network equivalent of a house number on a street nobody outside the lab could even see.</p>
+                  <p><strong>Setting up the network.</strong> Every device got a private address
+                  that nobody outside the lab could see.</p>
                   <p>
-                    One piece of router configuration, called <em>port forwarding</em>, told the router to
-                    send anything addressed to one specific door straight through to one device. It works
-                    like a receptionist with standing instructions to connect anyone who asks for a certain
-                    extension directly to one particular desk, instead of asking every caller who they are
-                    trying to reach. The lab opened two doors this way: one for the reverse shell, and one
-                    for the SSH connection used later to retrieve the capture file.
+                    We also set up <em>port forwarding</em>, which tells the router to send anything
+                    for one port, or door, straight to one device. It's like a receptionist who
+                    always puts calls for one extension through to the same desk. We opened two
+                    doors this way, one for the reverse shell and one for the SSH connection we used
+                    later to get the capture file.
                   </p>
 
                   <figure class="diagram">
@@ -379,14 +361,11 @@
                 </div>
                 <div class="panel" id="lab-scout">
                   <h3 class="panel-name">Scouting the network</h3>
-                  <p><strong>Scouting the network, or "reconnaissance."</strong> Security personnel call
-                    looking around before acting <em>reconnaissance</em>, "recon" for short. It just means
-                    finding out what is there before touching anything.</p>
+                  <p><strong>Scouting the network.</strong> <em>Reconnaissance</em>, or recon, means finding out what's on a network before
+                  you touch anything.</p>
                   <p>
-                    A tool called Nmap asked every address on the lab's little street, in turn, whether
-                    anyone was home and what they were running, and noted who answered. It is the digital
-                    version of walking a block, reading the house numbers, and noting which porch lights
-                    are on, all without knocking on a single door.
+                    A tool called Nmap checked each address in the lab's range and noted which ones
+                    answered.
                   </p>
 
                   <figure class="diagram">
@@ -437,21 +416,18 @@
                     <pre><code><b>$ nmap -sn 192.168.1.0/24</b></code></pre>
                   </div>
                   <p class="evidence-note">
-                    The ping-scan syntax from the report's own reconnaissance step: one request to each
-                    address in the range, nothing more.
+                    The ping-scan command from our report. It sends one request to each address in
+                    the range.
                   </p>
                 </div>
                 <div class="panel" id="lab-watch">
                   <h3 class="panel-name">Watching the traffic</h3>
-                  <p><strong>Watching the traffic, or "network analysis."</strong> To prove the interception
-                    actually happened, rather than just assume it did, every piece of data moving through
-                    the lab was recorded with a tool called tcpdump, roughly a dashboard camera that records
-                    everything passing on a stretch of road.</p>
+                  <p><strong>Watching the traffic.</strong> We recorded all
+                  the lab's traffic with a tool called tcpdump, so we could check that the
+                  interception worked.</p>
                   <p>
-                    That recording was played back afterward in Wireshark, filtered down by protocol to
-                    just the ARP traffic, the way you would skip straight to the few minutes of footage
-                    that actually show the car you are interested in. The recording, not just the attack
-                    appearing to work, is what confirmed the forged replies really arrived.
+                    Afterward we played the recording back in Wireshark and filtered it down to the
+                    ARP traffic. It showed the forged replies arriving.
                   </p>
 
                   <figure class="diagram">
@@ -495,10 +471,9 @@
                   </figure>
 
                   <p>
-                    The recording had to reach the analysis machine before anyone could look at it, so it
-                    travelled over the second forwarded door: the SSH connection, the same encrypted channel
-                    used for a secure remote login, copied across with <code>scp</code> rather than emailed
-                    or carried over on a drive.
+                    To look at the recording, we copied it to the analysis machine with
+                    <code>scp</code>. It went through the second door we'd opened, for SSH, which is
+                    the same encrypted channel people use to log in to a remote machine.
                   </p>
                   <div class="transcript">
                     <p class="transcript-bar">representative syntax, from the report</p>
@@ -506,8 +481,8 @@
 <b>$ scp kali@192.168.1.50:~/capture.pcap ./capture.pcap</b></code></pre>
                   </div>
                   <p class="evidence-note">
-                    The capture command and the file transfer, written the way the report gives them; not
-                    output captured from an actual run.
+                    The capture command and the file transfer, as our report gives them. This isn't
+                    output from a run.
                   </p>
                 </div>
               </div>
@@ -517,17 +492,18 @@
           <section class="prose" id="security-lab" aria-labelledby="security-lab-title">
             <h2 id="security-lab-title">Run the security lab</h2>
             <p>
-              The security-features build of the Flinstone kernel lab runs below as a guest window. It
-              adds the netlab simulation: fabricated pods, a listener and accept binding, and a disposable
-              sandbox for the reverse shell. The simulation runs in memory against fabricated hosts.
+              The security build of my Flinstone kernel lab runs below. It adds netlab, a simulation
+              with made-up groups of machines (pods), a listener, a victim who accepts the
+              connection, and a throwaway sandbox for the reverse shell. It all runs in memory, and
+              none of the hosts are real.
             </p>
             <div data-guest-window data-guest="flinstone-security" data-guest-solo id="security-lab-window"></div>
             <noscript><p class="note">The lab needs JavaScript.</p></noscript>
             <p class="note">
-              Known limitation: the lab needs cross-origin isolation. If the window reports that it could
-              not attach, open
-              <a href="https://bpforbes.github.io/Bailey-Forbes-Flinstone/security/">the security lab on its own page</a>
-              once and come back. The window has a reload button for exactly this.
+              The lab needs cross-origin isolation, a browser security setting. If the window says
+              it couldn't attach, open
+              <a href="https://bpforbes.github.io/Bailey-Forbes-Flinstone/security/">the security
+              lab on its own page</a> once, come back, and press the reload button in the window.
             </p>
 
             <h3 id="security-demo">Watch the demo</h3>
@@ -535,7 +511,7 @@
               <video controls preload="metadata" poster="/projects/mitm-lab/media/flinstone-mitm-rs-demo.webp" playsinline width="1280" height="720" aria-describedby="demo-video-note">
                 <source src="/projects/mitm-lab/media/flinstone-mitm-rs-demo.mp4" type="video/mp4" />
                 <p>
-                  Your browser cannot play this video.
+                  Your browser can’t play this video.
                   <a href="/projects/mitm-lab/media/flinstone-mitm-rs-demo.mp4">Download the demo (MP4)</a>.
                 </p>
               </video>
@@ -549,12 +525,17 @@
               <div class="disclosure-body">
                 <div class="disclosure-body-inner">
                   <ol>
-                    <li>Wait for the window above to attach. The panel's buttons turn on once the shell is ready. If it reports that it could not attach, use the reload button in the window.</li>
-                    <li>Under <strong>Network segment</strong>, pick <code>redteam-lab</code> or <code>blueteam-lab</code>. The recon buttons act on that fabricated network.</li>
+                    <li>Wait for the window above to attach. The panel's buttons turn on once the shell is ready.
+                      If it says it couldn't attach, use the reload button in the window.</li>
+                    <li>Under <strong>Network segment</strong>, pick <code>redteam-lab</code> or <code>blueteam-lab</code>.
+                      The recon buttons work on that made-up network.</li>
                     <li>Under <strong>Pod</strong>, keep the name <code>redcell</code> or type your own, then press <strong>Create pod</strong>. You become its first member.</li>
                     <li>To add a second member, open a second session as another account in the <strong>Users and sessions</strong> panel, then press <strong>Join pod (as me)</strong> in that session.</li>
-                    <li>Under <strong>Reverse shell</strong>, press <strong>Listen (attacker)</strong> in one session. In the other member's session, press <strong>Accept (victim)</strong>. A member cannot accept their own listener.</li>
-                    <li>While the binding is open, type <code>netlab &lt;cmd&gt;</code> in the terminal. It runs in a disposable sandbox labeled for the victim, never the victim's real account, files, or terminal.</li>
+                    <li>Under <strong>Reverse shell</strong>, press <strong>Listen (attacker)</strong> in one session. In the other member's session, press <strong>Accept (victim)</strong>.
+                      You can't accept your own listener.</li>
+                    <li>While the binding is open, type <code>netlab &lt;cmd&gt;</code> in the terminal.
+                      It runs in a throwaway sandbox labeled for the victim, so it never touches the
+                      victim's real account, files or terminal.</li>
                     <li>Accepting isolates the lab from the real network, as <strong>Start demo (isolate)</strong> does. Press <strong>End binding</strong> from either session to close it. That restores the network, as <strong>Stop demo (resume real net)</strong> does.</li>
                   </ol>
                 </div>
@@ -610,12 +591,12 @@
                     </div>
                   </div>
                   <p class="evidence-note">
-                    Transcribed from the security build's own <code>netlab help</code> and the verbs it
-                    accepts. Inside a binding, the sandbox answers <code>whoami</code>, <code>hostname</code>,
+                    This list comes from the security build's own <code>netlab help</code> and the
+                    commands it accepts. Inside a binding, the sandbox answers <code>whoami</code>, <code>hostname</code>,
                     <code>uname</code>, <code>pwd</code>, <code>ifconfig</code>, <code>netstat</code>,
-                    <code>ls</code>, <code>write</code>, <code>cat</code>, and <code>rm</code>. Any other
-                    command reports that it ran in the sandbox; its output is not modeled. The hosted
-                    shell's file-based <code>pcap</code> commands are not part of this build.
+                    <code>ls</code>, <code>write</code>, <code>cat</code>, and <code>rm</code>. Any
+                      other command says it ran in the sandbox but shows no real output. The hosted
+                      shell's file-based <code>pcap</code> commands aren't in this build.
                   </p>
                 </div>
               </div>
@@ -629,24 +610,22 @@
           <section class="prose">
             <h2>Extending the attack</h2>
             <p>
-              A reverse shell flips the usual connection. Instead of an attacker connecting in to a
-              target, the target machine opens an outbound connection back out to the attacker.
+              A reverse shell flips the usual connection, so the target machine connects out to the
+              attacker.
             </p>
             <p>
-              That one flip is what makes the extension possible. Outbound connections are what most
-              firewalls are configured to allow, so a reverse shell tends to cross boundaries an
-              inbound connection would not. It also survives a victim whose address changes, since the
-              victim is the one reaching out to a fixed point rather than the other way around.
+              Most firewalls allow outbound connections, so a reverse shell often gets through where
+              an inbound connection wouldn't. It also keeps working if the victim's address changes,
+              because the victim is the one reaching out to a fixed point.
             </p>
             <p>
-              Getting that shell open still takes a first step somewhere else: a payload has to reach
-              the victim's machine, commonly through phishing, an existing vulnerability, or social
-              engineering, and then actually be run before any of what follows can happen.
+              The attacker still needs a way in first. A payload has to reach the victim's machine,
+              usually through phishing, an existing vulnerability or social engineering, and then it
+              has to be run.
             </p>
             <p>
-              Once that shell is open, the attacker is no longer limited to commands run from their
-              own machine. They are running commands as the compromised device, on whatever network
-              segments that device can reach.
+              Once the shell is open, the attacker can run commands as the compromised device, on
+              any network segment that device can reach.
             </p>
 
             <figure class="diagram">
@@ -689,27 +668,24 @@
                 <li><svg class="diagram-legend-swatch" viewBox="0 0 28 10" aria-hidden="true"><line class="diagram-line-ok" x1="0" y1="5" x2="28" y2="5" /></svg>Outbound reverse shell: allowed, then carries the attacker's commands</li>
               </ul>
               <figcaption>
-                Redrawn from the report. The attacker's own inbound attempt is stopped at the
-                firewall; the victim's outbound connection is not.
+                Redrawn from the report. The firewall stops the attacker's inbound attempt and lets
+                  the victim's outbound connection through.
               </figcaption>
             </figure>
 
             <p>
-              That is the actual finding. A device compromised by a reverse shell can be made to
-              carry out ARP spoofing of its own, against other devices on networks it connects to
-              later. The initial, local attack effectively travels with the compromised device
-              rather than staying put.
+              We found that a device compromised by a reverse shell can run ARP spoofing on any
+              network it joins later. The attack travels with the device.
             </p>
             <p>
-              Ettercap did the ARP spoofing and MiTM interception. Netcat, which Kali packages
-              alongside NMap rather than as its own install, run as <code>ncat</code> rather than
-              <code>nc</code> for cross-platform compatibility, opened the reverse shell. MSFVenom
-              generated the payload that triggers it, though a short script using a programming
-              language's own networking libraries works the same way.
+              Ettercap did the ARP spoofing and the interception. Netcat opened the reverse shell.
+              Kali ships it with NMap, and we ran it as <code>ncat</code> instead of <code>nc</code>
+              so it would work across platforms. MSFVenom generated the payload that starts the
+              shell, though a short script with a programming language's own networking libraries
+              works the same way.
             </p>
             <p>
-              MSFVenom's payloads were not reliable in our testing, which is worth noting on its own.
-              A textbook tool chain does not always behave like the textbook.
+              MSFVenom's payloads weren't reliable in our testing.
             </p>
 
             <div class="transcript">
@@ -731,21 +707,13 @@
             </div>
             <p class="evidence-note">
               The listener, the connect-back, the privilege escalation that most of the rest needs,
-              and the Ettercap invocation, written the way the report gives them; not output captured
-              from an actual run.
-            </p>
-
-            <p>
-              We used <code>tcpdump</code> to capture the attack traffic and <code>Wireshark</code>
-              to read it back afterward, which is how the interception was actually verified rather
-              than assumed.
+              and the Ettercap command.
             </p>
             <p>
-              The commands above are representative syntax, not a copy-paste reproduction. The
-              report's own version ties each one to this lab's specific devices and adds a step that
-              pulls a saved Wi-Fi password out of the victim's own network configuration; that step,
-              and the full tied-together sequence, stay out of this page and are available on request
-              instead.
+              These commands show the syntax from our report, not output from a run. The report
+              ties each one to this lab's devices and adds a step that pulls a saved Wi-Fi password
+              out of the victim's own network configuration. That step and the full sequence are
+              available on request.
             </p>
           </section>
               </div>
@@ -758,19 +726,14 @@
               <div class="disclosure-body-inner">
           <section class="prose">
             <h2>Detection and prevention</h2>
-            <p>
-              Every attack here has a defense documented beside it, because the point was
-              to understand both sides.
-            </p>
-            <p><strong>Against ARP spoofing:</strong> strong, unique device and account passwords;
-              WPA2/WPA3 encryption on Wi-Fi networks; minimizing broadcasted handshake traffic; and
-              restricting port forwarding to what is actually needed, since an open port is an open
-              door regardless of what else is secured.</p>
-            <p><strong>Against the reverse shell:</strong> traffic analysis for unusual outbound
-              connections to unfamiliar hosts or ports; firewall rules that restrict outbound traffic
-              rather than only inbound; endpoint protection that can recognize and block a reverse
-              shell payload before it runs; and an intrusion detection system to flag the pattern even
-              when the payload itself is novel.</p>
+            <p><strong>Against ARP spoofing.</strong> Use strong, unique passwords for devices and
+              accounts, and encrypt Wi-Fi with WPA2 or WPA3. Keep broadcast handshake traffic low,
+              and only forward the ports you need.</p>
+            <p><strong>Against the reverse shell.</strong> Watch for unusual outbound connections to
+              hosts or ports you don't know, and write firewall rules that limit outbound traffic as
+              well as inbound. Endpoint protection can recognize a reverse shell payload and block
+              it before it runs. An intrusion detection system can flag the pattern even when the
+              payload is new.</p>
 
             <div class="picker" data-picker="in-order">
               <fieldset class="choices">
@@ -823,7 +786,8 @@
                     </div>
                     <ul class="diagram-legend">
                       <li><svg class="diagram-legend-swatch" viewBox="0 0 28 10" aria-hidden="true"><line class="diagram-line-ok" x1="0" y1="5" x2="28" y2="5" /></svg>Ordinary traffic: reaches its expected destination</li>
-                      <li><svg class="diagram-legend-swatch" viewBox="0 0 28 10" aria-hidden="true"><line class="diagram-line-attack" x1="0" y1="5" x2="28" y2="5" /></svg>Unusual outbound traffic: flagged, then blocked rather than left to leave</li>
+                      <li><svg class="diagram-legend-swatch" viewBox="0 0 28 10" aria-hidden="true"><line class="diagram-line-attack" x1="0" y1="5" x2="28" y2="5" /></svg>Unusual outbound traffic:
+                        flagged, then blocked</li>
                     </ul>
                     <figcaption>What traffic analysis and an intrusion detection system are watching for.</figcaption>
                   </figure>
@@ -885,12 +849,10 @@
             </div>
 
             <p>
-              Network-wide, the same monitoring and firewall discipline is reinforced by DNSSEC
-              against DNS spoofing, key-based SSH authentication in place of passwords with
-              brute-force protection such as fail2ban behind it, systems kept patched against known
-              vulnerabilities, and routine scanning for the kind of remote-access trojans a reverse
-              shell is a form of. None of these measures requires knowing an attack is coming; they
-              are what makes an attack visible, or impossible, if one does.
+              A few habits help across the whole network. DNSSEC protects against DNS spoofing. SSH
+              keys are safer than passwords, with something like fail2ban behind them to stop brute
+              force. Keep systems patched, and scan regularly for remote-access trojans, since a
+              reverse shell is one kind.
             </p>
           </section>
               </div>
@@ -901,7 +863,7 @@
         <aside class="project-rail" id="timeline" aria-labelledby="tl-mitm-title">
           <div class="section-head">
             <h2 id="tl-mitm-title">Project timeline</h2>
-            <p>There is no public repository for this work; the one entry below is the report and demonstration.</p>
+            <p>The code isn't public. The one entry below is our report and demonstration.</p>
           </div>
           <div data-timeline data-project="mitm-lab" data-hide-project-chip></div>
           <noscript><p class="note">The timeline needs JavaScript.</p></noscript>

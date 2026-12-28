@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
-  <title>Homework Central — Bailey Forbes</title>
-  <meta name="description" content="Homework Central: Discord-to-web migration with bitmask auth, chat, tickets, and ML moderation. Timeline from git history." />
+  <title>Homework Central | Bailey Forbes</title>
+  <meta name="description" content="The study platform that replaced a 16,000-member Discord, with chat rooms, tickets and automated moderation. Built with C#/.NET, React and PostgreSQL." />
   <link rel="canonical" href="https://bailey-forbes.com/projects/homework-central/" />
-  <meta property="og:title" content="Homework Central — Bailey Forbes" />
-  <meta property="og:description" content="Homework Central: Discord-to-web migration with bitmask auth, chat, tickets, and ML moderation. Timeline from git history." />
+  <meta property="og:title" content="Homework Central | Bailey Forbes" />
+  <meta property="og:description" content="The study platform that replaced a 16,000-member Discord, with chat rooms, tickets and automated moderation. Built with C#/.NET, React and PostgreSQL." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://bailey-forbes.com/projects/homework-central/" />
   <meta property="og:image" content="https://bailey-forbes.com/images/share.jpg" />
@@ -83,9 +83,9 @@
           <h1>Homework Central</h1>
           <p class="page-meta">Lead · Jun – Sep 2026</p>
           <p class="lede">
-            A community platform for people to collaborate on each other’s education, built to
-            replace a 16,000-member Discord. I owned the architecture: API, frontend,
-            permissions, moderation, and the one-command local stack.
+            A study community platform that replaced a 16,000-member Discord. I was responsible for
+            the architecture: the API, the frontend, permissions, moderation, and a local setup that
+            starts with one command.
           </p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="https://github.com/BPForbes/Homework-Central">Source on GitHub</a>
@@ -102,11 +102,10 @@
 
       <div class="project-facts">
         <div class="strength">
-          <p class="strength-label">Production application architecture</p>
+          <p class="strength-label">Full-stack architecture</p>
           <p class="strength-evidence">
-            A C#/.NET, React, and PostgreSQL platform that replaced a 16,000-member Discord —
-            bitmask authorization, an ML-assisted moderation pipeline, and dozens of merged
-            pull requests since June 2026.
+            I built it with C#/.NET, React and PostgreSQL. A small neural network scores messages
+            for moderation.
           </p>
         </div>
         <dl class="stat-list">
@@ -134,12 +133,10 @@
           <section class="prose" aria-labelledby="hc-why-title">
             <h2 id="hc-why-title">Why it exists</h2>
             <p>
-              Homework Central grew out of a 16,000-member study community that had outgrown manual
-              moderation. With no staff reliably online, rule violations went untracked, tutoring
-              requests and staff applications sat unresolved, and students often couldn't get the
-              academic help they needed. The platform exists to automate what manual moderation
-              couldn't keep up with — moderation queues, tutoring matches, and staff applications —
-              so the community keeps running between the hours a volunteer staff can cover.
+              The study community had 16,000 members, which was too many to moderate by hand. Staff
+              weren't always online, so rule violations got missed, tutoring requests and staff
+              applications sat waiting, and students often couldn't get the help they needed. The
+              platform handles those queues, so students can get help when no staff are online.
             </p>
           </section>
 
@@ -155,11 +152,11 @@
                 <div class="panel" id="run-room">
                   <h3 class="panel-name">The chat room</h3>
                   <p>
-                    The stack runs end to end: the ASP.NET Core API on .NET 10 against PostgreSQL, the
-                    React frontend on top of it, and SignalR between them. Below is the General public room
-                    after signing in through <code>/devlogin</code> as one of the seeded personas: a plain
-                    chat message, a second message with real Markdown and LaTeX rendered by KaTeX, and a
-                    reply from a second, distinct account with an <code>@mention</code> in it.
+                    This is the whole stack running: an ASP.NET Core API on .NET 10 with PostgreSQL,
+                    a React frontend, and SignalR between them. The screenshot shows the public
+                    General room, signed in through <code>/devlogin</code> as one of the test
+                    personas. There's a plain message, one with Markdown and LaTeX rendered by
+                    KaTeX, and a reply from another account with an <code>@mention</code> in it.
                   </p>
                   <figure class="shot">
                     <img
@@ -170,24 +167,21 @@
                       loading="lazy"
                     />
                     <figcaption>
-                      Captured 16 Sep 2026 from a local run at commit <code>d3e7878</code>. Every message
-                      shown was written for this capture, not organic chat content: MarieCurie posted the
-                      first two, and DevAdmin posted the third. The accounts are the repository’s own
-                      development seed data, not real members. Each developer persona provisions its own
-                      tenant database, which is the isolation this page describes.
+                      Captured 16 Sep 2026 from a local run at commit <code>d3e7878</code>. The
+                      messages were written for this screenshot, and the accounts are test
+                      accounts. Each developer persona gets its own tenant database.
                     </figcaption>
                   </figure>
                 </div>
                 <div class="panel" id="run-inbox">
                   <h3 class="panel-name">The notification</h3>
                   <p>
-                    The <code>@mention</code> in the chat room is a real, resolved one, not just styled text. It
-                    went through the API, matched a recipient, and created a notification MarieCurie can read in
-                    her own inbox below. Getting there surfaced a real edge of the tenant isolation: two
-                    ordinary personas can only notify each other inside the same tenant database, and each
-                    persona here is the sole user of its own. Only DevAdmin (the developer-tools admin account,
-                    a real login rather than a persona, which the notify policy lets reach every tenant) could
-                    actually ping her.
+                    The <code>@mention</code> in the chat room works. It went through the API, found
+                    the right person, and created the notification you see in MarieCurie's inbox
+                    below. Testing it showed a limit of the tenant isolation. Two ordinary personas
+                    can only notify each other inside the same tenant database, and here each one is
+                    alone in its own. Only DevAdmin could reach her. That's the developer-tools
+                    admin, a real login that the notify policy lets reach every tenant.
                   </p>
                   <figure class="shot">
                     <img
@@ -198,8 +192,8 @@
                       loading="lazy"
                     />
                     <figcaption>
-                      Same run, commit <code>d3e7878</code>, 16 Sep 2026. This is the notification DevAdmin’s
-                      message created, read from MarieCurie’s own inbox.
+                      Same run, commit <code>d3e7878</code>, 16 Sep 2026. This is the notification
+                        from DevAdmin’s message, in MarieCurie’s inbox.
                     </figcaption>
                   </figure>
                 </div>
@@ -216,57 +210,55 @@
           <section class="prose">
             <h2>What it is</h2>
             <p>
-              The public README describes a React + Vite frontend, an ASP.NET Core API on .NET 10,
-              and PostgreSQL, started by <code>scripts/run-dev</code> with Docker for Postgres and
-              FCaptcha. That is the skeleton. The git record shows a Discord-shaped product grown
-              in public: login, roles, rooms, mentions, tickets, media, a tutor path, and a neural
-              monitor that trains on moderation concepts.
+              The base is a React + Vite frontend, an ASP.NET Core API on .NET 10, and PostgreSQL.
+              <code>scripts/run-dev</code> starts it, with Docker for Postgres and FCaptcha. From
+              there I added login, roles, rooms, mentions, tickets, media, a tutor path and a
+              neural network for moderation.
             </p>
             <p>
-              I spent four years tutoring in the same community. The migration was not a greenfield
-              social app; it was a permissioned workplace for homework help, with staff tools that
-              Discord never gave us.
+              I spent four years tutoring in the same community. Homework Central has the staff
+              tools Discord never gave us.
             </p>
           </section>
 
           <section class="prose">
-            <h2>Architecture that the history forced</h2>
+            <h2>How the design changed</h2>
             <p>
-              <strong>Bitmask authorization.</strong> PR #4 (28 Jun 2026) implemented the MVP after
-              a conventional RBAC login (#3). Roles and room rights are packed into masks so a
-              check is a bitwise test, not a join-heavy policy walk. Later PRs (#25–#26) had to
-              fix custom role masks, category merge, and infrastructure permissions. That is evidence
-              the model was in live use, not a sketch.
+              <strong>Bitmask authorization.</strong> PR #4 (28 Jun 2026) built the first usable
+                version, after a standard role-based login (#3). Roles and room rights are packed into masks so
+              checking a permission is one bitwise test. Later PRs (#25–#26) had to fix custom role
+              masks, category merge, and infrastructure permissions.
             </p>
             <p>
-              <strong>Tenant isolation for developers.</strong> #7 added <code>/devlogin</code>;
-              #9 gave each developer a tenant database. That is how a 16k-member production shape
-              can be hacked on locally without sharing one dirty Postgres volume.
+              <strong>Tenant isolation for developers.</strong> #7 added <code>/devlogin</code>, and
+                #9 gave each developer a tenant database, so nobody has to share one while working
+                locally.
             </p>
             <p>
-              <strong>Rooms as resources.</strong> #12 introduced a visibility primitive and chat-room
-              access. Custom channels, public-to-private updates (#27), and the later water-theme
-              chrome (#40–#47) sit on that primitive rather than a hard-coded channel list.
+              <strong>Rooms as resources.</strong> #12 added one visibility check and used it for
+                chat rooms. Custom channels, public-to-private updates (#27) and the later water
+                theme (#40–#47) all use the same check.
             </p>
             <p>
               <strong>Moderation as a pipeline.</strong> #50 (16 Jul) brought tickets, media, votes,
-              Trial Tutor, and assessments. The next week reverted TorchSharp, restored dual CPU
-              ChatMonitor models, and added a tutor subject processor (aliases, case-fold, spell-check)
-              shared with ticket preface checks. Training then moved to fewer LLM round-trips, a 2D
-              neural mesh with a Kubernetes split, and a live audit/weight UI (August).
+              Trial Tutor, and assessments. The next week, TorchSharp came back out and the two CPU
+                ChatMonitor models went back in. I also added a tutor subject processor (aliases,
+                case folding, spell-check) that the ticket preface checks use too. By August,
+                training needed fewer LLM round-trips and ran on a 2D neural mesh with a Kubernetes
+                split, with a live view of the audit and weights.
             </p>
           </section>
           <section class="prose">
             <h2>Where it stood</h2>
             <p>
-              Main’s first 15 commits stopped at the 15 Jul UI rebase, but the PR train continued:
-              neural-net work through August, DevOps documentation and training-pause in early
-              September, and branches for memory optimization (Rust LRU with C# fallback) and
-              a safer Postgres reset that must not wipe Ollama, uploads, or MinIO. The migration
-              completed in September 2026. Below is that neural-net branch actually running: a
-              two-stage cascade (a small context router feeding a much larger evidence-and-category
-              model) that scores chat messages for moderation and tutoring, visualized as the
-              architecture really is, node for node and edge for edge.
+              Main had 15 commits by the UI rebase on 15 July. After that the work continued in
+              pull requests: neural-net work through August, DevOps documentation and
+              training-pause in early September, and branches for memory optimization (Rust LRU
+              with C# fallback) and a safer Postgres reset that leaves Ollama, uploads and MinIO
+                alone. The migration finished in September 2026. Below is the neural network branch
+              running: a two-stage cascade (a small context router feeding a much larger
+              evidence-and-category model) that scores chat messages for moderation and tutoring.
+              The drawing shows every node and connection.
             </p>
             <figure class="shot">
               <img
@@ -280,11 +272,9 @@
                 Captured 23 Jul 2026 at commit <code>59e153d</code> on the unmerged
                 <code>cursor/training-speed-c7b9</code> branch, signed in as DevAdmin, the only
                 account with the <code>ManageServerInfrastructure</code> permission this page
-                requires. This shows the real, initialized architecture, not a trained result:
-                generating training examples calls a local Ollama model this environment doesn’t
-                have, so no training pass was run here. The database is seeded but otherwise empty:
-                12 approved examples, 0 pending feedback, which is what a fresh install of this
-                branch actually looks like.
+                requires. This network is untrained, because training needs a local Ollama model
+                that this setup didn’t have. The database is a fresh install, with 12 approved
+                  examples and 0 pending feedback.
               </figcaption>
             </figure>
           </section>
@@ -293,7 +283,8 @@
           </details>
 
           <p class="source-note">
-            <a href="https://github.com/BPForbes/Homework-Central">Homework-Central on GitHub</a> — the full commit and pull request history.
+            The code and every pull request are in
+            <a href="https://github.com/BPForbes/Homework-Central">Homework-Central on GitHub</a>.
           </p>
         </div>
 

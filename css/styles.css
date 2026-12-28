@@ -1835,7 +1835,7 @@ section {
 /* ----------------------------------------------------------------- about -- */
 
 /* A tilted card may lean past the edge; the page still never scrolls sideways. */
-#about {
+#off-the-clock {
   overflow-x: clip;
 }
 
@@ -3010,6 +3010,19 @@ html:not(.js) #contact-form > :not(noscript) {
 
   .project-facts .stat-list {
     margin-top: 0;
+  }
+
+  /* No sentence under the heading, so the figures go below it, two across. */
+  .project-facts-short {
+    display: block;
+  }
+
+  .project-facts-short .stat-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-7);
+    margin-top: var(--space-5);
+    border-bottom: 0;
   }
 }
 

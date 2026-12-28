@@ -289,13 +289,13 @@ function createGuestWindow(mount: HTMLElement): void {
     iframe.hidden = true;
     errorTitleEl.textContent = `${guest.name} did not respond`;
     errorNoteEl.textContent = frameLoaded
-      ? `${guest.name} responded but never completed its handshake, so this page cannot tell whether it is running. It may have failed to load inside the frame, or your browser may be blocking it. Opening it on its own origin is the reliable check.`
+      ? `${guest.name} answered but didn’t finish starting. Your browser may be blocking it. Open it in a new tab to check.`
       : `${guest.name} is served from ${guest.origin} and did not respond within ${Math.round(ATTACH_TIMEOUT_MS / 1000)} seconds. It may be offline, or your browser may be blocking the embedded frame.`;
     errorOpenEl.href = guest.src;
     errorOpenTextEl.textContent = `Open ${guest.name} in a new tab`;
     errorEl.hidden = false;
     retryBtn.hidden = false;
-    setStatus("Could not attach", "error");
+    setStatus("Couldn’t attach", "error");
   }
 
   function attachLive(guest: LiveGuest): void {
@@ -309,7 +309,7 @@ function createGuestWindow(mount: HTMLElement): void {
     iframe.inert = true;
     letGo();
     letGo = keepPlace(iframe);
-    iframe.title = `${guest.name} — ${guest.subtitle}`;
+    iframe.title = `${guest.name}: ${guest.subtitle}`;
     iframe.setAttribute("allow", `${guest.iframeAllow}; ${NO_STOLEN_FOCUS}`);
     iframe.referrerPolicy =
       guest.id === "flinstone" || guest.id === "flinstone-security" || guest.id === "flinstone-develop"
@@ -398,7 +398,7 @@ function createGuestWindow(mount: HTMLElement): void {
     }
 
     if (!errorEl.hidden) {
-      setStatus("Could not attach", "error");
+      setStatus("Couldn’t attach", "error");
       return;
     }
 
