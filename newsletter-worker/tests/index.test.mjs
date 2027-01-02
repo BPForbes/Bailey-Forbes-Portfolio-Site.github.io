@@ -783,3 +783,30 @@ test('the release picture is scaled to the email, linked to the article, and sti
   const plain = projectSection('flinstone', [event], { lead: true });
   assert.ok(!plain.html.includes('<img') && !plain.html.includes('Read what changed'));
 });
+
+const file = { subject: 'Release 1', html: '<html><head><title>Release 1</title></head><body><p>Hello</p></body></html>', text: 'Hello', design: false };
+const fileEvent = { id: 'file:BPForbes/KeyQuorum#0a1b2c3d4e5f6a7b', project: 'keyquorum', title: 'Release 1', kind: 'marked', href: 'https://github.com/BPForbes/KeyQuorum/blob/main/newsletter.html', file };
+
+test('a newsletter file is sent as written, as a broadcast of its own', async (t) => {
+  const calls = mockProviders(t);
+  const response = await worker.fetch(sendRequest([fileEvent, second]), environment());
+  assert.equal(response.status, 200);
+  const [created, other] = resendCalls(calls).filter((call) => call.route === 'POST /broadcasts').map((call) => call.body);
+  assert.equal(created.subject, 'Release 1');
+  assert.equal(created.topic_id, 'topic-keyquorum');
+  assert.equal(created.name, await broadcastName([fileEvent]));
+  assert.match(created.html, /^<html><head><title>Release 1<\/title><\/head><body><p>Hello<\/p><table/);
+  assert.match(created.html, /href="\{\{\{RESEND_UNSUBSCRIBE_URL\}\}\}"/);
+  assert.match(created.text, /^Hello\n\n[\s\S]*Unsubscribe: \{\{\{RESEND_UNSUBSCRIBE_URL\}\}\}/);
+  assert.equal(other.topic_id, 'topic-keyquorum');
+  assert.ok(!other.html.includes('<p>Hello</p>'));
+});
+
+test('a newsletter file the checks refuse sends nothing', async (t) => {
+  const calls = mockProviders(t);
+  for (const bad of [{ html: '<script>1</script>' }, { html: '<a href="http://x.y">a</a>' }, { subject: '' }, { subject: 'a\nb' }, { text: '' }, { design: undefined }]) {
+    const response = await worker.fetch(sendRequest([{ ...fileEvent, file: { ...file, ...bad } }]), environment());
+    assert.equal(response.status, 400, JSON.stringify(bad));
+  }
+  assert.equal(calls.length, 0);
+});

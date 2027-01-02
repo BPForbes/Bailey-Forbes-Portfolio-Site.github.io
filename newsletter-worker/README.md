@@ -1,32 +1,43 @@
 # Portfolio newsletter API
 
-Emails people who opted in when one of the portfolio's projects ships a release:
+Emails people who opted in when one of the portfolio's projects changes its newsletter
+file.
 
-- a promotion pull request merged into a project's default branch (develop to main, or a
-  pull request titled "Promote develop ..."),
-- a project's synced version moving to a new major `A.0.0` (Flinstone 5.2.2 to 6.0.0), and
-- any other pull request merged into the default branch that is marked as
-  newsletter-worthy (below).
+## The newsletter file
 
-## Marking a release as newsletter-worthy
+Each project's own repository holds **one** file at its root. The file is the email:
 
-The marker lives on the pull request in the project's own repository, so nothing changes
-here to use it:
+| File | Subject | How it is sent |
+|---|---|---|
+| `newsletter.html` | its `<title>` | as written (HTML and CSS), with a footer added |
+| `newsletter.md` | its first `# heading` | in the site's email design |
+| `newsletter.txt` | its first line | in the site's email design |
 
-- **Label:** add the label `newsletter` to a pull request into the default branch.
-- **Line:** or put a line in its description that starts `Newsletter:` followed by one
-  sentence, for example `Newsletter: Flinstone now boots on ARM.` The sentence appears in
-  the email under the pull request's title. It also works on a promotion pull request,
-  to say what the promotion brings.
-- **Opt out:** the label `no-newsletter`, or the line `Newsletter: skip`, keeps a pull
-  request out, a promotion included.
+To send an email, change the file and merge it into the project's default branch. The next
+sync sees the new contents and sends them once; it does not matter which pull request
+brought the change. A merge that leaves the file alone emails nobody, and contents sent
+before are not sent again. Pull request titles, descriptions, labels, promotions and new
+versions send nothing.
 
-A project announces promotions, new `A.0.0` versions and marked pull requests by
-default. To announce only marked pull requests for a project, set `newsletter: "marked"`
-on its entry in `scripts/project-sources.mjs`. The labels must be created once in each
-project repository (Issues, Labels, New label) before they can be added; the
-`Newsletter:` line needs no setup. Marks are read when the sync runs, so a label added
-after a later sync does not send anything.
+Check a file before merging it. This sends nothing:
+
+```bash
+node scripts/newsletter-preview.mjs path/to/newsletter.html preview.html
+```
+
+What the file cannot hold, because mail apps drop it or it is unsafe: scripts, forms,
+`<link>`, `<svg>` or `<iframe>` tags, `@import`, links or pictures that are not `https://`,
+and more than 90 KB (Gmail cuts longer emails off). Put CSS in a `<style>` tag or inline. A file that breaks a
+rule, or a second newsletter file, is not sent; the sync run shows a warning with the
+reason and goes on. Fix the file and the next sync sends it.
+
+Every email gets the unsubscribe link and the postal address. An HTML file can place the
+link itself with `<a href="{{{RESEND_UNSUBSCRIBE_URL}}}">`; the footer then leaves it out.
+Everything in the file is public, as the repository is.
+
+`data/newsletter-files.json` records the version of each file last planned. The checks are
+in `email/file.mjs`, which the sync and the Worker share; the formats are read in
+`scripts/lib/newsletter-file.mjs`.
 
 A subscription covers every project. A visitor can narrow it with the form's own
 "Newsletter topics" boxes, which copy the home page's "Filter by topic" until the visitor
@@ -71,10 +82,9 @@ Worker has no database.
    not to a signed preferences link, so a reader changes their choice from an update by
    signing up again and confirming. The link is signed with `NEWSLETTER_CONFIRM_KEY` and expires
    after 48 hours. A welcome email that fails does not undo the subscription.
-4. `.github/workflows/sync-project-metadata.yml` keeps the snapshot from before each sync.
-   When the sync commits new facts, `scripts/newsletter-notify.mjs` compares the two and
-   asks GitHub for promotion and marked pull requests merged since the old snapshot, then
-   posts the events, each with its project's synced version, to `/api/newsletter/send`
+4. When `.github/workflows/sync-project-metadata.yml` finds new facts,
+   `scripts/newsletter-notify.mjs` reads each project's newsletter file and compares it with
+   the version in `data/newsletter-files.json`, then posts the changed ones to `/api/newsletter/send`
    with a bearer token. In the workflow this happens in two steps: before the commit,
    `--plan` writes the events to a file and `scripts/release-pages.mjs` writes a release
    article for each project in it (below); after the push, `--events` sends that file,
@@ -212,8 +222,8 @@ publishing a home address. The repository does not hold an address.
 
 Each project in an update gets a page on the site, `projects/<id>/releases/<version>/`
 (or the date when there is no version), written by `scripts/release-pages.mjs` and
-committed with the metadata. It lists the release's pull requests and `Newsletter:`
-sentences, with links; it summarises nothing. For Flinstone, KeyQuorum and QPU the job
+committed with the metadata. It links the release's newsletter file by its
+subject; it summarises nothing. For Flinstone, KeyQuorum and QPU the job
 opens the project's public build in a headless browser (the scenes are in
 `scripts/release-scenes.mjs`), saves `after.png` and, when the scene takes frames,
 `after.gif` (ffmpeg, 600 px wide, kept only under 1 MB). The previous release's
@@ -222,9 +232,10 @@ no public build, so its articles have no pictures. A scene that fails leaves the
 without pictures and says why in the run; it never stops the sync.
 
 The events then carry `article` and `image`. The Worker accepts only addresses under
-`https://bailey-forbes.com/projects/<id>/releases/`. The email shows the one picture
-(the GIF, with the PNG for Outlook, which shows only a GIF's first frame) linked to the
-article, then a "Read what changed" button. Before sending, the notify step waits up to
+`https://bailey-forbes.com/projects/<id>/releases/`. A newsletter file is
+the whole email, so the article and picture are not added to it; link the article from the
+file to include it. An event without a file (one left unsent from before files) keeps the
+older design, with the picture and a "Read what changed" button. Before sending, the notify step waits up to
 `NEWSLETTER_LIVE_TIMEOUT_SECONDS` (900 by default) for each article and picture to be
 live; an article still missing then is linked without its picture. The pictures are
 files in the site's repository, so there is nothing to set up for image storage.

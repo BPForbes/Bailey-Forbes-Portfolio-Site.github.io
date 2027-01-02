@@ -2,7 +2,7 @@
 
 A separate Cloudflare Worker, `portfolio-newsletter`. It takes sign-ups from the site
 (Turnstile, rate limit, confirmed opt-in), adds confirmed addresses to a Resend segment,
-and sends one Resend broadcast per migration batch that the metadata sync reports. It has
+and sends one Resend broadcast per changed newsletter file that the metadata sync reports. It has
 no database. It is not part of the static site and has
 no route on the domain.
 
@@ -102,9 +102,15 @@ no route on the domain.
   projects to repositories, and the sync sends the repository as each event's `source`.
   What changed also comes from the event. A new project without an entry still gets a
   section, with its id as the name.
-- The newsletter marker (label `newsletter` or a `Newsletter:` line; `no-newsletter` or
-  `Newsletter: skip` opts out) is read in `scripts/lib/newsletter.mjs`. Event kinds,
-  `version` and `summary` are validated again here; keep both lists in step.
+- A project's email is its newsletter file (`newsletter.html`, `.md` or `.txt`, one per
+  repository, README "The newsletter file"). Nothing in a pull request sends one. The event
+  carries it as `file`, and each file is a broadcast of its own. `email/file.mjs` holds the
+  checks once, for the sync and for this Worker: HTML and CSS only, https links and
+  pictures, one unsubscribe link, no other placeholder. Never send a file without them, and
+  never strip what they refuse: the author gets the reason instead. Event kinds and
+  `version` are validated again here too; keep both lists in step.
+- The `Newsletter: skip` commit line and the `no-newsletter` label apply to Experience
+  changes only.
 - An event's `article` and `image` come from `scripts/release-pages.mjs`. The Worker takes
   them only under `https://bailey-forbes.com/projects/<id>/releases/<slug>/` (a picture
   must be that folder's `after.png` or `after.gif`, and a `still` must be a PNG) and

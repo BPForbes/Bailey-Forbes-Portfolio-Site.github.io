@@ -44,6 +44,7 @@
 
 import { escapeHtml } from './email/escape.mjs';
 import { experienceBody } from './email/experience.mjs';
+import { fileBody, validFile } from './email/file.mjs';
 import { ROLE_LABELS, TOPIC_LABELS, chosenIds } from './topics.mjs';
 import { ALL_PROJECTS_UPDATES, CHOICE_RAW_HTML, PROJECTS, TEMPLATES, choiceLists, choiceRows, choiceVariables, UPDATE_RAW_HTML, projectInfo, projectList, render, requiredKeys, updateVariables } from './templates.mjs';
 
@@ -65,6 +66,8 @@ const CONFIRM_TTL_SECONDS = 48 * 3600;
 /** Sign-ups for one address within this window send one confirmation email (Resend idempotency). */
 const RESEND_COOLDOWN_SECONDS = 10 * 60;
 const MAX_EVENTS = 20;
+/** A send request holds at most one newsletter file (its HTML and its text), JSON-escaped. */
+const SEND_MAX_BYTES = 524288;
 /** Kinds the sync sends (scripts/lib/newsletter.mjs); anything else shows no label. */
 const EVENT_KINDS = new Set(['promotion', 'major', 'marked']);
 const versionText = /^[0-9A-Za-z.+-]{1,40}$/;
@@ -733,13 +736,14 @@ function validEvents(value) {
     const source = typeof raw.source === 'string' && raw.source.startsWith(SOURCE_PREFIX) && !/\s/.test(raw.source) && raw.source.length <= 200 ? raw.source : undefined;
     const article = typeof raw.article === 'string' && articleUrl.test(raw.article) ? raw.article : undefined;
     const image = validImage(raw.image);
+    const file = validFile(raw.file);
     if (raw.version !== undefined && !version) return undefined;
     if (raw.source !== undefined && !source) return undefined;
     if (raw.article !== undefined && !article) return undefined;
-    if (image === null) return undefined;
+    if (image === null || file === null) return undefined;
     if (!eventId.test(id) || seen.has(id) || !title || !linkPrefixes.some((prefix) => href.startsWith(prefix)) || /\s/.test(href) || href.length > 500) return undefined;
     seen.add(id);
-    events.push({ id, href, title, project, ...(kind ? { kind } : {}), ...(version ? { version } : {}), ...(summary ? { summary } : {}), ...(source ? { source } : {}), ...(article ? { article } : {}), ...(image ? { image } : {}) });
+    events.push({ id, href, title, project, ...(kind ? { kind } : {}), ...(version ? { version } : {}), ...(summary ? { summary } : {}), ...(source ? { source } : {}), ...(article ? { article } : {}), ...(image ? { image } : {}), ...(file ? { file } : {}) });
   }
   return events;
 }
@@ -913,7 +917,7 @@ async function direct(request, env) {
 
 async function send(request, env) {
   const reply = apiReply;
-  const { early, data } = await bearerJson(request, env, { isReady: ready(env, 'RESEND_API_KEY', 'NEWSLETTER_FROM', 'NEWSLETTER_SEND_TOKEN'), max: 65536 });
+  const { early, data } = await bearerJson(request, env, { isReady: ready(env, 'RESEND_API_KEY', 'NEWSLETTER_FROM', 'NEWSLETTER_SEND_TOKEN'), max: SEND_MAX_BYTES });
   if (early) return early;
   const events = validEvents(data?.events);
   if (!events) return reply(400, { message: 'Invalid events.' });
@@ -924,21 +928,24 @@ async function send(request, env) {
     const { fresh, draftFor } = plan;
     if (fresh.length === 0) return reply(200, { message: 'Nothing new.', sent: [], skipped: [], broadcasts: [] });
 
-    // One broadcast per project, to that project's topic only. A project with no
-    // topic (no releases to announce) is skipped and reported.
+    // One broadcast per project, to that project's topic only. A newsletter file is a
+    // whole email, so it is a broadcast of its own. A project with no topic (no releases
+    // to announce) is skipped and reported.
     const map = topicMap(env);
-    const groups = groupBy(fresh, ({ event }) => event.project);
+    const groups = groupBy(fresh, ({ event, key }) => (event.file ? key : event.project));
     const sent = [];
     const skipped = [];
     const broadcasts = [];
     const partial = (message) => reply(502, { message, sent, skipped, broadcasts });
-    for (const [project, items] of groups) {
-      const topicId = map.get(project);
+    for (const items of groups.values()) {
+      const topicId = map.get(items[0].event.project);
       if (!topicId) { skipped.push(...items.map(({ event }) => event.id)); continue; }
       // A draft for exactly these events means an earlier run created it and
       // stopped before sending; send that one instead of a second copy.
       const projectEvents = items.map(({ event }) => event);
-      const content = { name: await broadcastName(projectEvents), ...updateBody(projectEvents, { address: env.NEWSLETTER_POSTAL_ADDRESS }) };
+      const [{ file }] = projectEvents;
+      const options = { address: env.NEWSLETTER_POSTAL_ADDRESS };
+      const content = { name: await broadcastName(projectEvents), ...(file ? fileBody(file, options) : updateBody(projectEvents, options)) };
       const delivered = await deliverBroadcast(env, { topicId, drafts: draftFor(items.map(({ key }) => key)), content });
       if (delivered.failure) return partial(delivered.failure);
       sent.push(...projectEvents.map((event) => event.id));

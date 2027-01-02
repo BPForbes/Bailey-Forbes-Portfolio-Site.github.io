@@ -87,10 +87,9 @@ repository. Do not change `CNAME` on your own.
   the choice (`CHOICE_HTML`, `CHOICE_TEXT`).
   Resend's signed `contact.updated` webhook tells the Worker about an unsubscribe, and the
   Worker deletes that contact.
-- `sync-project-metadata.yml` keeps the pre-sync snapshot and, when it commits new facts,
-  runs `scripts/newsletter-notify.mjs`. That script posts release events (promotion pull
-  requests, new `A.0.0` versions, and pull requests marked with the `newsletter` label or
-  a `Newsletter:` line, see `newsletter-worker/README.md`) to the Worker with the `NEWSLETTER_SEND_TOKEN`
+- When `sync-project-metadata.yml` finds new facts, it runs `scripts/newsletter-notify.mjs`.
+  That script posts each project's newsletter file that changed (`newsletter.html`, `.md`
+  or `.txt` in its repository, see `newsletter-worker/README.md`) to the Worker with the `NEWSLETTER_SEND_TOKEN`
   secret, passed through `env:` only. With `NEWSLETTER_SEND_URL` or the secret unset it
   lists the events and sends nothing.
 - Before the commit, the same job plans those events (`--plan`) and, when there are any,
