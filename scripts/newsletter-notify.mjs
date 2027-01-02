@@ -10,7 +10,8 @@
  * <plan.json> without sending; scripts/release-pages.mjs then writes a release
  * article (with pictures) for each project and adds its address to the events;
  * after the commit is pushed, `--events` waits until those articles are live on
- * bailey-forbes.com and sends. An article that is not live within
+ * bailey-forbes.com and sends. A newsletter file whose page or pictures are missing waits
+ * for the next sync. For any other event, an article that is not live within
  * NEWSLETTER_LIVE_TIMEOUT_SECONDS (900 by default) is still linked, but its
  * picture is left out of the email, so no email shows a broken image.
  *
@@ -47,11 +48,13 @@ import { fileURLToPath } from "node:url";
 
 import { PROJECT_SOURCES } from "./project-sources.mjs";
 import { GitHubClient } from "./lib/github.mjs";
+import { githubReader } from "./lib/newsletter-code.mjs";
 import { newsletterFileEvent, pickNewsletterFile } from "./lib/newsletter-file.mjs";
 import {
   WORKER_MAX_EVENTS,
   acceptableEvents,
   batches,
+  isReady,
   waitForArticles,
   withPending,
   withVersions,
@@ -106,10 +109,11 @@ async function findEvents(current) {
       const picked = pickNewsletterFile(await client.listDirectory(repo, ""));
       if (picked.problem) warn(picked.problem);
       if (!picked.name) continue;
-      const source = await client.readFile(repo, picked.name);
+      // The file and the code it names are read at one commit, which its links point to.
+      const reader = await githubReader(client, repo, current.projects?.[projectId]?.defaultBranch ?? "main");
+      const source = await client.readFile(repo, picked.name, reader.commit);
       if (source === undefined) throw new Error(`${picked.name} is listed but could not be read`);
-      const branch = current.projects?.[projectId]?.defaultBranch ?? "main";
-      const { event, hash, problem } = newsletterFileEvent({ projectId, repo, branch, name: picked.name, source, seen: seen[projectId], today });
+      const { event, hash, problem } = await newsletterFileEvent({ projectId, repo, name: picked.name, source, seen: seen[projectId], today, reader });
       if (problem) { warn(`${picked.name}: ${problem}`); continue; }
       versions[projectId] = hash;
       if (event) events.push(event);
@@ -169,6 +173,11 @@ async function main() {
     timeoutMs: (Number.isFinite(timeoutSeconds) && timeoutSeconds >= 0 ? timeoutSeconds : 900) * 1000,
     log: (line) => process.stdout.write(`${line}\n`),
   });
+  // A newsletter whose formulas, diagrams or page are not there yet waits for the next sync
+  // (data/newsletter-pending.json keeps it); the rest go out.
+  const waiting = accepted.filter((event) => !isReady(event));
+  for (const event of waiting) process.stdout.write(`::warning title=Newsletter waiting::${event.id}: its page or pictures are not ready; the next sync tries again.\n`);
+  accepted = accepted.filter(isReady);
 
   for (const batch of batches(accepted, WORKER_MAX_EVENTS)) {
     const response = await fetch(url, {
@@ -190,6 +199,7 @@ async function main() {
       process.stdout.write(`Newsletter: skipped ${id}; its project has no topic, so it is not sent or retried.\n`);
     }
   }
+  if (waiting.length) return;
   // Every event is sent, was already announced, or was skipped (listed above) because its
   // project has no topic, so nothing is left to try again.
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, "sent=true\n");

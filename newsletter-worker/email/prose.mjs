@@ -18,7 +18,7 @@ export const paragraph = (html, extra = '') => `<p class="tx" style="margin:0 0 
 export const mutedLine = (text) => `<p class="tx-muted" style="margin:16px 0 0;font-family:${FONTS.body};font-size:${SIZES.small};line-height:${SIZES.smallLine};color:${LIGHT.muted}">${escapeHtml(text)}</p>`;
 
 /** A URL printed in full, for readers whose client hides the button. */
-export const urlLine = (placeholder) => `<p class="tx-muted" style="margin:12px 0 0;font-family:${FONTS.mono};font-size:12px;line-height:1.5;color:${LIGHT.muted};word-break:break-all;overflow-wrap:anywhere">${escapeHtml(placeholder)}</p>`;
+export const urlLine = (placeholder) => `<p class="tx-muted" style="margin:12px 0 0;font-family:${FONTS.mono};font-size:14px;line-height:1.5;color:${LIGHT.muted};word-break:break-all;overflow-wrap:anywhere">${escapeHtml(placeholder)}</p>`;
 
 /** A link inside a sentence, at the sentence's own size. */
 export const inlineLink = (label, href) => anchor(label, href, 'inherit');

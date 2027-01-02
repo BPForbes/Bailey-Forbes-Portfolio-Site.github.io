@@ -784,10 +784,10 @@ test('the release picture is scaled to the email, linked to the article, and sti
   assert.ok(!plain.html.includes('<img') && !plain.html.includes('Read what changed'));
 });
 
-const file = { subject: 'Release 1', html: '<html><head><title>Release 1</title></head><body><p>Hello</p></body></html>', text: 'Hello', design: false };
-const fileEvent = { id: 'file:BPForbes/KeyQuorum#0a1b2c3d4e5f6a7b', project: 'keyquorum', title: 'Release 1', kind: 'marked', href: 'https://github.com/BPForbes/KeyQuorum/blob/main/newsletter.html', file };
+const file = { subject: 'Release 1', html: '<h1>Release 1</h1><p>Hello</p>', text: 'Release 1\n\nHello' };
+const fileEvent = { id: 'file:BPForbes/KeyQuorum#0a1b2c3d4e5f6a7b', project: 'keyquorum', title: 'Release 1', kind: 'marked', href: 'https://github.com/BPForbes/KeyQuorum/blob/main/newsletter.html', article: 'https://bailey-forbes.com/projects/keyquorum/releases/2.0.0/', file };
 
-test('a newsletter file is sent as written, as a broadcast of its own', async (t) => {
+test('a newsletter file is sent in the shared frame, as a broadcast of its own', async (t) => {
   const calls = mockProviders(t);
   const response = await worker.fetch(sendRequest([fileEvent, second]), environment());
   assert.equal(response.status, 200);
@@ -795,16 +795,16 @@ test('a newsletter file is sent as written, as a broadcast of its own', async (t
   assert.equal(created.subject, 'Release 1');
   assert.equal(created.topic_id, 'topic-keyquorum');
   assert.equal(created.name, await broadcastName([fileEvent]));
-  assert.match(created.html, /^<html><head><title>Release 1<\/title><\/head><body><p>Hello<\/p><table/);
-  assert.match(created.html, /href="\{\{\{RESEND_UNSUBSCRIBE_URL\}\}\}"/);
-  assert.match(created.text, /^Hello\n\n[\s\S]*Unsubscribe: \{\{\{RESEND_UNSUBSCRIBE_URL\}\}\}/);
+  assert.match(created.html, /class="mark-light"[\s\S]*href="https:\/\/bailey-forbes\.com\/projects\/keyquorum\/releases\/2\.0\.0\/"[^>]*>Read on the web<\/a>[\s\S]*<h1>Release 1<\/h1><p>Hello<\/p>/);
+  assert.equal(created.html.match(/href="\{\{\{RESEND_UNSUBSCRIBE_URL\}\}\}"/g).length, 1);
+  assert.match(created.text, /^Read on the web: https:\S+\n\nRelease 1\n\nHello\n\n[\s\S]*Unsubscribe: \{\{\{RESEND_UNSUBSCRIBE_URL\}\}\}/);
   assert.equal(other.topic_id, 'topic-keyquorum');
   assert.ok(!other.html.includes('<p>Hello</p>'));
 });
 
 test('a newsletter file the checks refuse sends nothing', async (t) => {
   const calls = mockProviders(t);
-  for (const bad of [{ html: '<script>1</script>' }, { html: '<a href="http://x.y">a</a>' }, { subject: '' }, { subject: 'a\nb' }, { text: '' }, { design: undefined }]) {
+  for (const bad of [{ html: '<script>1</script>' }, { html: '<a href="http://x.y">a</a>' }, { subject: '' }, { subject: 'a\nb' }, { text: '' }, { html: '<p>{{{FIRST_NAME}}}</p>' }]) {
     const response = await worker.fetch(sendRequest([{ ...fileEvent, file: { ...file, ...bad } }]), environment());
     assert.equal(response.status, 400, JSON.stringify(bad));
   }

@@ -9,55 +9,81 @@
 
 /** Light is the default; dark applies under `prefers-color-scheme: dark`. */
 export const LIGHT = {
-  ground: '#ebe3d2',
-  card: '#fffaf0',
-  text: '#1f1b14',
-  muted: '#453d2e',
-  hairline: '#d8cfbb',
-  action: '#8a4612',
-  label: '#3f6b33',
-  buttonText: '#fffaf0',
+  ground: '#ffffff',
+  card: '#ffffff',
+  text: '#10151c',
+  muted: '#323b48',
+  hairline: '#dde2e8',
+  action: '#0b57c9',
+  label: '#323b48',
+  button: '#10151c',
+  buttonText: '#ffffff',
 };
 
 export const DARK = {
-  ground: '#10120f',
-  card: '#181a16',
-  text: '#ebe6d8',
-  muted: '#c4bdae',
-  hairline: '#2c2f28',
-  action: '#e0b27a',
-  label: '#9dc389',
-  buttonText: '#10120f',
+  ground: '#0e1217',
+  card: '#0e1217',
+  text: '#f2f5f8',
+  muted: '#cfd7e1',
+  hairline: '#2b333e',
+  action: '#8ab6ff',
+  label: '#cfd7e1',
+  button: '#f2f5f8',
+  buttonText: '#10151c',
 };
 
-/** The mark's copper line colour, also the fallback colour of its alt text. */
-export const MARK_COPPER = '#c98a4a';
+/**
+ * Code: the surface it sits on, one colour for each kind of word (scripts/lib/newsletter-code.mjs
+ * names the kinds), and the two surfaces of a changed line. The `--code-*` tokens in
+ * css/styles.css are the same colours; tests/newsletter-render.test.mjs compares them.
+ */
+export const CODE_LIGHT = {
+  surface: '#f3f5f7',
+  added: '#dcf3e4',
+  removed: '#fbe3e1',
+  keyword: '#7a2fa8',
+  string: '#1a6338',
+  number: '#8f3b00',
+  comment: '#4b5563',
+  name: '#0a4cb0',
+};
+
+export const CODE_DARK = {
+  surface: '#161b22',
+  added: '#12301f',
+  removed: '#3b1a1a',
+  keyword: '#d3a8f5',
+  string: '#8fdcae',
+  number: '#ffb68a',
+  comment: '#b3bdca',
+  name: '#9cc3ff',
+};
 
 /**
  * Single-quoted names: these go inside `style="..."` attributes, where a double quote would end the attribute.
- * The same stacks as `--font-display`, `--font-body` and `--font-mono`, with email-safe tails.
+ * Archivo is the site's own font; a mail app that blocks web fonts shows the next one.
  */
 export const FONTS = {
-  display: '\'Fraunces\',\'Iowan Old Style\',\'Palatino Linotype\',Georgia,serif',
-  body: '\'Sora\',\'Avenir Next\',\'Segoe UI\',Helvetica,Arial,sans-serif',
-  mono: '\'IBM Plex Mono\',\'SFMono-Regular\',ui-monospace,Menlo,Consolas,\'Courier New\',monospace',
+  display: '\'Archivo\',\'Helvetica Neue\',Helvetica,Arial,sans-serif',
+  body: '\'Archivo\',\'Helvetica Neue\',Helvetica,Arial,sans-serif',
+  mono: 'ui-monospace,\'SFMono-Regular\',Menlo,Consolas,\'Courier New\',monospace',
 };
 
-/** Same href as home/index.html, added as an enhancement only: clients that ignore it fall back to the tails. */
-export const FONTS_HREF = 'https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,0..100,0..1&family=IBM+Plex+Mono:wght@400&family=Sora:wght@400;600&display=swap';
+/** The site's own font file. An enhancement only. */
+export const FONT_URL = 'https://bailey-forbes.com/fonts/archivo-latin.woff2';
 
 /** `--radius-sm` in css/styles.css. */
-export const RADIUS = '3px';
+export const RADIUS = '6px';
 
 export const SIZES = {
   cardWidth: 600,
-  cardPadding: '32px 36px 24px',
-  cardPaddingNarrow: '22px 20px 16px',
+  cardPadding: '24px 24px 24px',
+  cardPaddingNarrow: '12px 8px 16px',
   narrowBreakpoint: 620,
   body: '16px',
   bodyLine: '1.6',
-  small: '13px',
-  smallLine: '1.65',
+  small: '14px',
+  smallLine: '1.6',
   tapTarget: 44,
   markSize: 40,
   markGap: 12,

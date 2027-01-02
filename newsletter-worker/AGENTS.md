@@ -104,9 +104,11 @@ no route on the domain.
   section, with its id as the name.
 - A project's email is its newsletter file (`newsletter.html`, `.md` or `.txt`, one per
   repository, README "The newsletter file"). Nothing in a pull request sends one. The event
-  carries it as `file`, and each file is a broadcast of its own. `email/file.mjs` holds the
-  checks once, for the sync and for this Worker: HTML and CSS only, https links and
-  pictures, one unsubscribe link, no other placeholder. Never send a file without them, and
+  carries it as `file`, and each file is a broadcast of its own. How one is written is
+  `docs/agents/newsletter-design.md`; the sync turns it into HTML in the standard's styles and
+  `fileBody()` puts that in the shared frame. Never send a file outside the frame.
+  `email/file.mjs` holds the last checks once, for the sync and for this Worker: HTML and CSS
+  only, https links and pictures, no placeholder. Never send a file without them, and
   never strip what they refuse: the author gets the reason instead. Event kinds and
   `version` are validated again here too; keep both lists in step.
 - The `Newsletter: skip` commit line and the `no-newsletter` label apply to Experience
@@ -128,4 +130,5 @@ These files refer to each other. A change to one that affects another should upd
 - [`AGENTS.md`](../AGENTS.md): the newsletter API
 - [`newsletter-worker/CLAUDE.md`](CLAUDE.md): Claude Code imports this file
 - [`DESIGN.md`](../DESIGN.md): the email design notes in Part B
+- [`docs/agents/newsletter-design.md`](../docs/agents/newsletter-design.md): how a newsletter file is written and looks
 - [`docs/agents/deployment.md`](../docs/agents/deployment.md): the newsletter runbook and deploy rules

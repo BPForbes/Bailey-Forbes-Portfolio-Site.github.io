@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Example Project 2.0.0: one sentence on what is new</title>
+</head>
+<body>
+<h1>Example Project 2.0.0: one sentence on what is new</h1>
+
+<p>Say first what a reader can do now that they could not do before. This paragraph is set larger.</p>
+
+<p>The <a data-code="src/example.ts#L2-L4">new setting</a> is on by default. Its <a data-define="How long the program waits before it gives up">timeout</a> is 30 seconds.</p>
+
+<h2>Upgrade</h2>
+
+<pre data-lang="bash">
+npm install example-project@2.0.0
+</pre>
+
+<h2>What changed</h2>
+
+<div data-include="src/example.ts#L1-L5" data-from="v1.0.0"></div>
+
+<pre data-lang="mermaid">
+flowchart TB
+  accTitle: How a request is answered
+  accDescr: A request is checked, then answered or refused.
+  Request --&gt; Check
+  Check -- passes --&gt; Answer
+  Check -- fails --&gt; Refuse
+</pre>
+
+<p>The wait before try <span data-math>n</span> is:</p>
+
+<div data-math>t_n = 2^n \times 100 \text{ ms}</div>
+
+<div class="note"><p>Version 1 files still open.</p></div>
+
+<p><a class="button" href="https://github.com/BPForbes/Example/releases">See the release</a></p>
+</body>
+</html>

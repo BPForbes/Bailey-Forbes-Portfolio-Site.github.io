@@ -943,9 +943,9 @@ async function send(request, env) {
       // A draft for exactly these events means an earlier run created it and
       // stopped before sending; send that one instead of a second copy.
       const projectEvents = items.map(({ event }) => event);
-      const [{ file }] = projectEvents;
+      const [{ file, article }] = projectEvents;
       const options = { address: env.NEWSLETTER_POSTAL_ADDRESS };
-      const content = { name: await broadcastName(projectEvents), ...(file ? fileBody(file, options) : updateBody(projectEvents, options)) };
+      const content = { name: await broadcastName(projectEvents), ...(file ? fileBody(file, { ...options, article }) : updateBody(projectEvents, options)) };
       const delivered = await deliverBroadcast(env, { topicId, drafts: draftFor(items.map(({ key }) => key)), content });
       if (delivered.failure) return partial(delivered.failure);
       sent.push(...projectEvents.map((event) => event.id));

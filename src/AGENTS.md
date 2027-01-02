@@ -4,7 +4,7 @@ Everything here is compiled by `tsc` (strict, `noUncheckedIndexedAccess`, `exact
 
 ## Rules for this folder
 
-- Entry points are `site.ts` (every page), `contact.ts` and `newsletter.ts` (the home page's forms) and `whatif.ts` (the DevOps team page's demo). `page-motion.ts` is built apart, as a classic script for the `<head>`. A new behaviour goes in its own module and is called from `site.ts`.
+- Entry points are `site.ts` (every page), `contact.ts` and `newsletter.ts` (the home page's forms) `whatif.ts` (the DevOps team page's demo) and `newsletter-peek.ts` (the previews on a newsletter's page, whose HTML comes from `scripts/lib/newsletter-render.mjs`). `page-motion.ts` is built apart, as a classic script for the `<head>`. A new behaviour goes in its own module and is called from `site.ts`.
 - `projectMetadata.ts` merges curated data with generated data. Generated data wins for repository facts; curated copy wins for prose.
 - `display.ts` owns the Display preferences. Its boot script, in `tools/page-shell.mjs`, must do what `applyPrefs()` does, or the page flashes. Scripts that animate ask `prefersReducedMotion()`, never the media query alone.
 - `topics.ts` holds the topic list and the filter. Its exports other than `mountTopicFilters()`, `mountCarriedFilter()`, `applySelection()` and `collectGroups()` change nothing on the page, so the tests import them. A new topic needs evidence (see `DESIGN.md` B4) and a chip that uses it; the tests fail on a topic nobody uses.
@@ -29,6 +29,7 @@ These files refer to each other. A change to one that affects another should upd
 
 - [`AGENTS.md`](../AGENTS.md): TypeScript sources and the build
 - [`DESIGN.md`](../DESIGN.md): design rules the components must follow
+- [`docs/agents/newsletter-design.md`](../docs/agents/newsletter-design.md): the page `newsletter-peek.ts` works on
 - [`docs/agents/multi-repo.md`](../docs/agents/multi-repo.md): src/apps.ts holds the lab origins from other repositories
 - [`projects/AGENTS.md`](../projects/AGENTS.md): the lab mounts and origins that pages use
 - [`src/CLAUDE.md`](CLAUDE.md): Claude Code imports this file

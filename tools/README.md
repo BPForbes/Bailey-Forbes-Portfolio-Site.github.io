@@ -24,7 +24,7 @@ To add an icon: add its name to `extract-icons.mjs`, run
 Every role-token pair that carries text, a control boundary or a focus ring,
 in all four renderings (light / dark × standard / high contrast), against its
 WCAG 2.2 AA floor. It reads the values from `css/styles.css`, so a changed token
-needs no second edit. It also checks the newsletter's email palette in its light
+needs no second edit. It also checks code colours, and the newsletter's email palette in its light
 and dark themes (`newsletter-worker/email/tokens.mjs`). `python3 tools/contrast.py`
 exits non-zero on a failure.
 

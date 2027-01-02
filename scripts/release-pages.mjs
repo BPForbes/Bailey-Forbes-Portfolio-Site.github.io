@@ -19,7 +19,11 @@
  *   4. rewrites <plan.json> with each event's `article` and `image`, which the
  *      newsletter Worker puts in the email.
  *
- * Pictures are best effort: without Playwright, a browser, or with a scene that
+ * A project's newsletter file is the article: this script draws its formulas and diagrams,
+ * shows it on the page, and puts the finished email in the plan (scripts/lib/newsletter-*.mjs).
+ * One that cannot be drawn gets no page and is not sent; the next sync tries it again.
+ *
+ * A scene's pictures are best effort: without Playwright, a browser, or with a scene that
  * fails, the article is written without them and the run says why. Everything
  * written here is generated; the sync commits it with the metadata.
  */
@@ -31,7 +35,10 @@ import { fileURLToPath } from "node:url";
 
 import { RELEASE_SCENES } from "./release-scenes.mjs";
 import { captureScene } from "./lib/release-capture.mjs";
-import { articleHtml, normalizeRecord, planReleases, previousPictured, withArticles } from "./lib/release-articles.mjs";
+import { emailFile } from "./lib/newsletter-file.mjs";
+import { drawPictures, openBrowser } from "./lib/newsletter-pictures.mjs";
+import { drawings, pageHtml } from "./lib/newsletter-render.mjs";
+import { SITE_ORIGIN, articleHtml, normalizeRecord, planReleases, previousPictured, withArticles } from "./lib/release-articles.mjs";
 
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const RECORD_PATH = resolve(ROOT, "data/releases.json");
@@ -58,13 +65,31 @@ function readJson(path) {
   }
 }
 
-/** Playwright's Chromium, or undefined with the reason. */
-async function openBrowser() {
+/**
+ * A project's newsletter drawn for its page and its email: every formula and diagram saved
+ * in `dir`, the page's HTML, and the event with the finished email in place of the
+ * document. A newsletter that cannot be drawn is reported and gets neither; its event
+ * keeps the document, so the next sync tries it again.
+ *
+ * @param {any} event
+ * @param {{ dir: string, page: string, openBrowser: () => Promise<{ browser?: any, reason?: string }> }} options
+ */
+async function drawNewsletter(event, { dir, page, openBrowser }) {
+  const { doc } = event.file;
   try {
-    const { chromium } = await import("playwright");
-    return { browser: await chromium.launch() };
+    /** @type {import("./lib/newsletter-render.mjs").Pictures} */
+    let pictures = {};
+    if (drawings(doc).size) {
+      const { browser, reason } = await openBrowser();
+      if (!browser) throw new Error(`no browser to draw its formulas and diagrams (${reason})`);
+      pictures = await drawPictures(doc, { browser, dir });
+    }
+    const files = Object.values(pictures).flatMap((picture) => [picture.light.file, picture.dark.file]);
+    event.file = { ...emailFile(doc, { pictures, page }), pictures: files.map((file) => `${page}${file}`) };
+    return { ...pageHtml(doc, { pictures }), subject: doc.subject };
   } catch (error) {
-    return { reason: error instanceof Error ? error.message.split("\n")[0] : "no browser" };
+    process.stdout.write(`::warning title=Newsletter not sent for ${event.project}::${error instanceof Error ? error.message.split("\n")[0] : String(error)}\n`);
+    return undefined;
   }
 }
 
@@ -93,18 +118,30 @@ async function main() {
 
   /** @type {Awaited<ReturnType<typeof openBrowser>> | undefined} */
   let opened;
+  /** @type {Set<(typeof planned)[number]>} */
+  const skipped = new Set();
   const scratch = mkdtempSync(join(tmpdir(), "release-frames-"));
   try {
-    for (const { release, existing } of planned) {
+    const openOnce = async () => (opened ??= await openBrowser());
+    for (const item of planned) {
+      const { release, existing } = item;
       const dir = resolve(ROOT, `.${release.path}`);
       mkdirSync(dir, { recursive: true });
+      const own = events.find((event) => event.project === release.project && event.file?.doc);
+      const newsletter = own ? await drawNewsletter(own, { dir, page: `${SITE_ORIGIN}${release.path}`, openBrowser: openOnce }) : undefined;
+      if (own && !newsletter) {
+        // No page for an email that is not going out. An earlier run's page stays as it is.
+        if (!existing) rmSync(dir, { recursive: true, force: true });
+        skipped.add(item);
+        continue;
+      }
       const scene = RELEASE_SCENES[release.project];
       if (!existing && scene && args.capture) {
-        opened ??= await openBrowser();
-        if (!opened.browser) {
-          process.stdout.write(`! ${release.project}: no pictures (${opened.reason})\n`);
+        const { browser, reason } = await openOnce();
+        if (!browser) {
+          process.stdout.write(`! ${release.project}: no pictures (${reason})\n`);
         } else {
-          const capture = await captureScene({ browser: opened.browser, scene, dir, scratch });
+          const capture = await captureScene({ browser, scene, dir, scratch });
           if (capture.ok) {
             release.pictures = { alt: scene.alt, source: scene.url, still: capture.still, ...(capture.gif ? { gif: capture.gif } : {}) };
             process.stdout.write(`- ${release.project}: pictures saved${capture.gif ? " (with GIF)" : ""}\n`);
@@ -114,7 +151,7 @@ async function main() {
         }
       }
       if (!existing) record.releases.push(release);
-      writeFileSync(join(dir, "index.html"), articleHtml(release, previousPictured(record, release)));
+      writeFileSync(join(dir, "index.html"), articleHtml(release, previousPictured(record, release), newsletter));
       process.stdout.write(`- ${release.project}: article ${release.path}${existing ? " (already written)" : ""}\n`);
     }
   } finally {
@@ -123,7 +160,7 @@ async function main() {
   }
 
   writeFileSync(RECORD_PATH, `${JSON.stringify(record, null, 2)}\n`);
-  writeFileSync(args.events, `${JSON.stringify({ ...plan, events: withArticles(events, planned.map((item) => item.release)) }, null, 2)}\n`);
+  writeFileSync(args.events, `${JSON.stringify({ ...plan, events: withArticles(events, planned.filter((item) => !skipped.has(item)).map((item) => item.release)) }, null, 2)}\n`);
 }
 
 main().catch((error) => {

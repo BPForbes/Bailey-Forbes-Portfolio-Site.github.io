@@ -100,6 +100,16 @@
   --status-wait: #323b48;
   --status-error: #b3261e;
 
+  /* Code in a newsletter, on --surface-band. The emails use the same colours
+     (newsletter-worker/email/tokens.mjs). */
+  --code-keyword: #7a2fa8;
+  --code-string: #1a6338;
+  --code-number: #8f3b00;
+  --code-comment: #4b5563;
+  --code-name: #0a4cb0;
+  --code-added: #dcf3e4;
+  --code-removed: #fbe3e1;
+
   --scrim: rgba(16, 21, 28, 0.44);
   --shadow: rgba(16, 21, 28, 0.14);
   --rule: 1px;
@@ -246,6 +256,14 @@
     --status-ok: light-dark(#1a6b3c, #7fd3a0);
     --status-wait: light-dark(#323b48, #cfd7e1);
     --status-error: light-dark(#b3261e, #ffa79f);
+
+    --code-keyword: light-dark(#7a2fa8, #d3a8f5);
+    --code-string: light-dark(#1a6338, #8fdcae);
+    --code-number: light-dark(#8f3b00, #ffb68a);
+    --code-comment: light-dark(#4b5563, #b3bdca);
+    --code-name: light-dark(#0a4cb0, #9cc3ff);
+    --code-added: light-dark(#dcf3e4, #12301f);
+    --code-removed: light-dark(#fbe3e1, #3b1a1a);
 
     --scrim: light-dark(rgba(16, 21, 28, 0.44), rgba(0, 0, 0, 0.62));
     --shadow: light-dark(rgba(16, 21, 28, 0.14), rgba(0, 0, 0, 0.5));
@@ -3717,6 +3735,221 @@ body.guest-overlay-open {
   .guest-panel {
     min-height: 32rem;
   }
+}
+
+/* ------------------------------------------------------------ newsletters -- */
+
+/* A newsletter's own page (scripts/lib/newsletter-render.mjs). The rules for what one may
+   hold are in docs/agents/newsletter-design.md. */
+.newsletter > :first-child {
+  margin-top: 0;
+}
+
+.newsletter > h2,
+#definitions-title {
+  margin-top: var(--space-7);
+  font-size: var(--type-section);
+}
+
+.newsletter > h3 {
+  margin-top: var(--space-6);
+}
+
+.table-scroll table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table-scroll :is(th, td) {
+  padding: var(--space-2) var(--space-4) var(--space-2) 0;
+  border-bottom: var(--rule) solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.newsletter .lead {
+  font-size: var(--type-lede);
+  line-height: 1.5;
+}
+
+.newsletter > :is(.code-block, .drawing, .formula, .table-scroll, .callout, .shot, blockquote) {
+  max-width: 46rem;
+  margin: var(--space-5) 0 0;
+}
+
+.newsletter blockquote {
+  padding-left: var(--space-4);
+  border-left: 2px solid var(--border-strong);
+}
+
+.callout {
+  padding: var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--surface-band);
+}
+
+.callout > :first-child,
+.newsletter blockquote > :first-child {
+  margin-top: 0;
+}
+
+.code-block {
+  position: relative;
+}
+
+.code-block figcaption {
+  margin: 0 0 var(--space-2);
+}
+
+.code-block figcaption a,
+.peek-panel > p a {
+  display: inline-block;
+  padding-block: 0.25rem;
+}
+
+.code-block a,
+.peek-panel a {
+  overflow-wrap: anywhere;
+}
+
+:is(.code-block, .peek-panel) pre {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  overflow: auto;
+  border-radius: var(--radius-sm);
+  background: var(--surface-band);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--type-code);
+  line-height: 1.55;
+  tab-size: 4;
+}
+
+.code-block[data-copy] pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.code-block[data-copy]:has(.copy-btn) pre {
+  min-height: 3rem;
+  padding-right: 5.5rem;
+}
+
+.code-block .copy-btn {
+  inset: var(--space-2) var(--space-2) auto auto;
+  margin: 0;
+  background: var(--surface-page);
+}
+
+.code-line {
+  display: block;
+  min-width: max-content;
+  margin-inline: calc(-1 * var(--space-4));
+  padding-inline: var(--space-4);
+}
+
+.code-line[data-change="added"] {
+  background: var(--code-added);
+}
+
+.code-line[data-change="removed"] {
+  background: var(--code-removed);
+}
+
+.tk-keyword { color: var(--code-keyword); }
+.tk-string { color: var(--code-string); }
+.tk-number { color: var(--code-number); }
+.tk-comment { color: var(--code-comment); }
+.tk-name { color: var(--code-name); }
+
+:is(.drawing, .formula, .table-scroll) {
+  overflow-x: auto;
+}
+
+.drawing img {
+  display: block;
+  max-width: none;
+  height: auto;
+}
+
+/* One picture for each theme; only the one in use is shown, and fetched. */
+.drawing .only-dark,
+:root[data-theme="dark"] .drawing .only-light {
+  display: none;
+}
+
+:root[data-theme="dark"] .drawing .only-dark {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .drawing .only-light {
+    display: none;
+  }
+
+  :root:not([data-theme="light"]) .drawing .only-dark {
+    display: block;
+  }
+}
+
+.formula .katex-display {
+  margin: 0;
+  padding-block: var(--space-2);
+  text-align: left;
+}
+
+.formula .katex-display > .katex {
+  text-align: left;
+}
+
+.newsletter .term {
+  color: inherit;
+  text-decoration-style: dotted;
+}
+
+.definitions dt {
+  margin-top: var(--space-4);
+  font-weight: 600;
+  scroll-margin-top: 6rem;
+}
+
+.definitions dd {
+  max-width: var(--measure-prose);
+  margin: var(--space-1) 0 0;
+}
+
+.peek-panel {
+  position: fixed;
+  inset: auto;
+  width: max-content;
+  max-width: min(44rem, calc(100vw - 2 * var(--space-2)));
+  margin: 0;
+  padding: var(--space-3);
+  overflow: auto;
+  border: var(--rule) solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  box-shadow: 0 8px 28px var(--shadow);
+  color: var(--text);
+  font-size: var(--type-small);
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.peek-panel > * {
+  margin: var(--space-2) 0 0;
+}
+
+.peek-panel > :first-child {
+  margin-top: 0;
+}
+
+.peek-title {
+  font-weight: 600;
+}
+
+.peek-term {
+  max-width: min(22rem, calc(100vw - 2 * var(--space-2)));
 }
 
 /* -------------------------------------------------------- facts in a list -- */

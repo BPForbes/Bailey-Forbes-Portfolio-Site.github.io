@@ -16,6 +16,7 @@ file adds to these rules and points back here.
 | `projects/AGENTS.md` (+ `projects/CLAUDE.md`) | Project pages and their data | `projects/**`, `home/**` project copy |
 | `contact-worker/AGENTS.md` (+ `contact-worker/CLAUDE.md`) | The contact API | `contact-worker/**` |
 | `newsletter-worker/AGENTS.md` (+ `newsletter-worker/CLAUDE.md`) | The newsletter API (opt-in project updates) | `newsletter-worker/**`, `scripts/newsletter-notify.mjs`, `src/newsletter.ts` |
+| `docs/agents/newsletter-design.md` | How a project's `newsletter.html`, `.md` or `.txt` is written and looks | Any newsletter file, in this repository or another; `scripts/lib/newsletter-*.mjs`, `src/newsletter-peek.ts` |
 | `docs/agents/multi-repo.md` | How the other project repositories connect | Project data, embeds, notify, sync |
 | `docs/agents/deployment.md` | GitHub Pages, Cloudflare Workers, the contact and newsletter APIs | Workflows, Wrangler config, `CNAME`, `.assetsignore` |
 | `docs/agents/keyquorum.md` | KeyQuorum's Cloudflare layout and kq file formats | Anything about KeyQuorum |
@@ -98,7 +99,7 @@ change under `src/` altered in it.
 |---|---|
 | `home/index.html` | The home page: who he is, projects, experience (the rocket), skills, off the clock, contact |
 | `projects/` | Project index, one folder per project (`devops-team`, `emr`, `flinstone`, `homework-central`, `keyquorum`, `mitm-lab`, `qpu`), plus the old `*.html` redirects. `projects/<id>/releases/` holds generated release articles |
-| `src/` | TypeScript sources. `site.ts`, `contact.ts`, `newsletter.ts` and `whatif.ts` are the entry points (`newsletter-api.ts` is the shared sign-up call); `page-motion.ts` is a small classic script in every `<head>` that names what travels between pages. `turnstile.ts` loads Turnstile for the two forms. `display.ts` is the Display control. `objects/` holds the moving things that stand for the projects. `picker.ts` runs the radio buttons and their panels, and `rocket.ts` the career's rocket. `keep-open.ts` keeps what was open for Back and reload, and `address.ts` goes to the part of a page an address names. `near.ts` starts something heavy when the visitor is close to it. `sheet.ts` is the bottom and side sheet used by the menus. `topics.ts` is the topic list and filter. `sprint.ts` plays the animated sprint on the DevOps team page, and the `whatif*.ts` modules load a visitor's project into it. `apps.ts` holds the lab URLs |
+| `src/` | TypeScript sources. `site.ts`, `contact.ts`, `newsletter.ts` and `whatif.ts` are the entry points (`newsletter-api.ts` is the shared sign-up call); `page-motion.ts` is a small classic script in every `<head>` that names what travels between pages. `newsletter-peek.ts` opens the code previews and definitions on a newsletter's page. `turnstile.ts` loads Turnstile for the two forms. `display.ts` is the Display control. `objects/` holds the moving things that stand for the projects. `picker.ts` runs the radio buttons and their panels, and `rocket.ts` the career's rocket. `keep-open.ts` keeps what was open for Back and reload, and `address.ts` goes to the part of a page an address names. `near.ts` starts something heavy when the visitor is close to it. `sheet.ts` is the bottom and side sheet used by the menus. `topics.ts` is the topic list and filter. `sprint.ts` plays the animated sprint on the DevOps team page, and the `whatif*.ts` modules load a visitor's project into it. `apps.ts` holds the lab URLs |
 | `css/styles.css` | The single stylesheet, in parts: tokens, base, shell, pickers, home, rocket, decks, project pages, the sprint, page motion, then touch, print and reduced motion. Compact first; the wide rules sit beside what they change |
 | `fonts/`, `images/` | The site's own font, and its pictures |
 | `data/`, `src/generated/` | Generated project facts (do not edit) |
@@ -171,7 +172,8 @@ The skill set is installed into `.claude/skills/` and is gitignored. Never commi
   role can send a real e-mail. Run `node scripts/experience-notify.mjs --before <sha> --after <sha>
   --dry-run` after touching it, and put `Newsletter: skip` in the commit message when nothing should go out.
 - A project's email is the one `newsletter.html`, `.md` or `.txt` in its own repository. Changing it
-  on the default branch emails real people (`newsletter-worker/README.md`).
+  on the default branch emails real people. Write it to `docs/agents/newsletter-design.md` and check it
+  with `node scripts/newsletter-preview.mjs <file> --out .preview`, which sends nothing.
 - `timeline/index.html` is a redirect to `/projects/`. The build copies it to `/timeline.html`
   (`tools/legacy-redirects.mjs`, gitignored), so old links to both addresses work. Edit only
   `timeline/index.html`.
@@ -198,5 +200,6 @@ These files refer to each other. A change to one that affects another should upd
 - [`docs/agents/deployment.md`](docs/agents/deployment.md): what is deployed and where
 - [`docs/agents/keyquorum.md`](docs/agents/keyquorum.md): KeyQuorum's Cloudflare layout and kq formats
 - [`docs/agents/multi-repo.md`](docs/agents/multi-repo.md): how the other project repositories connect
+- [`docs/agents/newsletter-design.md`](docs/agents/newsletter-design.md): how a project's newsletter is written and looks
 - [`projects/AGENTS.md`](projects/AGENTS.md): project pages and their data
 - [`src/AGENTS.md`](src/AGENTS.md): TypeScript sources and the build

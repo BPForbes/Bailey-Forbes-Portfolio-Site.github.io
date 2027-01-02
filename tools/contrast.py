@@ -34,6 +34,7 @@ def cr(a,b):
 SURFACES = ("--surface-page", "--surface-band", "--surface-raised", "--surface-sunken")
 READING = ("--text", "--text-muted")
 TEXT = READING + ("--accent", "--accent-hover", "--status-ok", "--status-wait", "--status-error")
+CODE_WORDS = ("--code-keyword", "--code-string", "--code-number", "--code-comment", "--code-name")
 EDGES = ("--border-interactive", "--focus", "--action")
 
 def pairs():
@@ -44,6 +45,8 @@ def pairs():
         found += [(edge, surface, 3.0) for edge in EDGES]
     found += [("--text-on-action", fill, 4.5) for fill in ("--action", "--action-hover", "--accent")]
     found += [(role, "--surface-invert", 7.0) for role in ("--text-on-invert", "--text-on-invert-muted")]
+    # Code in a newsletter, and the lines that changed in it.
+    found += [(word, fill, 4.5) for word in CODE_WORDS + ("--text",) for fill in ("--surface-band", "--code-added", "--code-removed")]
     # The path the rocket flies along, and the marks on it.
     found.append(("--border-interactive", "--sky", 3.0))
     return found
@@ -173,28 +176,30 @@ for name,twin,t in (
 # themes. Text and small labels need 4.5:1 on the ground and on the card, and the
 # button text on the button. Hairlines are decoration and are not checked.
 # The palettes are read from tokens.mjs itself, so this check cannot drift from it.
-EMAIL_ROLES = ("ground","card","text","muted","action","label","button_text")
-def email_palette(source, name):
+EMAIL_ROLES = ("ground","card","text","muted","action","label","button","button_text")
+EMAIL_WORDS = ("keyword","string","number","comment","name")
+CODE_ROLES = EMAIL_WORDS + ("surface","added","removed")
+def email_palette(source, name, roles=EMAIL_ROLES):
     block = re.search(r"export const " + name + r" = \{(.*?)\};", source, re.S)
     if not block:
         sys.exit(f"tools/contrast.py: {name} not found in {EMAIL_TOKENS}")
     values = {re.sub(r"(?<!^)(?=[A-Z])", "_", key).lower(): value
               for key, value in re.findall(r"(\w+):\s*'(#[0-9a-fA-F]{6})'", block.group(1))}
-    missing = [role for role in EMAIL_ROLES if role not in values]
+    missing = [role for role in roles if role not in values]
     if missing:
         sys.exit(f"tools/contrast.py: {name} in {EMAIL_TOKENS} has no {', '.join(missing)}")
     return values
 with open(EMAIL_TOKENS, encoding="utf-8") as handle:
     _tokens = handle.read()
 EMAIL = {"email-light": email_palette(_tokens, "LIGHT"), "email-dark": email_palette(_tokens, "DARK")}
+EMAIL_CODE = {"email-light": email_palette(_tokens, "CODE_LIGHT", CODE_ROLES), "email-dark": email_palette(_tokens, "CODE_DARK", CODE_ROLES)}
 print("== email")
 for name,t in EMAIL.items():
     email_pairs=[(role,surface) for role in ("text","muted","action","label") for surface in ("card","ground")]
-    email_pairs.append(("button_text","action"))
-    if name == "email-light":
-        # bf-mark-light.png: ink letters and action-colour line on the ground-coloured tile.
-        t = dict(t, mark_letters=t["text"], mark_line=t["action"])
-        email_pairs += [("mark_letters","ground"),("mark_line","ground")]
+    email_pairs.append(("button_text","button"))
+    # Code, a changed line, and the notes that share its surface.
+    t = dict(t, **EMAIL_CODE[name])
+    email_pairs += [(role, surface) for role in ("text","action") + EMAIL_WORDS for surface in ("surface","added","removed")]
     for fg,bg in email_pairs:
         r=cr(t[fg],t[bg]); flag="" if r>=4.5 else "  <-- FAIL"
         if r<4.5: fails+=1

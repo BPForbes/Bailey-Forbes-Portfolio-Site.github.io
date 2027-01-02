@@ -17,7 +17,7 @@ test('a one-event update has a lead title, no index and no other project', () =>
   assert.equal(body.subject, 'Flinstone Kernel: Promote develop to main');
   assert.equal(count(body.html, '<h2 '), 1);
   assert.ok(!body.html.includes('This issue') && !body.html.includes('KeyQuorum'));
-  assert.match(body.html, /7 DEC 2026/);
+  assert.match(body.html, /7 Dec 2026/);
   assert.match(body.html, /\{\{\{RESEND_UNSUBSCRIBE_URL\}\}\}/);
   assert.match(body.text, /^The kernel boots faster\.\n\nNew on bailey-forbes\.com:/);
   assert.match(body.text, /Unsubscribe: \{\{\{RESEND_UNSUBSCRIBE_URL\}\}\}/);

@@ -128,7 +128,9 @@ jobs:
       # One article per project released (projects/<id>/releases/<version>/),
       # with a picture of the live project from scripts/release-scenes.mjs and
       # the last release's picture as "before". A scene that fails leaves the
-      # article without pictures; it never stops the sync.
+      # article without pictures; it never stops the sync. A newsletter file is
+      # the article itself: its formulas and diagrams are drawn here, and one that
+      # cannot be drawn is not sent.
       - name: Write release articles
         if: steps.plan.outputs.events != '0' && steps.plan.outputs.events != ''
         run: node scripts/release-pages.mjs --events "$RUNNER_TEMP/newsletter-events.json"
@@ -185,7 +187,8 @@ jobs:
       # above succeeded, so an email never announces data that did not reach
       # main, and it first waits (up to 15 minutes) for each release article
       # and its picture to be live on bailey-forbes.com; an article still
-      # missing then is linked without its picture. Until NEWSLETTER_SEND_URL
+      # missing then is linked without its picture, and a newsletter file whose
+      # page, formulas or diagrams are missing waits for the next sync. Until NEWSLETTER_SEND_URL
       # and NEWSLETTER_SEND_TOKEN are set it only lists what it found. A
       # failure here leaves the metadata commit in place and fails the run, so
       # it shows in Actions; its events stay in data/newsletter-pending.json and

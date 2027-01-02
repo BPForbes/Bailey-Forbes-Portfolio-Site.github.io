@@ -123,7 +123,8 @@ export function acceptableEvents(events) {
  * Wait until each event's release article answers on the live site, so the email
  * never links a page, or shows a picture, that is not deployed yet. Polls every
  * `intervalMs` until `timeoutMs`; an article still missing then keeps its link
- * (it will be live shortly) but loses its picture.
+ * (it will be live shortly) but loses its picture, and a newsletter file is marked
+ * `waiting`, since its formulas and diagrams are part of what it says.
  *
  * @param {Array<NewsletterEvent & { article?: string, image?: object }>} events
  * @param {object} [options]
@@ -155,7 +156,8 @@ export async function waitForArticles(events, options = {}) {
   for (const event of events) {
     if (typeof event.article !== "string" || checks.has(event.article)) continue;
     const image = /** @type {{ src?: string } | undefined} */ (event.image);
-    checks.set(event.article, image?.src ? [event.article, image.src] : [event.article]);
+    const pictures = /** @type {{ pictures?: string[] } | undefined} */ (event.file)?.pictures ?? [];
+    checks.set(event.article, [event.article, ...(image?.src ? [image.src] : []), ...pictures]);
   }
   const pending = new Set(checks.keys());
   const deadline = now() + timeoutMs;
@@ -167,13 +169,23 @@ export async function waitForArticles(events, options = {}) {
     if (pending.size === 0 || now() >= deadline) break;
     await sleep(intervalMs);
   }
-  for (const article of pending) log(`! ${article} is not live yet; sending its link without the picture`);
+  for (const article of pending) log(`! ${article} is not live yet; ${events.some((event) => event.article === article && event.file) ? "its newsletter waits" : "sending its link without the picture"}`);
   return events.map((event) => {
-    if (typeof event.article !== "string" || !pending.has(event.article) || !event.image) return event;
+    if (typeof event.article !== "string" || !pending.has(event.article)) return event;
+    if (event.file) return { ...event, waiting: true };
+    if (!event.image) return event;
     const { image: _image, ...rest } = event;
     return rest;
   });
 }
+
+/**
+ * Whether an event can go out now. A newsletter file is ready once it is an email
+ * (scripts/release-pages.mjs) and waitForArticles() found its page and pictures live.
+ *
+ * @param {NewsletterEvent & { waiting?: boolean }} event
+ */
+export const isReady = (event) => !event.file || ("html" in event.file && !event.waiting);
 
 /** The most events the Worker accepts in one request (MAX_EVENTS in newsletter-worker/index.mjs). */
 export const WORKER_MAX_EVENTS = 20;

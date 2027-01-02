@@ -89,14 +89,16 @@ repository. Do not change `CNAME` on your own.
   Worker deletes that contact.
 - When `sync-project-metadata.yml` finds new facts, it runs `scripts/newsletter-notify.mjs`.
   That script posts each project's newsletter file that changed (`newsletter.html`, `.md`
-  or `.txt` in its repository, see `newsletter-worker/README.md`) to the Worker with the `NEWSLETTER_SEND_TOKEN`
+  or `.txt` in its repository, written to [`newsletter-design.md`](newsletter-design.md)) to the Worker with the `NEWSLETTER_SEND_TOKEN`
   secret, passed through `env:` only. With `NEWSLETTER_SEND_URL` or the secret unset it
   lists the events and sends nothing.
 - Before the commit, the same job plans those events (`--plan`) and, when there are any,
   installs Playwright's Chromium and runs `scripts/release-pages.mjs`: one release article
   per project under `projects/<id>/releases/`, with pictures of the project's public build,
   committed with the metadata. The notify step (`--events`) then waits up to 15 minutes
-  (`NEWSLETTER_LIVE_TIMEOUT_SECONDS`) for the articles to be live before it sends. The
+  (`NEWSLETTER_LIVE_TIMEOUT_SECONDS`) for the articles to be live before it sends. The same browser
+  draws each newsletter's formulas and diagrams; an email whose page or pictures are not live in
+  time waits for the next sync, and the run shows "Newsletter waiting". The
   pictures are files in this repository, so there is no image storage to set up.
 - The plan is also kept in `data/newsletter-pending.json`, committed with the metadata.
   When the send fails, the file stays and the next sync plans those events again (for up
@@ -177,3 +179,4 @@ These files refer to each other. A change to one that affects another should upd
 - [`newsletter-worker/AGENTS.md`](../../newsletter-worker/AGENTS.md): the newsletter API runbook and deploy rules
 - [`docs/agents/keyquorum.md`](keyquorum.md): KeyQuorum's Cloudflare pieces are deployed elsewhere
 - [`docs/agents/multi-repo.md`](multi-repo.md): notify and sync feed the deploy
+- [`docs/agents/newsletter-design.md`](newsletter-design.md): what a newsletter file may hold

@@ -9,9 +9,13 @@ Each project's own repository holds **one** file at its root. The file is the em
 
 | File | Subject | How it is sent |
 |---|---|---|
-| `newsletter.html` | its `<title>` | as written (HTML and CSS), with a footer added |
-| `newsletter.md` | its first `# heading` | in the site's email design |
-| `newsletter.txt` | its first line | in the site's email design |
+| `newsletter.html` | its `<title>` | in the shared frame and styles |
+| `newsletter.md` | its first `# heading` | the same |
+| `newsletter.txt` | its first line | the same |
+
+How to write one is the
+[newsletter design standard](../docs/agents/newsletter-design.md): the blocks, and how to show
+code, changes, formulas, diagrams and definitions. Two starter files are beside it.
 
 To send an email, change the file and merge it into the project's default branch. The next
 sync sees the new contents and sends them once; it does not matter which pull request
@@ -22,22 +26,19 @@ versions send nothing.
 Check a file before merging it. This sends nothing:
 
 ```bash
-node scripts/newsletter-preview.mjs path/to/newsletter.html preview.html
+node scripts/newsletter-preview.mjs path/to/project/newsletter.html --out .preview
 ```
 
-What the file cannot hold, because mail apps drop it or it is unsafe: scripts, forms,
-`<link>`, `<svg>` or `<iframe>` tags, `@import`, links or pictures that are not `https://`,
-and more than 90 KB (Gmail cuts longer emails off). Put CSS in a `<style>` tag or inline. A file that breaks a
-rule, or a second newsletter file, is not sent; the sync run shows a warning with the
-reason and goes on. Fix the file and the next sync sends it.
+A file that breaks the standard, or a second newsletter file, is not sent; the sync run
+shows a warning with the line and the reason, and goes on. Fix the file and the next sync
+sends it. The frame adds the unsubscribe link and the postal address. Everything in the file
+is public, as the repository is.
 
-Every email gets the unsubscribe link and the postal address. An HTML file can place the
-link itself with `<a href="{{{RESEND_UNSUBSCRIBE_URL}}}">`; the footer then leaves it out.
-Everything in the file is public, as the repository is.
-
-`data/newsletter-files.json` records the version of each file last planned. The checks are
-in `email/file.mjs`, which the sync and the Worker share; the formats are read in
-`scripts/lib/newsletter-file.mjs`.
+`data/newsletter-files.json` records the version of each file last planned. The files
+in `scripts/lib/` do the work: `newsletter-doc.mjs` reads and checks a file,
+`newsletter-code.mjs` reads the code it names, `newsletter-pictures.mjs` draws its formulas
+and diagrams, and `newsletter-render.mjs` writes the email and the page. The Worker checks
+the finished email again (`email/file.mjs`).
 
 A subscription covers every project. A visitor can narrow it with the form's own
 "Newsletter topics" boxes, which copy the home page's "Filter by topic" until the visitor
@@ -222,8 +223,8 @@ publishing a home address. The repository does not hold an address.
 
 Each project in an update gets a page on the site, `projects/<id>/releases/<version>/`
 (or the date when there is no version), written by `scripts/release-pages.mjs` and
-committed with the metadata. It links the release's newsletter file by its
-subject; it summarises nothing. For Flinstone, KeyQuorum and QPU the job
+committed with the metadata. The page shows the newsletter itself, with code
+previews and definitions that open (`src/newsletter-peek.ts`), formulas and diagrams. For Flinstone, KeyQuorum and QPU the job
 opens the project's public build in a headless browser (the scenes are in
 `scripts/release-scenes.mjs`), saves `after.png` and, when the scene takes frames,
 `after.gif` (ffmpeg, 600 px wide, kept only under 1 MB). The previous release's
@@ -232,12 +233,14 @@ no public build, so its articles have no pictures. A scene that fails leaves the
 without pictures and says why in the run; it never stops the sync.
 
 The events then carry `article` and `image`. The Worker accepts only addresses under
-`https://bailey-forbes.com/projects/<id>/releases/`. A newsletter file is
-the whole email, so the article and picture are not added to it; link the article from the
-file to include it. An event without a file (one left unsent from before files) keeps the
+`https://bailey-forbes.com/projects/<id>/releases/`. A newsletter's
+email starts with "Read on the web", which links to the page; a picture of the live project
+is on the page only. Give the version its git tag before the sync runs, or the page is filed
+under the version before it. A second newsletter for the same version replaces the first one's page. An event without a file (one left unsent from before files) keeps the
 older design, with the picture and a "Read what changed" button. Before sending, the notify step waits up to
 `NEWSLETTER_LIVE_TIMEOUT_SECONDS` (900 by default) for each article and picture to be
-live; an article still missing then is linked without its picture. The pictures are
+live; an article still missing then is linked without its picture, and a newsletter
+file whose page, formulas or diagrams are missing waits for the next sync. The pictures are
 files in the site's repository, so there is nothing to set up for image storage.
 
 By default the Worker fills these copies itself. To edit them without a code change,

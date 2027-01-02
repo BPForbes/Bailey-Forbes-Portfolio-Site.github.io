@@ -674,30 +674,29 @@ email's link opens the same form in preferences mode (`#newsletter-manage=<token
 read and then removed from the address bar): the address fields hide, "Save my choice"
 saves the filter's selection, and a ghost button removes the address.
 
-## Email design (2026-12-07)
-The emails were not part of the 2026-12-25 redesign and keep the look described here. "The
-site" in this section is the site as it was on 2026-12-07.
+## Email design (2026-12-07, restyled 2027-01-02)
+The newsletter Worker's emails (`newsletter-worker/email/*.mjs`) look like the site: a white
+ground, dark ink, one blue accent, one typeface and hairlines instead of boxes. They are
+table markup with inline styles, a dark palette in one `prefers-color-scheme` block, and no
+script. Values live in `email/tokens.mjs` and mirror `css/styles.css`; `tools/contrast.py`
+checks every text pair, code included, in both themes.
 
-The newsletter Worker's four emails (`newsletter-worker/email/*.mjs`) follow the commit-log
-direction in table markup with inline styles, a dark palette in one `prefers-color-scheme`
-block, and no script. Values live in `email/tokens.mjs`; `tools/contrast.py` checks every
-text pair in both renderings.
+Deviations from the site, each for mail apps:
+- The smallest text is 14px.
+- Muted text and labels are one colour.
+- The font is the site's own file (`fonts/archivo-latin.woff2`), with Helvetica and Arial
+  behind it for apps that block web fonts.
 
-Deviations from the site's tokens, each made for contrast on a paper card or in clients
-that dim colours:
-- Ground is the site's "sunken" surface; muted text is `--text-subtle`.
-- Dark action `#e0b27a` (site `#c98a4a`) and dark label `#9dc389` (site `#7ea36a`), lighter
-  so small text clears 4.5:1 on the dark card.
-- Button text: light `#fffaf0` (site `#ffffff`), dark `#10120f` (site `#0b0c0a`), so the
-  button label matches the card it sits on.
+The BF mark is a 120 px PNG (email clients drop SVG), a dark tile and a light tile, swapped
+in the dark block. Both load from `bailey-forbes.com/images/email/`, and the font from the
+site too, so they resolve only after the Pages deploy.
 
-Fonts are the site's three (Fraunces, Sora, IBM Plex Mono) through one Google Fonts
-`<link>`, with Georgia, system sans and monospace stacks behind them, so clients that
-ignore the link still read well. The BF mark is a 120 px PNG (email clients drop SVG), a
-dark tile and a light tile, swapped in the dark block. It is drawn in Fraunces, not traced
-from `favicon.svg`; the alt text uses the action colour so it stays legible with images
-blocked. Both PNGs load from `bailey-forbes.com/images/email/`, so they resolve only after
-the Pages deploy.
+A project's newsletter is written to
+[`docs/agents/newsletter-design.md`](docs/agents/newsletter-design.md), which fixes its look
+in the email and on its page. Code previews and definitions open on the page only, by hover,
+focus or tap, and without script they are links (R25). Formulas and diagrams are light and
+dark pictures on a solid background, because some apps darken an email without changing its
+pictures.
 
 The experience-update broadcast (`email/experience.mjs`) is the same newsletter with the
 eyebrow "Experience updates": a tag per change (New role, Updated, Figures), the first
@@ -788,4 +787,5 @@ These files refer to each other. A change to one that affects another should upd
 - [`docs/agents/multi-repo.md`](docs/agents/multi-repo.md): evidence rules R15 and R16 apply to project figures
 - [`projects/AGENTS.md`](projects/AGENTS.md): design rules and evidence rules for project pages
 - [`src/AGENTS.md`](src/AGENTS.md): design rules the components must follow
+- [`docs/agents/newsletter-design.md`](docs/agents/newsletter-design.md): how a project's newsletter is written and looks
 - [`newsletter-worker/AGENTS.md`](newsletter-worker/AGENTS.md): the email templates follow Part B's email notes
