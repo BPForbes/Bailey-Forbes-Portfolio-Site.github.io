@@ -24,9 +24,9 @@ test('confirm without UPDATES reads exactly as before', () => {
   assert.ok(plain(html).includes('If this was not you, ignore this email. Your address is not stored, and nothing is sent unless it is confirmed.'));
 });
 
-test('confirm prints the plain URL in 12px mono that breaks anywhere', () => {
+test('confirm prints the plain URL in 14px mono that breaks anywhere', () => {
   const { html } = render(TEMPLATES.confirm, required);
-  assert.match(html, /font-family:'IBM Plex Mono'[^"]*font-size:12px[^"]*word-break:break-all[^>]*>https:\/\/x\.test\/c\?t=a&amp;b=1</);
+  assert.match(html, /font-family:ui-monospace[^"]*font-size:14px[^"]*word-break:break-all[^>]*>https:\/\/x\.test\/c\?t=a&amp;b=1</);
 });
 
 test('confirm takes UPDATES, and PROJECTS stays declared but unused', () => {

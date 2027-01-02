@@ -249,21 +249,20 @@ export function mountTopicFilters(): void {
     else url.searchParams.delete("topics");
     // Commas are legal in a query; keep the shared link readable (?topics=rust,c).
     const href = url.href.replace(/%2C/gi, ",");
-    if (href !== window.location.href) window.history.replaceState(null, "", href);
+    if (href !== window.location.href) window.history.replaceState(window.history.state, "", href);
   };
 
-  // Twenty-odd toggles fill a phone's screen before any work appears, so the
-  // groups sit in a native disclosure: open on the wide layer, closed on the
-  // compact one unless a shared link already selected something.
-  const wide = window.matchMedia("(min-width: 56rem)").matches;
+  // Twenty-odd toggles would fill the screen before any work appears, so the
+  // groups sit in a native disclosure, closed unless a shared link already
+  // selected something.
 
   mounts.forEach((mount, mountIndex) => {
     const disclosure = document.createElement("details");
     disclosure.className = "topic-disclosure";
-    disclosure.open = wide || selected.size > 0;
+    disclosure.open = selected.size > 0;
     const summary = document.createElement("summary");
     summary.className = "topic-summary";
-    summary.innerHTML = `<span class="disclosure-toggle" aria-hidden="true"></span><span>Choose topics</span><span class="topic-selected"></span>`;
+    summary.innerHTML = `<span class="disclosure-toggle" aria-hidden="true"></span><span>Filter by topic</span><span class="topic-selected"></span>`;
     summaries.push(summary.querySelector(".topic-selected") as HTMLElement);
     const body = document.createElement("div");
     body.className = "topic-filter-body";
@@ -314,7 +313,8 @@ export function mountTopicFilters(): void {
     clear.addEventListener("click", () => {
       selected.clear();
       apply(true);
-      buttons[0]?.focus();
+      // Closed, its topics cannot take the focus.
+      (disclosure.open ? buttons[0] : summary)?.focus();
     });
     clears.push(clear);
     const status = document.createElement("p");

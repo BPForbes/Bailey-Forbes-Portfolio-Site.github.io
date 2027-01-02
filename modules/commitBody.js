@@ -35,17 +35,17 @@ function CommitBody({ markdown }) {
         // Show the source of a formula KaTeX cannot parse instead of throwing
         // it away or rendering something subtly wrong.
         throwOnError: false,
-        errorColor: "var(--status-warn, #c98a4a)"
+        errorColor: "var(--status-error)"
       }]],
       components: {
-        // Headings are clamped: a card sits inside a page that already owns
-        // h1–h3, and a commit body starting at h1 would break the outline.
-        h1: ({ children }) => /* @__PURE__ */ jsx("h4", { children }),
-        h2: ({ children }) => /* @__PURE__ */ jsx("h5", { children }),
-        h3: ({ children }) => /* @__PURE__ */ jsx("h6", { children }),
-        h4: ({ children }) => /* @__PURE__ */ jsx("h6", { children }),
-        h5: ({ children }) => /* @__PURE__ */ jsx("h6", { children }),
-        h6: ({ children }) => /* @__PURE__ */ jsx("h6", { children }),
+        // A card sits under the timeline's h2, so its own headings start at h3.
+        // Most messages open with "##", and only a few have an h1.
+        h1: ({ children }) => /* @__PURE__ */ jsx("h3", { children }),
+        h2: ({ children }) => /* @__PURE__ */ jsx("h3", { children }),
+        h3: ({ children }) => /* @__PURE__ */ jsx("h4", { children }),
+        h4: ({ children }) => /* @__PURE__ */ jsx("h5", { children }),
+        h5: ({ children }) => /* @__PURE__ */ jsx("h5", { children }),
+        h6: ({ children }) => /* @__PURE__ */ jsx("h5", { children }),
         a: ({ href, children }) => isSafeHref(href) ? /* @__PURE__ */ jsx("a", { href, rel: "noopener noreferrer", target: "_blank", children }) : /* @__PURE__ */ jsx("span", { children }),
         // Tables can be wider than the card; give them their own scroller
         // rather than letting one push the page sideways on a phone.

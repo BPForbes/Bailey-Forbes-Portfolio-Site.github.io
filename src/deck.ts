@@ -447,6 +447,11 @@ function attachPointer(stack: HTMLElement, cards: HTMLElement[], hooks: PointerH
     if (pointerId !== event.pointerId) {
       return;
     }
+    // Let go somewhere outside the pile, which never heard of it.
+    if (event.buttons === 0) {
+      reset();
+      return;
+    }
 
     const dx = event.clientX - startX;
     const dy = event.clientY - startY;
@@ -464,6 +469,8 @@ function attachPointer(stack: HTMLElement, cards: HTMLElement[], hooks: PointerH
       dragging = true;
       stack.classList.add("is-dragging");
       stack.setPointerCapture(event.pointerId);
+      // The first few pixels may have marked a word or two.
+      window.getSelection()?.removeAllRanges();
     }
 
     event.preventDefault();
@@ -503,6 +510,8 @@ function attachPointer(stack: HTMLElement, cards: HTMLElement[], hooks: PointerH
   }
 
   stack.addEventListener("pointerup", finish);
+  // Marked text or a picture would start a drag of the browser's own.
+  stack.addEventListener("dragstart", (event) => event.preventDefault());
   stack.addEventListener("pointercancel", () => {
     const wasDragging = dragging;
     const t = progress;

@@ -6,40 +6,42 @@
  * design decisions, and a palette change should be one edit rather than a
  * resync of every project.
  *
- * These are the portfolio's own colours, carried over verbatim from the
- * hand-written table that used to sit in src/data.ts — deliberately not
- * GitHub's Linguist palette, which clashes with this page's surfaces.
+ * Not GitHub's Linguist palette, which clashes with this page. These were
+ * chosen together: every colour holds 3:1 against the page in both themes, and
+ * the languages that meet in one of this site's charts stay apart for a reader
+ * with any common colour blindness as well as for everyone else.
+ * tests/language-colours.test.mjs holds the table to both.
  */
 
 /** Known languages, keyed exactly as GitHub Linguist names them. */
 const LANGUAGE_COLORS: Readonly<Record<string, string>> = {
-  Assembly: "#c98a4a",
-  C: "#555555",
-  "C#": "#512bd4",
-  "C++": "#f34b7d",
-  CSS: "#c98a4a",
-  "Firebase / REST": "#FFA000",
-  Go: "#00ADD8",
-  HTML: "#e34c26",
-  Java: "#b07219",
-  JavaScript: "#f1e05a",
-  Kotlin: "#A97BFF",
-  Lua: "#000080",
+  Assembly: "#e8605b",
+  C: "#7056c9",
+  "C#": "#7853c5",
+  "C++": "#b7376b",
+  CSS: "#ba3661",
+  "Firebase / REST": "#e45d84",
+  Go: "#0090b5",
+  HTML: "#e76250",
+  Java: "#ac5107",
+  JavaScript: "#046b96",
+  Kotlin: "#7f51c1",
+  Lua: "#5c6be0",
   Makefile: "#427819",
-  Nix: "#7e7eff",
+  Nix: "#7676ee",
   "Objective-C": "#438eff",
-  PHP: "#4F5D95",
-  PowerShell: "#5391FE",
-  Python: "#3572A5",
-  Ruby: "#701516",
-  Rust: "#dea584",
-  SQL: "#e38c00",
-  Shell: "#7ea36a",
+  PHP: "#6272b8",
+  PowerShell: "#046b96",
+  Python: "#0599ef",
+  Ruby: "#c23b3b",
+  Rust: "#e56636",
+  SQL: "#0465af",
+  Shell: "#4b8e0c",
   Svelte: "#ff3e00",
   Swift: "#F05138",
-  TypeScript: "#3178c6",
-  Vue: "#41b883",
-  Zig: "#ec915c",
+  TypeScript: "#3f93f7",
+  Vue: "#22966a",
+  Zig: "#cf6f37",
 };
 
 /**
@@ -56,7 +58,7 @@ const FALLBACK_COLORS: readonly string[] = [
   "#6f8a9a",
   "#8a6f8f",
   "#7f8a6f",
-  "#9a8f6f",
+  "#7c87b0",
   "#6f9a8a",
   "#8f7f9a",
 ];

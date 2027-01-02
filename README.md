@@ -14,20 +14,20 @@ Read it before changing layout, tokens, or component behaviour.
 
 ## The theme
 
-The site reads as a commit log. Each project page draws its history as a git
-branch; the home page opens on a bento overview (who this is, the story line
-drawing from beat to beat, the three labs with their own branch textures
-running on hover, the other projects, skills, now, and a live Indiana clock)
-and continues as the record: numbered chapters on a trunk in the left margin,
-with résumé figures that count up to the number the page states. `src/story.ts` is the
-module; every piece of it runs once, is keyed to the reader's own progress,
-and collapses to its final state under reduced motion or the Display control.
-DESIGN.md B4 records each piece and how to check it.
+The site is clean and minimal: a white page (a blue-black one in the dark theme), one
+typeface, one accent, and space instead of boxes. Where the same block would repeat, a
+radio button picks one: the projects, the skills, the off-the-clock decks, the two contact
+forms. The career is a rocket's flight whose stops are radio buttons (`src/rocket.ts`), and
+the same rocket, smaller, runs beside every project's timeline. A link carries you to the
+next page: the header holds still, and a project takes its name and its picture along
+(`src/page-motion.ts`). All of it is still under reduced motion or the Display control's
+choice, and works as a plain page with scripting off. DESIGN.md B4 records each piece and
+what must stay true about it.
 
 ## Display setting
 
 The header's **Display** control opens as a sheet (a bottom sheet on a phone, a side
-sheet on a desktop) and lets a visitor choose a theme (dark, paper,
+sheet on a desktop) and lets a visitor choose a theme (light, dark,
 or system), a contrast cut (standard or high), motion (full or reduced) and a
 text size. The choice is saved in `localStorage` under `bf-display`, written
 onto `<html>` as `data-theme` / `data-contrast` / `data-motion` / `data-text`,
@@ -65,9 +65,9 @@ built to. `.claude/` is excluded from the Cloudflare asset upload.
 
 ## Project evidence
 
-The QPU and Homework Central screenshots and the Flinstone and KeyQuorum
-transcripts on the project pages come from building and running those
-repositories locally; each caption names the commit and the capture date.
+The QPU and Homework Central screenshots and the Flinstone, KeyQuorum and
+DevOps team transcripts on the project pages come from building and running
+those repositories locally; each caption names the commit and the capture date.
 QPU's two are the bundled teleportation example on the circuit canvas and a
 noisy run of the GHZ example in the Physics inspector.
 Homework Central's first two are a live run of its ASP.NET Core API,
@@ -80,6 +80,14 @@ showing the moderation model's real architecture and 3D mesh rather than a
 trained result — see DESIGN.md B5 for what that branch needs that this
 environment doesn't have. The EMR has no screenshot because its tree is not
 public, so there is nothing to run.
+
+The picture that opens a project page also stands for it on home and the
+projects index. Three were captured on 25 December 2026 from the public labs:
+KeyQuorum's key tree; the Flinstone shell after `whoami`, `version`, `dir`,
+`cat readme.txt` and `ping 10.0.2.2`; and the GHZ example on the QPU's circuit
+canvas, cropped and centred on white. The fourth is a crop of Homework Central's
+chat capture. The other three projects open with a drawing. The still in front of
+the MiTM demo is a frame of that video, at 1:39.
 
 ## Hosting and TLS
 
@@ -107,7 +115,10 @@ python3 -m http.server 4173
 
 Open `http://localhost:4173/home/`.
 
-TypeScript in `src/` is the source of truth. `npm run build` (`tsc`) emits ES modules into `js/` for the browser; that folder is gitignored. Pages and Cloudflare Workers Builds compile it on deploy, so you do not commit a second handwritten copy of each file.
+The `<head>`, header and footer are in every page's HTML and come from one file,
+`tools/page-shell.mjs`. Change them there and run `npm run pages`.
+
+TypeScript in `src/` is the source of truth. `npm run build` checks the types with `tsc`, and `tools/build.mjs` (esbuild) writes the browser's files into `js/`; that folder is gitignored. Pages and Cloudflare Workers Builds build it on deploy, so you do not commit a second copy of each file.
 
 Cloudflare Workers Builds uses [`wrangler.jsonc`](wrangler.jsonc) to publish this tree as static assets after `npm run build`. Preview branches run `npx wrangler versions upload`. GitHub Pages remains the current host for `bailey-forbes.com` until that custom domain is attached to the Worker.
 
@@ -123,15 +134,15 @@ files are public.
 
 Project data comes from two places, and the split between them is deliberate.
 
-**Curated — `src/data.ts`.** Hand-written prose: the project blurbs, the
-engagement history, the descriptive chips, and every timeline entry written by a
-person. The sync never edits this file.
+**Curated — `src/data.ts` and the pages.** Hand-written prose. The file holds the
+project names, every timeline entry written by a person, the release notes, and the
+language split of a project that has no synced one; the project blurbs, the career
+and the descriptive chips are in the HTML. The sync never edits either.
 
 **Generated — `data/project-metadata.json` and `src/generated/projectMetadata.ts`.**
 Facts read back from GitHub. Both files are written by
-`scripts/sync-project-metadata.mjs` and carry a do-not-edit header; the JSON is
-the durable snapshot, the TypeScript module is its typed projection for the
-browser build.
+`scripts/sync-project-metadata.mjs`, so do not edit them; the JSON is the durable
+snapshot, the TypeScript module is its typed projection for the browser build.
 
 `src/projectMetadata.ts` merges the two at runtime. Generated data wins for
 repository facts; curated copy wins for anything written by a person.
@@ -148,15 +159,14 @@ repository facts; curated copy wins for anything written by a person.
 
 ### What stays manual
 
-- Every descriptive chip that is not a repository fact: `Networking`,
-  `PostgreSQL`, `Docker`, `Vite`, `Creator`, `Lead`, `Solo build`,
-  `Team of five`, `HIPAA testing`. These describe the work, not the tree, and
-  GitHub cannot know them.
+- Every descriptive chip that is not a repository fact, such as `Networking`,
+  `PostgreSQL`, `Docker`, `Vite` or `HIPAA testing`. These describe the work, not
+  the tree, and GitHub cannot know them.
 - All curated timeline prose in `src/data.ts`.
 - Everything about the **EMR** and the **MiTM lab**, neither of which has a public
   repository. The EMR page says so, and its language split is explicitly labelled
   an estimate; the MiTM lab page says so and carries no language split at all.
-- Résumé figures such as the "11 core kernel releases" count.
+- The figures under Experience on home, such as the count of core kernel releases.
 - The captured shell transcripts on the project pages, which are records of a
   real session and are not re-derived.
 
@@ -174,10 +184,10 @@ export const PROJECT_SOURCES = {
 };
 ```
 
-**To add a future project:** publish its page as usual, then add one entry here
-with its `repo`. Nothing else needs editing — the sync picks it up, the language
-bar and chips start resolving, and a project id that is not a published
-portfolio project is rejected rather than silently generated.
+**To add a future project:** follow "Adding or changing a project" in
+[`AGENTS.md`](AGENTS.md); an entry here with its `repo` is one of the steps. The sync
+then picks it up, the language chart and chips start resolving, and a project id
+that is not a published portfolio project is rejected rather than silently generated.
 
 **To remove one:** delete its entry. The next sync drops its snapshot, and the
 site falls back to whatever `src/data.ts` says about it.
@@ -232,7 +242,7 @@ Two rules keep generated entries from trampling written ones:
    so a month-granular entry protects its whole month.
 
 So generation extends the timeline forward and leaves the written history alone.
-Today that means the 61 curated entries are untouched, and a generated entry
+Today that means the curated entries are untouched, and a generated entry
 only appears once it is newer than a project's latest curated one.
 
 ### Running the sync
@@ -351,14 +361,14 @@ GitHub Pages serves each folder’s `index.html` without showing the filename. O
 | `home/index.html` | Home, experience, education |
 | `projects/` | Project write-ups; Flinstone, QPU, and KeyQuorum load live guests from GitHub Pages (KeyQuorum’s is the WebAssembly security lab) |
 | `projects/*/index.html` | Project write-up and that project’s timeline |
-| `src/` | TypeScript source (`apps.ts`, `data.ts`, `deck.ts`, `guestWindow.ts`, `icons.ts`, `languageColors.ts`, `projectMetadata.ts`, `routes.ts`, `site.ts`, `types.d.ts`) |
+| `src/` | TypeScript source (`apps.ts`, `data.ts`, `deck.ts`, `guestWindow.ts`, `icons.ts`, `languageColors.ts`, `projectMetadata.ts`, `site.ts`, `types.d.ts`, and one module for each behaviour) |
 | `src/generated/` | Written by the sync; do not edit by hand |
-| `scripts/` | `sync-project-metadata.mjs` and its libraries; the project→repository mapping lives in `project-sources.mjs`. Not deployed |
-| `tests/` | Unit tests for the sync and the merge layer (`npm test`). Not deployed |
+| `scripts/` | `sync-project-metadata.mjs` and its libraries; the project→repository mapping lives in `project-sources.mjs`. Left out of the Cloudflare upload |
+| `tests/` | Unit tests (`npm test`). Left out of the Cloudflare upload |
 | `data/project-metadata.json` | Generated snapshot of GitHub facts, and the fallback the next sync reads |
-| `tools/` | Dev-only helpers; not deployed. Font Awesome subset extraction |
+| `tools/` | Development helpers, left out of the Cloudflare upload. The build, the shared page shell, the contrast check, the rendered audit, Font Awesome subset extraction |
 | `css/styles.css` | The only stylesheet. Components use the semantic role tokens; see DESIGN.md B1 |
 | `DESIGN.md` | UI/UX rules, the project brief, token roles, and the verification record |
-| `js/` | Generated by `tsc` — not in git; Pages and local preview compile it |
+| `js/` | Written by `npm run build` — not in git; Pages and local preview build it |
 | `CNAME` | `bailey-forbes.com` |
 | `wrangler.jsonc` | Cloudflare Workers static-asset deploy (`bailey-forbes-portfolio-site-github-io`) |

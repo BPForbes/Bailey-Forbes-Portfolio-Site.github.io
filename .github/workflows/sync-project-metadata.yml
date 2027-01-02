@@ -60,11 +60,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # The newsletter step at the end compares against the snapshot as it was
-      # before this run, so keep a copy outside the working tree.
-      - name: Keep the previous snapshot
-        run: cp data/project-metadata.json "$RUNNER_TEMP/previous-project-metadata.json" || true
-
       - name: Fetch and regenerate project metadata
         env:
           # Passed through the environment rather than interpolated into the
@@ -113,14 +108,16 @@ jobs:
       # metadata. Sends nothing: the notify step does, once the push is live.
       # Events an earlier run could not send (data/newsletter-pending.json) are
       # planned again, and the file is rewritten to hold this plan, so it is
-      # committed with the metadata and kept until a send succeeds.
+      # committed with the metadata and kept until a send succeeds. The version
+      # of each project's newsletter file that was planned goes in
+      # data/newsletter-files.json, committed with them.
       - name: Plan the newsletter
         id: plan
         if: steps.diff.outputs.changed == 'true' || steps.diff.outputs.pending == 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PORTFOLIO_GITHUB_TOKEN: ${{ secrets.PORTFOLIO_GITHUB_TOKEN }}
-        run: node scripts/newsletter-notify.mjs --previous "$RUNNER_TEMP/previous-project-metadata.json" --plan "$RUNNER_TEMP/newsletter-events.json" --pending data/newsletter-pending.json
+        run: node scripts/newsletter-notify.mjs --plan "$RUNNER_TEMP/newsletter-events.json" --pending data/newsletter-pending.json
 
       # Chromium for the release pictures, at the version package-lock.json pins
       # for playwright. Only when there is a release to photograph.
@@ -131,7 +128,9 @@ jobs:
       # One article per project released (projects/<id>/releases/<version>/),
       # with a picture of the live project from scripts/release-scenes.mjs and
       # the last release's picture as "before". A scene that fails leaves the
-      # article without pictures; it never stops the sync.
+      # article without pictures; it never stops the sync. A newsletter file is
+      # the article itself: its formulas and diagrams are drawn here, and one that
+      # cannot be drawn is not sent.
       - name: Write release articles
         if: steps.plan.outputs.events != '0' && steps.plan.outputs.events != ''
         run: node scripts/release-pages.mjs --events "$RUNNER_TEMP/newsletter-events.json"
@@ -164,6 +163,10 @@ jobs:
           if [ -f data/newsletter-pending.json ] || git ls-files --error-unmatch data/newsletter-pending.json >/dev/null 2>&1; then
             git add -A -- data/newsletter-pending.json
           fi
+          # Which newsletter file versions are planned, so none is planned twice.
+          if [ -f data/newsletter-files.json ]; then
+            git add -- data/newsletter-files.json
+          fi
           # A run that only retries unsent events may have nothing new to commit.
           if git diff --cached --quiet; then
             echo "Nothing new to commit."
@@ -178,13 +181,14 @@ jobs:
           # trigger, so it cannot re-trigger itself.
           git push origin "HEAD:${GITHUB_REF_NAME}"
 
-      # Emails newsletter subscribers about migrations (a develop -> main
-      # promotion, or a project reaching a new A.0.0) found in what was just
-      # published: the events the plan step found. Runs only after the push
+      # Emails newsletter subscribers each project's newsletter file that changed
+      # (newsletter.html, .md or .txt in its repository): the events the plan
+      # step found. Runs only after the push
       # above succeeded, so an email never announces data that did not reach
       # main, and it first waits (up to 15 minutes) for each release article
       # and its picture to be live on bailey-forbes.com; an article still
-      # missing then is linked without its picture. Until NEWSLETTER_SEND_URL
+      # missing then is linked without its picture, and a newsletter file whose
+      # page, formulas or diagrams are missing waits for the next sync. Until NEWSLETTER_SEND_URL
       # and NEWSLETTER_SEND_TOKEN are set it only lists what it found. A
       # failure here leaves the metadata commit in place and fails the run, so
       # it shows in Actions; its events stay in data/newsletter-pending.json and

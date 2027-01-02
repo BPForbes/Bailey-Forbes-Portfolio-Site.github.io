@@ -146,16 +146,15 @@ function mountTopicFilters() {
     if (value) url.searchParams.set("topics", value);
     else url.searchParams.delete("topics");
     const href = url.href.replace(/%2C/gi, ",");
-    if (href !== window.location.href) window.history.replaceState(null, "", href);
+    if (href !== window.location.href) window.history.replaceState(window.history.state, "", href);
   };
-  const wide = window.matchMedia("(min-width: 56rem)").matches;
   mounts.forEach((mount, mountIndex) => {
     const disclosure = document.createElement("details");
     disclosure.className = "topic-disclosure";
-    disclosure.open = wide || selected.size > 0;
+    disclosure.open = selected.size > 0;
     const summary = document.createElement("summary");
     summary.className = "topic-summary";
-    summary.innerHTML = `<span class="disclosure-toggle" aria-hidden="true"></span><span>Choose topics</span><span class="topic-selected"></span>`;
+    summary.innerHTML = `<span class="disclosure-toggle" aria-hidden="true"></span><span>Filter by topic</span><span class="topic-selected"></span>`;
     summaries.push(summary.querySelector(".topic-selected"));
     const body = document.createElement("div");
     body.className = "topic-filter-body";
@@ -203,7 +202,7 @@ function mountTopicFilters() {
     clear.addEventListener("click", () => {
       selected.clear();
       apply(true);
-      buttons[0]?.focus();
+      (disclosure.open ? buttons[0] : summary)?.focus();
     });
     clears.push(clear);
     const status = document.createElement("p");

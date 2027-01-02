@@ -29,17 +29,6 @@ import {
   versionFor,
 } from "../modules/projectMetadata.js";
 
-test("curated language colours are preserved exactly", () => {
-  assert.equal(languageColor("TypeScript"), "#3178c6");
-  assert.equal(languageColor("CSS"), "#c98a4a");
-  assert.equal(languageColor("JavaScript"), "#f1e05a");
-  assert.equal(languageColor("HTML"), "#e34c26");
-  assert.equal(languageColor("C"), "#555555");
-  assert.equal(languageColor("Rust"), "#dea584");
-  assert.equal(languageColor("Kotlin"), "#A97BFF");
-  assert.equal(languageColor("Firebase / REST"), "#FFA000");
-});
-
 test("an unknown language gets a deterministic fallback rather than breaking", () => {
   const first = languageColor("Brainfuck");
   assert.match(first, /^#[0-9a-f]{6}$/i);
@@ -253,8 +242,8 @@ test("a project with no development line has none", () => {
   assert.equal(developmentFor("__proto__"), undefined);
 });
 
-test("the build switch keeps its view in the address and names the other view", async () => {
-  const { buildFromSearch, searchForBuild, switchLabel } = await import("../modules/buildSwitch.js");
+test("the build switch keeps its view in the address", async () => {
+  const { buildFromSearch, searchForBuild } = await import("../modules/buildSwitch.js");
   assert.equal(buildFromSearch(""), "released");
   assert.equal(buildFromSearch("?build=develop"), "develop");
   assert.equal(buildFromSearch("?build=nonsense"), "released");
@@ -263,7 +252,4 @@ test("the build switch keeps its view in the address and names the other view", 
   // Other parameters survive a switch either way.
   assert.equal(searchForBuild("?topic=kernel", "develop"), "?topic=kernel&build=develop");
   assert.equal(searchForBuild("?topic=kernel&build=develop", "released"), "?topic=kernel");
-  // The label says what a press does, so it always names the other view.
-  assert.equal(switchLabel("released"), "Switch to in development");
-  assert.equal(switchLabel("develop"), "Switch to released");
 });

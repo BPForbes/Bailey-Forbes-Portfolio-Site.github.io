@@ -31,15 +31,8 @@
  *                   Optional. "v" keeps a leading v on the rendered version for
  *                   projects whose own convention shows one. Default is bare.
  *
- * promotionBranch   Optional. The branch whose merges into the default branch
- *                   are announced to newsletter subscribers as a migration
- *                   (scripts/lib/newsletter.mjs). Default "develop"; a project
- *                   with no such branch simply announces none.
- *
- * newsletter        Optional. "marked" emails subscribers only about pull
- *                   requests marked as newsletter-worthy (the `newsletter` label
- *                   or a `Newsletter:` line in the description). Default "auto":
- *                   promotions and new A.0.0 versions too.
+ * A project emails its subscribers through the newsletter file in its own repository
+ * (scripts/lib/newsletter-file.mjs); nothing here turns that on or off.
  */
 
 /** @type {Readonly<Record<string, import("./lib/types.mjs").ProjectSource>>} */

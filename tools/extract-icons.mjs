@@ -3,18 +3,14 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const WANTED = {
-  envelope: 'solid', phone: 'solid', 'file-lines': 'solid', play: 'solid',
-  'arrow-left': 'solid', 'arrow-right': 'solid', 'arrow-up-right-from-square': 'solid',
-  code: 'solid', globe: 'solid', database: 'solid', 'shield-halved': 'solid',
-  'dice-five': 'solid', utensils: 'solid', 'location-dot': 'solid',
+  // The menu, the Display control, closing a sheet.
+  bars: 'solid', sliders: 'solid', sun: 'solid', moon: 'solid', xmark: 'solid',
+  // The arrows of a deck, and of the timeline.
+  'chevron-left': 'solid', 'chevron-right': 'solid', 'arrow-left': 'solid', 'arrow-right': 'solid',
+  // The timeline, the release list and the lab window.
+  expand: 'solid', compress: 'solid', tag: 'solid', 'code-branch': 'solid', 'arrow-up-right-from-square': 'solid',
+  play: 'solid', pause: 'solid', 'rotate-right': 'solid', github: 'brands',
   'circle-check': 'solid', 'circle-exclamation': 'solid', 'circle-notch': 'solid',
-  'folder-open': 'solid', user: 'solid', briefcase: 'solid', 'graduation-cap': 'solid',
-  terminal: 'solid', 'lock': 'solid', tag: 'solid', 'code-branch': 'solid',
-  expand: 'solid', 'compress': 'solid', 'rotate-right': 'solid', house: 'solid',
-  'microchip': 'solid', 'atom': 'solid', 'hospital': 'solid',
-  'people-group': 'solid', 'triangle-exclamation': 'solid',
-  bars: 'solid', xmark: 'solid', sliders: 'solid',
-  'linkedin-in': 'brands', github: 'brands',
 };
 
 const out = {};

@@ -96,7 +96,7 @@ export const GUESTS: { readonly [K in GuestId]: Extract<GuestApp, { id: K }> } =
     id: "flinstone-security",
     kind: "live",
     name: "Flinstone security build",
-    subtitle: "MitM + reverse-shell lab",
+    subtitle: "MiTM + reverse-shell lab",
     repo: "https://github.com/BPForbes/Bailey-Forbes-Flinstone",
     src: FLINTSTONE_SECURITY_GUEST_SRC,
     origin: GITHUB_PAGES_ORIGIN,

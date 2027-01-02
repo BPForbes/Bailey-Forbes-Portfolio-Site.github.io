@@ -23,15 +23,24 @@ function createSheet(options) {
     if (dialog.open) dialog.close();
   };
   closeButton.addEventListener("click", close);
+  let going = null;
+  body.addEventListener("click", (event) => {
+    const link = event.target instanceof Element ? event.target.closest('a[href*="#"]') : null;
+    if (!link || link.pathname !== window.location.pathname) return;
+    const part = document.getElementById(link.hash.slice(1));
+    going = part?.querySelector("h1, h2") ?? part;
+  });
   dialog.addEventListener("click", (event) => {
     if (event.target === dialog) close();
   });
   dialog.addEventListener("close", () => {
     document.body.classList.remove("sheet-open");
     opener?.setAttribute("aria-expanded", "false");
-    const target = opener;
+    const target = going ?? opener;
+    if (going && going.tabIndex < 0) going.tabIndex = -1;
     opener = null;
-    target?.focus();
+    going = null;
+    target?.focus({ preventScroll: true });
   });
   let startY = 0;
   let dragging = false;

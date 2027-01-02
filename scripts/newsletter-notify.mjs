@@ -1,16 +1,17 @@
 #!/usr/bin/env node
 /**
- * Tell newsletter subscribers about project migrations found by this sync.
+ * Email newsletter subscribers the newsletter files that changed since the last sync.
  *
- *   node scripts/newsletter-notify.mjs --previous <old project-metadata.json> [--dry-run]
- *   node scripts/newsletter-notify.mjs --previous <old> --plan <plan.json> [--pending <pending.json>]
+ *   node scripts/newsletter-notify.mjs --dry-run
+ *   node scripts/newsletter-notify.mjs --plan <plan.json> [--pending <pending.json>]
  *   node scripts/newsletter-notify.mjs --events <plan.json> [--dry-run]
  *
  * The sync uses the two-step form. `--plan` finds the events and writes them to
  * <plan.json> without sending; scripts/release-pages.mjs then writes a release
  * article (with pictures) for each project and adds its address to the events;
  * after the commit is pushed, `--events` waits until those articles are live on
- * bailey-forbes.com and sends. An article that is not live within
+ * bailey-forbes.com and sends. A newsletter file whose page or pictures are missing waits
+ * for the next sync. For any other event, an article that is not live within
  * NEWSLETTER_LIVE_TIMEOUT_SECONDS (900 by default) is still linked, but its
  * picture is left out of the email, so no email shows a broken image.
  *
@@ -23,12 +24,13 @@
  * takes at most WORKER_MAX_EVENTS events a request, so a larger plan goes in
  * several requests.
  *
- * Compares the snapshot from before the sync with data/project-metadata.json and
- * asks GitHub for promotion pull requests (develop -> main), and for pull requests
- * marked as newsletter-worthy (scripts/lib/newsletter.mjs), merged since the old
- * snapshot was written. The events go to the newsletter Worker, which sends one
- * Resend broadcast per run to the subscriber segment and skips events an earlier
- * broadcast already announced.
+ * Reads each project's newsletter file (newsletter.html, .md or .txt at the root of its
+ * default branch, scripts/lib/newsletter-file.mjs) and announces the ones that changed
+ * since the version recorded in data/newsletter-files.json. `--plan` records the new
+ * versions there, and the sync commits it with the plan. A file that cannot be emailed is
+ * reported as a warning with the reason, is not recorded, and stops nothing else. The
+ * events go to the newsletter Worker, which sends each file as one Resend broadcast to
+ * its project's topic and skips events an earlier broadcast already announced.
  *
  * Configuration comes from the environment and is never logged:
  *   NEWSLETTER_SEND_URL    the Worker's /api/newsletter/send address
@@ -46,12 +48,13 @@ import { fileURLToPath } from "node:url";
 
 import { PROJECT_SOURCES } from "./project-sources.mjs";
 import { GitHubClient } from "./lib/github.mjs";
+import { githubReader } from "./lib/newsletter-code.mjs";
+import { newsletterFileEvent, pickNewsletterFile } from "./lib/newsletter-file.mjs";
 import {
   WORKER_MAX_EVENTS,
   acceptableEvents,
   batches,
-  majorVersionEvents,
-  promotionEvents,
+  isReady,
   waitForArticles,
   withPending,
   withVersions,
@@ -59,21 +62,23 @@ import {
 
 const ROOT = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const CURRENT_PATH = resolve(ROOT, "data/project-metadata.json");
+/** The version of each project's newsletter file that was last announced. */
+const FILES_PATH = resolve(ROOT, "data/newsletter-files.json");
 
 /** @param {string[]} argv */
 function parseArgs(argv) {
-  const args = { previous: "", plan: "", pending: "", events: "", dryRun: false };
+  const args = { plan: "", pending: "", events: "", dryRun: false };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
-    if (arg === "--previous") args.previous = String(argv[++index] ?? "");
-    else if (arg === "--plan") args.plan = String(argv[++index] ?? "");
+    if (arg === "--plan") args.plan = String(argv[++index] ?? "");
     else if (arg === "--pending") args.pending = String(argv[++index] ?? "");
     else if (arg === "--events") args.events = String(argv[++index] ?? "");
     else if (arg === "--dry-run") args.dryRun = true;
     else throw new Error(`Unknown argument: ${arg}`);
   }
-  if (args.events ? args.previous || args.plan || args.pending : !args.previous || (args.pending && !args.plan)) {
-    throw new Error("use --previous <file> [--plan <file> [--pending <file>]], or --events <file>");
+  // Sending without a plan would leave the versions unrecorded, so that form only lists.
+  if (args.events ? args.plan || args.pending : args.plan ? args.dryRun : args.pending || !args.dryRun) {
+    throw new Error("use --plan <file> [--pending <file>], --events <file> [--dry-run], or --dry-run");
   }
   return args;
 }
@@ -88,43 +93,36 @@ function readJson(path) {
 }
 
 /**
- * The events this sync announces, from the snapshot before it and the one now.
+ * The events this sync announces, and the file versions to record once they are planned.
  *
- * @param {any} previous
- * @param {any} current
+ * @param {any} current  data/project-metadata.json
  */
-async function findEvents(previous, current) {
+async function findEvents(current) {
   const today = new Date().toISOString().slice(0, 10);
-  const markedOnly = Object.entries(PROJECT_SOURCES)
-    .filter(([, source]) => source.newsletter === "marked")
-    .map(([projectId]) => projectId);
-  const events = majorVersionEvents(previous.projects, current.projects, today, markedOnly);
-
+  const seen = readJson(FILES_PATH) ?? {};
+  const versions = { ...seen };
+  const events = [];
   const client = new GitHubClient({ token: process.env.PORTFOLIO_GITHUB_TOKEN || process.env.GITHUB_TOKEN });
-  for (const [projectId, source] of Object.entries(PROJECT_SOURCES)) {
-    const defaultBranch = current.projects?.[projectId]?.defaultBranch ?? "main";
+  for (const [projectId, { repo }] of Object.entries(PROJECT_SOURCES)) {
+    const warn = (/** @type {string} */ problem) => process.stdout.write(`::warning title=Newsletter not sent for ${projectId}::${repo}: ${problem}\n`);
     try {
-      // Newest first by update time; two pages covers any realistic gap between syncs.
-      const pulls = await client.closedPullRequests(source.repo, { maxPages: 2 });
-      events.push(
-        ...promotionEvents({
-          projectId,
-          repo: source.repo,
-          defaultBranch,
-          pulls,
-          sinceIso: previous.generatedAt,
-          ...(source.promotionBranch ? { promotionBranch: source.promotionBranch } : {}),
-          ...(source.newsletter === "marked" ? { mode: "marked" } : {}),
-        }),
-      );
+      const picked = pickNewsletterFile(await client.listDirectory(repo, ""));
+      if (picked.problem) warn(picked.problem);
+      if (!picked.name) continue;
+      // The file and the code it names are read at one commit, which its links point to.
+      const reader = await githubReader(client, repo, current.projects?.[projectId]?.defaultBranch ?? "main");
+      const source = await client.readFile(repo, picked.name, reader.commit);
+      if (source === undefined) throw new Error(`${picked.name} is listed but could not be read`);
+      const { event, hash, problem } = await newsletterFileEvent({ projectId, repo, name: picked.name, source, seen: seen[projectId], today, reader });
+      if (problem) { warn(`${picked.name}: ${problem}`); continue; }
+      versions[projectId] = hash;
+      if (event) events.push(event);
     } catch (error) {
-      // Stop before the metadata commit: a commit without this project's events would
-      // move the window past them, and they would never be announced.
-      throw new Error(`Could not read pull requests for ${projectId}; nothing committed, the next sync tries again. (${error instanceof Error ? error.message : String(error)})`);
+      // Stop before the metadata commit, so the next sync reads every file again.
+      throw new Error(`Could not read the newsletter file for ${projectId}; nothing committed, the next sync tries again. (${error instanceof Error ? error.message : String(error)})`);
     }
   }
-
-  return acceptableEvents(withVersions(events, current.projects, PROJECT_SOURCES));
+  return { events: acceptableEvents(withVersions(events, current.projects, PROJECT_SOURCES)), versions };
 }
 
 async function main() {
@@ -135,10 +133,10 @@ async function main() {
     const plan = readJson(args.events);
     accepted = Array.isArray(plan?.events) ? plan.events : [];
   } else {
-    const previous = readJson(args.previous);
     const current = readJson(CURRENT_PATH);
-    accepted = previous && current ? await findEvents(previous, current) : [];
-    if (!previous || !current) process.stdout.write("No previous or current snapshot; no new events.\n");
+    if (!current) throw new Error("data/project-metadata.json could not be read");
+    const found = await findEvents(current);
+    accepted = found.events;
     if (args.pending) {
       const before = accepted.length;
       accepted = withPending(accepted, readJson(args.pending), new Date().toISOString().slice(0, 10));
@@ -147,6 +145,7 @@ async function main() {
       else rmSync(args.pending, { force: true });
     }
     if (args.plan) {
+      writeFileSync(FILES_PATH, `${JSON.stringify(found.versions, null, 2)}\n`);
       writeFileSync(args.plan, `${JSON.stringify({ events: accepted }, null, 2)}\n`);
       for (const event of accepted) process.stdout.write(`- ${event.id}: ${event.title}\n`);
       process.stdout.write(`Planned ${accepted.length} event(s); nothing sent yet.\n`);
@@ -156,7 +155,7 @@ async function main() {
     }
   }
   if (accepted.length === 0) {
-    process.stdout.write("No migrations since the last sync.\n");
+    process.stdout.write("No newsletter file changed since the last sync.\n");
     return;
   }
   for (const event of accepted) process.stdout.write(`- ${event.id}: ${event.title}\n`);
@@ -174,6 +173,11 @@ async function main() {
     timeoutMs: (Number.isFinite(timeoutSeconds) && timeoutSeconds >= 0 ? timeoutSeconds : 900) * 1000,
     log: (line) => process.stdout.write(`${line}\n`),
   });
+  // A newsletter whose formulas, diagrams or page are not there yet waits for the next sync
+  // (data/newsletter-pending.json keeps it); the rest go out.
+  const waiting = accepted.filter((event) => !isReady(event));
+  for (const event of waiting) process.stdout.write(`::warning title=Newsletter waiting::${event.id}: its page or pictures are not ready; the next sync tries again.\n`);
+  accepted = accepted.filter(isReady);
 
   for (const batch of batches(accepted, WORKER_MAX_EVENTS)) {
     const response = await fetch(url, {
@@ -195,6 +199,7 @@ async function main() {
       process.stdout.write(`Newsletter: skipped ${id}; its project has no topic, so it is not sent or retried.\n`);
     }
   }
+  if (waiting.length) return;
   // Every event is sent, was already announced, or was skipped (listed above) because its
   // project has no topic, so nothing is left to try again.
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, "sent=true\n");

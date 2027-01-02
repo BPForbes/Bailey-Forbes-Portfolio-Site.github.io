@@ -55,7 +55,7 @@ export function choiceRows(choice) {
   return [['Topics', shown(lists.topics)], ['Experience', shown(lists.experience)], ['Projects', shown(lists.projects)]];
 }
 
-const title = () => `<div class="tx-label" style="margin:0 0 8px;font-family:${FONTS.mono};font-size:11px;line-height:16px;letter-spacing:.18em;text-transform:uppercase;color:${LIGHT.label}">${escapeHtml(CHOICE_TITLE)}</div>`;
+const title = () => `<div class="tx-label" style="margin:0 0 8px;font-family:${FONTS.body};font-size:14px;line-height:20px;font-weight:600;color:${LIGHT.label}">${escapeHtml(CHOICE_TITLE)}</div>`;
 
 /** The block in HTML: a small title, then the rows in a hairline box. */
 export const choiceHtml = (rows) => `<div style="margin:0 0 20px">${title()}${labelledRows(rows)}</div>`;

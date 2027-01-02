@@ -44,11 +44,10 @@ const MAX_NAMED = 5;
 /**
  * A repository reporting more languages than a chart can name individually
  * still needs to add to 100% — the tail folds into one "Other" segment
- * rather than being dropped. This site's own neutral text-subtle grey
- * (`--p-ash` in the raw palette), not a language colour, so "Other" never
- * reads as a specific language it isn't.
+ * rather than being dropped. A plain grey, not a language colour, so "Other"
+ * never reads as a specific language it isn't.
  */
-const OTHER_COLOR = "#8f897b";
+const OTHER_COLOR = "#7f8997";
 
 /**
  * @returns `langs` unchanged if there are {@link MAX_NAMED} or fewer beyond
@@ -158,8 +157,12 @@ export function renderLanguageChart(mount: HTMLElement, langs: readonly Language
     legend.appendChild(item);
   }
 
+  const title = document.createElement("p");
+  title.className = "lang-chart-title";
+  title.textContent = "Languages";
+
   const figure = document.createElement("div");
   figure.className = "lang-chart-figure";
-  figure.append(svg, legend);
+  figure.append(title, svg, legend);
   mount.appendChild(figure);
 }

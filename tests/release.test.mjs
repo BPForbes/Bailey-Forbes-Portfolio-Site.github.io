@@ -272,6 +272,13 @@ test("waitForArticles waits for each article and its picture, then drops picture
   assert.equal(clock, 60000);
   assert.deepEqual(lines, ["! https://bailey-forbes.com/projects/keyquorum/releases/2.0.0/ is not live yet; sending its link without the picture"]);
 
+  const letter = { id: "file:x", article: events[1].article, file: { html: "x", pictures: [`${events[1].article}math-1-light.png`] } };
+  const waiting = { timeoutMs: 0, sleep: async () => {}, now: () => 0, log: () => {} };
+  const [held] = await waitForArticles([letter], { ...waiting, isLive: async (url) => url === letter.article });
+  assert.equal(held.waiting, true, "a newsletter waits for its pictures");
+  const [ready] = await waitForArticles([letter], { ...waiting, isLive: async () => true });
+  assert.equal(ready.waiting, undefined);
+
   let looks = 0;
   await waitForArticles([{ id: "x" }], { isLive: async () => { looks += 1; return true; }, sleep: async () => assert.fail("nothing to wait for") });
   assert.equal(looks, 0);

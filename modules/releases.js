@@ -1,49 +1,6 @@
+import { formatSpan } from "./dates.js";
 import { icon } from "./icons.js";
 import { attachScrollFade } from "./timeline.js";
-const MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec"
-];
-function parseIsoDate(value) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!match) {
-    return void 0;
-  }
-  const [, year, month, day] = match;
-  return { year: Number(year), month: Number(month), day: Number(day) };
-}
-function formatReleaseDate(startDate, endDate) {
-  const start = parseIsoDate(startDate);
-  if (!start) {
-    return startDate;
-  }
-  const startMonth = MONTHS[start.month - 1] ?? String(start.month);
-  if (endDate === null) {
-    return `${startMonth} ${start.day}, ${start.year}`;
-  }
-  const end = parseIsoDate(endDate);
-  if (!end) {
-    return `${startMonth} ${start.day}, ${start.year}`;
-  }
-  const endMonth = MONTHS[end.month - 1] ?? String(end.month);
-  if (start.year === end.year && start.month === end.month) {
-    return `${startMonth} ${start.day}\u2013${end.day}, ${start.year}`;
-  }
-  if (start.year === end.year) {
-    return `${startMonth} ${start.day} \u2013 ${endMonth} ${end.day}, ${start.year}`;
-  }
-  return `${startMonth} ${start.day}, ${start.year} \u2013 ${endMonth} ${end.day}, ${end.year}`;
-}
 function renderRow(release) {
   const item = document.createElement("li");
   item.className = "release-row";
@@ -63,7 +20,7 @@ function renderRow(release) {
   version.textContent = release.version;
   const date = document.createElement("span");
   date.className = "release-date";
-  date.textContent = formatReleaseDate(release.startDate, release.endDate);
+  date.textContent = formatSpan(release.startDate, release.endDate);
   versionDate.append(version, date);
   const summaryText = document.createElement("span");
   summaryText.className = "release-summary-text";
@@ -88,7 +45,7 @@ function renderRow(release) {
   const link = document.createElement("a");
   link.className = "release-link";
   link.href = release.url;
-  link.innerHTML = `View release ${icon("arrow-right")}`;
+  link.innerHTML = `View on GitHub ${icon("arrow-up-right-from-square")}`;
   details.append(summary, scroller, link);
   item.append(details);
   let rendered = false;
@@ -107,7 +64,6 @@ async function fillReleaseBody(scroller, body, placeholder, markdown) {
     if (!body.isConnected) {
       return;
     }
-    placeholder.remove();
     renderCommitBody(body, markdown);
   } catch (error) {
     console.warn("Release body renderer failed to load", error);

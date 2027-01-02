@@ -1,4 +1,7 @@
+import { prefersReducedMotion } from "./display.js";
+import { createFlight, onFirstSight, ROCKET, thrust } from "./rocket.js";
 import { icon } from "./icons.js";
+import { SLIDE, pictureOf, placesOf, settleRows, turnPage } from "./slide.js";
 const WINDOW_SIZE = 5;
 const BODIES_URL = "/data/commit-bodies.json";
 let bodiesRequest;
@@ -17,6 +20,14 @@ function commitBodies() {
 function plainSummary(markdown) {
   return markdown.replace(/`([^`]*)`/g, "$1").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/(\*\*|~~)(.*?)\1/g, "$2").replace(/(^|[\s([{])\*(\S[^*]*?)\*/g, "$1$2").split(/\n[^\S\n]*\n\s*/).map((paragraph) => paragraph.replace(/\s+/g, " ").trim()).filter((paragraph) => paragraph !== "").join("\n\n");
 }
+function linkLabel(href) {
+  if (/\/commit\/[0-9a-f]+$/i.test(href)) return "View the commit";
+  if (/\/pull\/\d+$/.test(href)) return "View the pull request";
+  return "View on GitHub";
+}
+function hasMore(card) {
+  return card.identity !== void 0 || card.summary !== void 0;
+}
 function chip(label, iconName) {
   const el = document.createElement("span");
   el.className = "chip";
@@ -34,9 +45,16 @@ function mountTimelineWindow(mount, cards, options = {}) {
   const lastStart = Math.max(0, cards.length - size);
   const graph = document.createElement("div");
   graph.className = "tl-graph";
+  const sky = document.createElement("div");
+  sky.className = "tl-sky";
+  sky.setAttribute("aria-hidden", "true");
+  const rocket = document.createElement("div");
+  rocket.className = "tl-rocket";
+  rocket.innerHTML = ROCKET;
+  sky.appendChild(rocket);
   const list = document.createElement("ol");
   list.className = "tl-list";
-  graph.appendChild(list);
+  graph.append(sky, list);
   const mountKey = mount.getAttribute("data-timeline-id") ?? mount.getAttribute("data-project") ?? "all";
   const mountId = `tl-${mountKey.replace(/[^a-z0-9-]/gi, "")}`;
   const rows = [];
@@ -66,7 +84,7 @@ function mountTimelineWindow(mount, cards, options = {}) {
     button.append(markEl, head, detail);
     item.appendChild(button);
     const card = document.createElement("div");
-    card.className = "tl-card";
+    card.className = "tl-rocketd";
     card.id = `${mountId}-card-${offset}`;
     card.hidden = true;
     const actions = document.createElement("div");
@@ -79,9 +97,7 @@ function mountTimelineWindow(mount, cards, options = {}) {
     const linkEl = document.createElement("a");
     linkEl.className = "chip tl-open";
     linkEl.rel = "noopener";
-    linkEl.innerHTML = icon("arrow-up-right-from-square");
-    linkEl.append("View the commit");
-    actions.append(expand, linkEl);
+    actions.append(expand);
     item.append(actions, card);
     list.appendChild(item);
     rows.push({
@@ -114,10 +130,72 @@ function mountTimelineWindow(mount, cards, options = {}) {
   status.className = "tl-range";
   status.setAttribute("aria-live", "polite");
   pager.append(newer, status, older);
+  pager.hidden = lastStart === 0;
   mount.replaceChildren(graph, pager);
   let start = 0;
   let selected = 0;
   let expandedIndex = -1;
+  const items = rows.map((row) => row.item);
+  const flight = createFlight({
+    draw(at, speed) {
+      sky.style.setProperty("--at", `${at.toFixed(2)}px`);
+      sky.style.setProperty("--thrust", thrust(speed).toFixed(3));
+    },
+    moving: (yes) => sky.toggleAttribute("data-moving", yes)
+  });
+  const markOf = (row) => row ? row.item.offsetTop + row.markEl.offsetTop : 0;
+  const goal = () => markOf(rows[waiting ? size - 1 : selected - start]);
+  const rail = mount.closest(".project-rail > *");
+  const holds = () => rail === null || getComputedStyle(rail).position !== "sticky";
+  function measureRail() {
+    if (rail === null) return;
+    rail.style.setProperty("--rail", `${rail.offsetHeight}px`);
+    const opened = rows[expandedIndex - start]?.item;
+    if (opened === void 0) {
+      rail.style.removeProperty("--opened");
+      return;
+    }
+    let top = 0;
+    for (let el = opened; el instanceof HTMLElement && el !== rail; el = el.offsetParent) top += el.offsetTop;
+    rail.style.setProperty("--opened", `${top}px`);
+  }
+  function fitRail() {
+    if (rail === null) return;
+    const from = rail.getBoundingClientRect().top;
+    measureRail();
+    const moved = from - rail.getBoundingClientRect().top;
+    if (Math.abs(moved) < 0.5 || prefersReducedMotion()) return;
+    rail.animate([{ transform: `translateY(${moved}px)` }, { transform: "none" }], SLIDE);
+  }
+  let places = placesOf(items, list);
+  let width = 0;
+  let waiting = false;
+  function settle(opened = null, closed) {
+    const before = places;
+    places = placesOf(items, list);
+    if (list.offsetWidth !== width) {
+      width = list.offsetWidth;
+      measureRail();
+      flight.put(goal());
+      return;
+    }
+    fitRail();
+    settleRows({ rows: items, box: list, before, chosen: selected - start, ...closed, sky, hold: holds() });
+    if (!prefersReducedMotion()) opened?.animate([{ opacity: 0 }, { opacity: 1 }], SLIDE);
+    flight.to(goal());
+  }
+  function openEntry() {
+    const was = selected - start;
+    const row = items[was];
+    return row && !prefersReducedMotion() ? { was, picture: pictureOf(row) } : void 0;
+  }
+  function pass(direction) {
+    const before = places;
+    places = placesOf(items, list);
+    fitRail();
+    turnPage(items, list, before, direction, holds());
+    flight.to(goal());
+  }
   function render() {
     rows.forEach((row, offset) => {
       const index = start + offset;
@@ -130,7 +208,7 @@ function mountTimelineWindow(mount, cards, options = {}) {
       row.item.dataset.kind = card.kind;
       row.dateEl.dateTime = card.date;
       row.dateEl.textContent = card.dateLabel;
-      row.titleEl.textContent = card.title;
+      row.titleEl.textContent = plainSummary(card.title);
       row.stepEl.textContent = `${index + 1} / ${cards.length}`;
       const isSelected = index === selected;
       row.item.dataset.current = String(isSelected);
@@ -146,16 +224,18 @@ function mountTimelineWindow(mount, cards, options = {}) {
         row.summary.textContent = card.summary ?? plainSummary(card.detail);
       }
       row.card.hidden = !isExpanded;
-      row.expand.hidden = !isSelected;
+      row.expand.hidden = !isSelected || !hasMore(card);
       row.expand.setAttribute("aria-expanded", String(isExpanded));
       row.expand.replaceChildren();
       row.expand.innerHTML = icon(isExpanded ? "compress" : "expand");
       row.expand.append(isExpanded ? "Hide details" : "Show details");
-      if (card.href === void 0) {
-        row.linkEl.hidden = true;
-      } else {
-        row.linkEl.hidden = !isSelected;
+      if (isSelected && card.href !== void 0) {
         row.linkEl.href = card.href;
+        row.linkEl.innerHTML = icon("arrow-up-right-from-square");
+        row.linkEl.append(linkLabel(card.href));
+        if (!row.linkEl.isConnected) row.expand.after(row.linkEl);
+      } else {
+        row.linkEl.remove();
       }
       if (isExpanded) {
         void fillCard(row, card, options.hideProjectChip === true);
@@ -166,11 +246,12 @@ function mountTimelineWindow(mount, cards, options = {}) {
     status.textContent = `${first}\u2013${last} of ${cards.length}`;
     newer.disabled = start === 0;
     older.disabled = start >= lastStart;
-    graph.dataset.hasOlder = String(start < lastStart);
-    graph.dataset.hasNewer = String(start > 0);
   }
   function select(next, focusRow = false) {
     const clamped = Math.min(cards.length - 1, Math.max(0, next));
+    const from = start;
+    const closed = openEntry();
+    waiting = false;
     if (clamped !== selected) {
       expandedIndex = -1;
     }
@@ -181,6 +262,11 @@ function mountTimelineWindow(mount, cards, options = {}) {
       start = Math.min(lastStart, selected - size + 1);
     }
     render();
+    if (start === from) {
+      settle(rows[selected - start]?.detail, closed);
+    } else {
+      pass(Math.sign(start - from));
+    }
     if (focusRow) {
       rows[selected - start]?.button.focus();
     }
@@ -193,11 +279,22 @@ function mountTimelineWindow(mount, cards, options = {}) {
     start = next;
     selected = Math.min(cards.length - 1, Math.max(start, Math.min(selected, start + size - 1)));
     expandedIndex = -1;
+    waiting = false;
+    const pressed = document.activeElement;
     render();
+    pass(delta);
+    if (pressed === older && older.disabled) newer.focus();
+    else if (pressed === newer && newer.disabled) older.focus();
   }
   function toggleExpanded(index) {
+    const card = cards[index];
+    if (card === void 0 || !hasMore(card)) return;
+    const closed = openEntry();
     expandedIndex = expandedIndex === index ? -1 : index;
+    waiting = false;
     render();
+    const row = rows[index - start];
+    settle(expandedIndex === index ? row?.card : row?.detail, closed);
   }
   rows.forEach((row, offset) => {
     row.button.addEventListener("click", () => {
@@ -219,7 +316,7 @@ function mountTimelineWindow(mount, cards, options = {}) {
     page(1);
   });
   graph.addEventListener("keydown", (event) => {
-    if (event.target instanceof Element && event.target.closest(".tl-card") !== null) {
+    if (event.target instanceof Element && event.target.closest(".tl-rocketd") !== null) {
       return;
     }
     const handled = () => {
@@ -265,19 +362,32 @@ function mountTimelineWindow(mount, cards, options = {}) {
     }
   });
   render();
+  const onMotionChange = () => {
+    if (!prefersReducedMotion()) return;
+    waiting = false;
+    flight.put(goal());
+  };
+  document.addEventListener("display-change", onMotionChange);
+  window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", onMotionChange);
+  waiting = onFirstSight(sky, () => {
+    if (!waiting) return;
+    waiting = false;
+    flight.to(goal(), 250);
+  });
+  new ResizeObserver(() => settle()).observe(list);
 }
 async function fillCard(row, card, hideProjectChip) {
   const body = document.createElement("div");
-  body.className = "tl-card-body rt";
+  body.className = "tl-rocketd-body rt";
   body.tabIndex = 0;
   body.setAttribute("role", "region");
   body.setAttribute("aria-label", `${card.title}, full details`);
   const placeholder = document.createElement("p");
-  placeholder.className = "tl-card-loading";
+  placeholder.className = "tl-rocketd-loading";
   placeholder.textContent = card.summary ?? plainSummary(card.detail);
   body.appendChild(placeholder);
   const scroller = document.createElement("div");
-  scroller.className = "tl-card-scroll";
+  scroller.className = "tl-rocketd-scroll";
   scroller.appendChild(body);
   const facts = card.facts.filter(([label]) => !(hideProjectChip && label === "Project"));
   const fragment = document.createDocumentFragment();
@@ -295,7 +405,7 @@ async function fillCard(row, card, hideProjectChip) {
     fragment.appendChild(table);
   }
   const chips = document.createElement("div");
-  chips.className = "tl-card-chips";
+  chips.className = "tl-rocketd-chips";
   chips.appendChild(chip(card.kind === "prerelease" ? "in development" : card.kind, card.kind === "release" ? "tag" : "code-branch"));
   fragment.appendChild(chips);
   row.card.replaceChildren(fragment);
@@ -308,14 +418,13 @@ async function fillCard(row, card, hideProjectChip) {
       return;
     }
     const markdown = (card.identity === void 0 ? void 0 : bodies[card.identity]) ?? card.detail;
-    placeholder.remove();
     renderCommitBody(body, markdown);
   } catch (error) {
     console.warn("Commit body renderer failed to load", error);
-    placeholder.classList.add("tl-card-degraded");
+    placeholder.classList.add("tl-rocketd-degraded");
     const note = document.createElement("p");
-    note.className = "tl-card-degraded-note";
-    note.textContent = "Full details could not be loaded. Open the commit to read it on GitHub.";
+    note.className = "tl-rocketd-degraded-note";
+    note.textContent = "Full details could not be loaded. You can read them on GitHub.";
     body.appendChild(note);
     return;
   }
@@ -346,5 +455,7 @@ function attachScrollFade(scroller, body) {
 export {
   WINDOW_SIZE,
   attachScrollFade,
+  hasMore,
+  linkLabel,
   mountTimelineWindow
 };

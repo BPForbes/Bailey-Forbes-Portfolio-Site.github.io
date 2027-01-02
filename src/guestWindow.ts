@@ -7,6 +7,7 @@ import {
 } from "./apps.js";
 import type { GuestApp, GuestId, LiveGuest } from "./apps.js";
 import { icon } from "./icons.js";
+import { whenNear } from "./near.js";
 
 /**
  * The live-lab window.
@@ -23,6 +24,37 @@ import { icon } from "./icons.js";
  * We never show a completion percentage and never flip to "Live" on a timer.
  */
 const ATTACH_TIMEOUT_MS = 12000;
+
+/**
+ * A lab is a whole program, and a write-up can be read without it, so it starts
+ * when the visitor is half a window away rather than when the page opens.
+ */
+const NEAR = "50% 0px";
+
+/**
+ * A lab focuses its own screen as it boots, and a browser scrolls to whatever
+ * takes the focus, so opening a write-up used to land the reader at the lab.
+ * Chrome and Edge do not let a frame do that once it is asked not to, and
+ * Safari never did. For the rest, keepPlace() below puts the page back.
+ */
+const NO_STOLEN_FOCUS = "focus-without-user-activation 'none'";
+/** How long after it is ready a lab may still be focusing itself. */
+const SETTLES_MS = 1000;
+
+/** Keep the page where the visitor left it while `frame` boots. Returns the way to stop. */
+function keepPlace(frame: HTMLIFrameElement): () => void {
+  let place = window.scrollY;
+  const hold = (): void => {
+    if (document.activeElement !== frame) {
+      place = window.scrollY;
+      return;
+    }
+    frame.blur();
+    window.scrollTo({ top: place, behavior: "instant" });
+  };
+  window.addEventListener("scroll", hold, { passive: true });
+  return () => window.removeEventListener("scroll", hold);
+}
 
 type StatusTone = "live" | "wait" | "error" | "off";
 
@@ -46,6 +78,8 @@ function createGuestWindow(mount: HTMLElement): void {
   let attachTimer = 0;
   let guestReady = false;
   let frameLoaded = false;
+  let near = false;
+  let letGo = (): void => {};
 
   const shell = document.createElement("article");
   shell.className = "guest-window";
@@ -93,7 +127,6 @@ function createGuestWindow(mount: HTMLElement): void {
         </div>
       </div>
       <div class="guest-panel guest-boot" data-guest-boot hidden>
-        <p class="guest-panel-label">Attaching</p>
         <p data-guest-boot-text>Connecting…</p>
       </div>
     </div>
@@ -201,8 +234,12 @@ function createGuestWindow(mount: HTMLElement): void {
 
   function syncChrome(): void {
     const expanded = isExpanded(shell);
+    const used = document.activeElement;
     fullscreenBtn.hidden = expanded;
     restoreBtn.hidden = !expanded;
+    // One button stands in for the other, and takes the focus with the place.
+    if (expanded && used === fullscreenBtn) restoreBtn.focus();
+    else if (!expanded && used === restoreBtn) fullscreenBtn.focus();
     shell.classList.toggle("is-expanded", expanded);
     document.body.classList.toggle("guest-overlay-open", shell.classList.contains("is-overlay"));
   }
@@ -247,6 +284,7 @@ function createGuestWindow(mount: HTMLElement): void {
   /** Nothing arrived in time: say so, and offer both ways forward (R19). */
   function failAttach(guest: LiveGuest): void {
     clearAttachTimer();
+    letGo();
     bootEl.hidden = true;
     iframe.hidden = true;
     errorTitleEl.textContent = `${guest.name} did not respond`;
@@ -267,8 +305,12 @@ function createGuestWindow(mount: HTMLElement): void {
     errorEl.hidden = true;
     retryBtn.hidden = true;
     iframe.hidden = false;
+    // Covered until it says it is ready, so not a stop for the Tab key either.
+    iframe.inert = true;
+    letGo();
+    letGo = keepPlace(iframe);
     iframe.title = `${guest.name} — ${guest.subtitle}`;
-    iframe.setAttribute("allow", guest.iframeAllow);
+    iframe.setAttribute("allow", `${guest.iframeAllow}; ${NO_STOLEN_FOCUS}`);
     iframe.referrerPolicy =
       guest.id === "flinstone" || guest.id === "flinstone-security" || guest.id === "flinstone-develop"
         ? "strict-origin"
@@ -283,7 +325,29 @@ function createGuestWindow(mount: HTMLElement): void {
       failAttach(guest);
     }, ATTACH_TIMEOUT_MS);
 
-    iframe.src = guest.src;
+    load(guest.src);
+  }
+
+  /**
+   * Point the frame at a page, or at none. It goes in as a new frame each time:
+   * the first page a frame loads adds no step to the browser's history, so Back
+   * always leaves this page, whatever has been running in it.
+   */
+  function load(src: string | null): void {
+    const after = iframe.nextSibling;
+    const place = iframe.parentNode;
+    iframe.remove();
+    if (src === null) iframe.removeAttribute("src");
+    else iframe.src = src;
+    place?.insertBefore(iframe, after);
+  }
+
+  /** Not started, because the visitor is not near it yet. */
+  function holdLive(guest: LiveGuest): void {
+    offlineEl.hidden = true;
+    bootTextEl.textContent = `${guest.name} starts when you reach it.`;
+    bootEl.hidden = false;
+    setStatus("Not started", "off");
   }
 
   function detachLive(): void {
@@ -293,8 +357,8 @@ function createGuestWindow(mount: HTMLElement): void {
     bootEl.hidden = true;
     errorEl.hidden = true;
     retryBtn.hidden = true;
-    iframe.src = "about:blank";
     iframe.hidden = true;
+    load(null);
   }
 
   function showOffline(guest: GuestApp): void {
@@ -343,6 +407,11 @@ function createGuestWindow(mount: HTMLElement): void {
       return;
     }
 
+    if (!near) {
+      setStatus("Not started", "off");
+      return;
+    }
+
     setStatus(frameLoaded ? "Loaded · no handshake" : "Connecting…", "wait");
   }
 
@@ -378,7 +447,8 @@ function createGuestWindow(mount: HTMLElement): void {
     }
 
     if (isLiveGuest(guest)) {
-      attachLive(guest);
+      if (near) attachLive(guest);
+      else holdLive(guest);
       return;
     }
 
@@ -391,6 +461,8 @@ function createGuestWindow(mount: HTMLElement): void {
       return;
     }
 
+    // Both retry buttons go away while it tries.
+    if (document.activeElement === retryBtn || document.activeElement === errorRetryEl) minBtn.focus();
     showStage();
     detachLive();
     attachLive(guest);
@@ -400,7 +472,7 @@ function createGuestWindow(mount: HTMLElement): void {
   // does not tell us the app started, which is why it only downgrades the
   // status rather than declaring success.
   iframe.addEventListener("load", () => {
-    if (iframe.src === "about:blank" || iframe.hidden) {
+    if (iframe.hidden) {
       return;
     }
 
@@ -430,6 +502,8 @@ function createGuestWindow(mount: HTMLElement): void {
     }
 
     guestReady = true;
+    iframe.inert = false;
+    window.setTimeout(letGo, SETTLES_MS);
     clearAttachTimer();
     bootEl.hidden = true;
     errorEl.hidden = true;
@@ -488,6 +562,11 @@ function createGuestWindow(mount: HTMLElement): void {
 
   setGuest(initialId, true);
   syncChrome();
+
+  whenNear(mount, NEAR, () => {
+    near = true;
+    setGuest(currentId, true);
+  });
 }
 
 function mustQuery<T extends HTMLElement>(

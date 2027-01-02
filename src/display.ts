@@ -11,10 +11,10 @@
  *      and motion. So the no-JS rendering, the first paint and the settled
  *      page all agree, and nobody is handed a theme they did not ask for.
  *   2. **The saved choice is applied before first paint** by a four-line
- *      inline script in every page's <head> (see home/index.html), which
+ *      inline script in every page's <head> (tools/page-shell.mjs), which
  *      reads the same localStorage key this module writes. This module never
  *      has to race the stylesheet; it only draws the panel and handles
- *      changes.
+ *      changes. The button that opens the panel is in every page's HTML.
  *   3. **The panel is native form controls in a native dialog.** Radios in
  *      fieldsets give grouping, arrow-key movement and announcement for free,
  *      and src/sheet.ts supplies the dialog: a bottom sheet on a phone, a side
@@ -23,7 +23,6 @@
  * Nothing here is required for the site to work: with the key empty the
  * page is exactly what the OS preferences make it.
  */
-import { icon } from "./icons.js";
 import { createSheet } from "./sheet.js";
 
 export const STORAGE_KEY = "bf-display";
@@ -59,7 +58,7 @@ const LABELS: Record<keyof DisplayPrefs, string> = {
 const OPTION_LABELS: Record<string, string> = {
   system: "System",
   dark: "Dark",
-  light: "Paper",
+  light: "Light",
   standard: "Standard",
   high: "High",
   full: "Full",
@@ -157,8 +156,8 @@ function renderGroup(key: keyof DisplayPrefs, current: string): string {
   const options = OPTIONS[key]
     .map(
       (value) => `
-        <label class="display-option" for="${optionId(key, value)}">
-          <input type="radio" name="${key}" value="${value}" id="${optionId(key, value)}"${value === current ? " checked" : ""} />
+        <label class="choice" for="${optionId(key, value)}">
+          <input class="radio" type="radio" name="${key}" value="${value}" id="${optionId(key, value)}"${value === current ? " checked" : ""} />
           ${OPTION_LABELS[value] ?? value}
         </label>`,
     )
@@ -170,18 +169,9 @@ function renderGroup(key: keyof DisplayPrefs, current: string): string {
     </fieldset>`;
 }
 
-/** Draw the control into `mount` (inside the site header) and wire it up. */
-export function mountDisplayControl(mount: HTMLElement): void {
+/** Give the Display button in the site header the panel it opens. */
+export function mountDisplayControl(toggle: HTMLButtonElement): void {
   let prefs = readPrefs();
-
-  mount.innerHTML = `
-    <button class="display-toggle" type="button" aria-expanded="false" aria-controls="display-panel" aria-label="Display settings">
-      ${icon("sliders")}<span class="display-toggle-label" aria-hidden="true">Display</span>
-    </button>`;
-  const toggle = mount.querySelector<HTMLButtonElement>(".display-toggle");
-  if (!toggle) {
-    return;
-  }
 
   // The panel is a sheet: a bottom sheet on a phone, a side sheet beside the
   // page on a wide screen (src/sheet.ts). The toggle stays in the header.
@@ -202,11 +192,37 @@ export function mountDisplayControl(mount: HTMLElement): void {
     return;
   }
 
-  // Scripts that animate (src/story.ts) cannot see an attribute change, so a
-  // choice made after load is announced to them.
+  // Scripts that animate cannot see an attribute change, so a choice made
+  // after load is announced to them.
   const announce = (): void => {
     document.dispatchEvent(new Event("display-change"));
   };
+
+  /** Take up what is saved, after another page of this site changed it. */
+  const refresh = (): void => {
+    prefs = readPrefs();
+    for (const key of Object.keys(DEFAULTS) as Array<keyof DisplayPrefs>) {
+      const input = form.querySelector<HTMLInputElement>(`#${optionId(key, prefs[key])}`);
+      if (input) input.checked = true;
+    }
+    applyPrefs(prefs);
+    announce();
+  };
+  // In another tab, or on the page you just came back from: Back can bring this
+  // one out of memory exactly as it was left.
+  window.addEventListener("storage", (event) => {
+    if (event.key === STORAGE_KEY || event.key === null) refresh();
+  });
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) refresh();
+  });
+
+  // Light or dark in one press, from the header. The other three choices stay in the panel.
+  toggle.parentElement?.querySelector("[data-theme-toggle]")?.addEventListener("click", () => {
+    const dark = prefs.theme === "system" ? window.matchMedia("(prefers-color-scheme: dark)").matches : prefs.theme === "dark";
+    savePrefs({ ...prefs, theme: dark ? "light" : "dark" });
+    refresh();
+  });
 
   toggle.addEventListener("click", () => {
     // Land on the current theme choice, so a keyboard visitor is inside the
@@ -227,13 +243,7 @@ export function mountDisplayControl(mount: HTMLElement): void {
   });
 
   reset.addEventListener("click", () => {
-    prefs = { ...DEFAULTS };
-    for (const key of Object.keys(DEFAULTS) as Array<keyof DisplayPrefs>) {
-      const input = form.querySelector<HTMLInputElement>(`#${optionId(key, DEFAULTS[key])}`);
-      if (input) input.checked = true;
-    }
-    applyPrefs(prefs);
-    savePrefs(prefs);
-    announce();
+    savePrefs(DEFAULTS);
+    refresh();
   });
 }

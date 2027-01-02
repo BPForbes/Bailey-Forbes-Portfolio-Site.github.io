@@ -20,7 +20,8 @@ links to them.
 | `emr` | none (private) | Write-up only, from curated copy | Not applicable; the client tree is not public |
 
 The mapping lives in exactly one file: `scripts/project-sources.mjs`. Adding a
-project means one entry there, plus the project page. Nothing else needs editing.
+project takes an entry there, its page, and the few other steps listed under
+"Adding or changing a project" in [`AGENTS.md`](../../AGENTS.md).
 An id that is not in `PORTFOLIO_PROJECT_IDS` in that file is rejected, so a typo
 cannot publish metadata for a project the site does not show.
 
@@ -106,6 +107,14 @@ jobs:
   agents may read the others, and may propose a patch for them, but must not push to
   them. Access to other repositories is read-only unless a human attaches one with push.
 
+## A project's newsletter
+
+A project emails its subscribers by changing the one `newsletter.html`, `newsletter.md` or
+`newsletter.txt` at the root of its own default branch. An agent working there follows
+[`newsletter-design.md`](newsletter-design.md) in this repository, also at
+`https://bailey-forbes.com/docs/agents/newsletter-design.md`. The file can show code only from
+its own repository.
+
 ## Related instruction files
 
 These files refer to each other. A change to one that affects another should update both.
@@ -114,6 +123,7 @@ These files refer to each other. A change to one that affects another should upd
 - [`CLAUDE.md`](../../CLAUDE.md): other repositories are read-only context
 - [`DESIGN.md`](../../DESIGN.md): evidence rules R15 and R16 apply to project figures
 - [`docs/agents/deployment.md`](deployment.md): notify and sync feed the deploy
+- [`docs/agents/newsletter-design.md`](newsletter-design.md): how a project writes its newsletter
 - [`docs/agents/keyquorum.md`](keyquorum.md): KeyQuorum is the most complex linked project
 - [`projects/AGENTS.md`](../../projects/AGENTS.md): project data and embeds come from other repositories
 - [`src/AGENTS.md`](../../src/AGENTS.md): src/apps.ts holds the lab origins from other repositories

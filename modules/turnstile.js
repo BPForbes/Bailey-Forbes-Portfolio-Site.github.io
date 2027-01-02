@@ -1,3 +1,4 @@
+import { whenNear } from "./near.js";
 const TURNSTILE_SITE_KEY = "0x4AAAAAAE5IcjrbA8vViJbC";
 const EMAIL_ACTION = "contact";
 let loading;
@@ -99,13 +100,27 @@ function sharedVerification() {
   if (shared) return shared;
   const element = document.querySelector("[data-turnstile]");
   if (!element) return void 0;
-  shared = createVerification(loadTurnstile(), element);
+  const near = new Promise((resolve) => whenNear(element.closest("section") ?? element, "100% 0px", resolve));
+  shared = createVerification(near.then(loadTurnstile), element);
   return shared;
+}
+function setOff(button, off) {
+  const focused = off && document.activeElement === button;
+  button.disabled = off && !focused;
+  if (focused) {
+    button.setAttribute("aria-disabled", "true");
+    button.addEventListener("blur", () => {
+      if (button.getAttribute("aria-disabled") === "true") button.disabled = true;
+    }, { once: true });
+  } else {
+    button.removeAttribute("aria-disabled");
+  }
 }
 export {
   EMAIL_ACTION,
   TURNSTILE_SITE_KEY,
   createVerification,
   loadTurnstile,
+  setOff,
   sharedVerification
 };

@@ -21,39 +21,39 @@ const PORTFOLIO = {
   ],
   languages: {
     emr: [
-      { name: "Kotlin", pct: 40, color: "#A97BFF" },
-      { name: "Java", pct: 35, color: "#b07219" },
-      { name: "Firebase / REST", pct: 25, color: "#FFA000" }
+      { name: "Kotlin", pct: 40, color: "#7f51c1" },
+      { name: "Java", pct: 35, color: "#ac5107" },
+      { name: "Firebase / REST", pct: 25, color: "#e45d84" }
     ],
     "homework-central": [
-      { name: "C#", pct: 58.9, color: "#512bd4" },
-      { name: "TypeScript", pct: 26.1, color: "#3178c6" },
-      { name: "CSS", pct: 7.6, color: "#c98a4a" },
-      { name: "PowerShell", pct: 3.8, color: "#5391FE" },
-      { name: "Shell", pct: 3.5, color: "#7ea36a" }
+      { name: "C#", pct: 58.9, color: "#7853c5" },
+      { name: "TypeScript", pct: 26.1, color: "#3f93f7" },
+      { name: "CSS", pct: 7.6, color: "#ba3661" },
+      { name: "PowerShell", pct: 3.8, color: "#046b96" },
+      { name: "Shell", pct: 3.5, color: "#4b8e0c" }
     ],
     flinstone: [
-      { name: "C", pct: 80.9, color: "#555555" },
-      { name: "Shell", pct: 5.7, color: "#7ea36a" },
-      { name: "Assembly", pct: 4.1, color: "#c98a4a" },
-      { name: "JavaScript", pct: 4.1, color: "#f1e05a" },
-      { name: "Python", pct: 2.8, color: "#3572A5" },
-      { name: "C++", pct: 1.8, color: "#f34b7d" }
+      { name: "C", pct: 80.9, color: "#7056c9" },
+      { name: "Shell", pct: 5.7, color: "#4b8e0c" },
+      { name: "Assembly", pct: 4.1, color: "#e8605b" },
+      { name: "JavaScript", pct: 4.1, color: "#046b96" },
+      { name: "Python", pct: 2.8, color: "#0599ef" },
+      { name: "C++", pct: 1.8, color: "#b7376b" }
     ],
     keyquorum: [
-      { name: "Rust", pct: 96.5, color: "#dea584" },
-      { name: "SQL", pct: 3.5, color: "#e38c00" }
+      { name: "Rust", pct: 96.5, color: "#e56636" },
+      { name: "SQL", pct: 3.5, color: "#0465af" }
     ],
     qpu: [
-      { name: "TypeScript", pct: 92.4, color: "#3178c6" },
-      { name: "CSS", pct: 6.1, color: "#c98a4a" },
-      { name: "JavaScript", pct: 0.8, color: "#f1e05a" },
-      { name: "HTML", pct: 0.7, color: "#e34c26" }
+      { name: "TypeScript", pct: 92.4, color: "#3f93f7" },
+      { name: "CSS", pct: 6.1, color: "#ba3661" },
+      { name: "JavaScript", pct: 0.8, color: "#046b96" },
+      { name: "HTML", pct: 0.7, color: "#e76250" }
     ],
     "devops-team": [
-      { name: "JavaScript", pct: 86.9, color: "#f1e05a" },
-      { name: "TypeScript", pct: 13, color: "#3178c6" },
-      { name: "Shell", pct: 0.1, color: "#7ea36a" }
+      { name: "JavaScript", pct: 86.9, color: "#046b96" },
+      { name: "TypeScript", pct: 13, color: "#3f93f7" },
+      { name: "Shell", pct: 0.1, color: "#4b8e0c" }
     ]
   },
   events: [
@@ -282,7 +282,7 @@ const PORTFOLIO = {
       kind: "feature",
       project: "homework-central",
       title: "Moderation neural net",
-      detail: "CPU ChatMonitor models, tutor subject processor, concurrent ticket generation, and training-session removal. Resume cites 35,600+ trainable weights."
+      detail: "CPU ChatMonitor models, tutor subject processor, concurrent ticket generation, and training-session removal. R\xE9sum\xE9 cites 35,600+ trainable weights."
     },
     {
       date: "2026-07-23",

@@ -50,10 +50,10 @@ const NOTE_MAX = 600;
 const ADDRESS_MAX = 300;
 const WORD_COUNT_STEP = 10;
 const PREHEADER_MAX = 110;
-const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 const type = {
-  eyebrow: `font-family:${FONTS.mono};font-size:11px;line-height:16px;letter-spacing:.18em;text-transform:uppercase`,
+  eyebrow: `font-family:${FONTS.body};font-size:14px;line-height:20px;font-weight:600`,
   body: `font-family:${FONTS.body};font-size:16px;line-height:1.6`,
   small: `font-family:${FONTS.body};font-size:15px;line-height:1.6`,
   display: (size) => `font-family:${FONTS.display};font-size:${size}px;line-height:1.2;font-weight:600`,
@@ -83,7 +83,7 @@ export const title = (text, href, size, className) => `<h2 class="tx ${className
 
 const changeList = (events) => {
   const items = events.map((event) => {
-    const kind = KIND_LABELS[event.kind] ? ` <span class="tx-muted" style="font-family:${FONTS.mono};font-size:11px;text-transform:uppercase;color:${LIGHT.muted}">${escapeHtml(KIND_LABELS[event.kind])}</span>` : '';
+    const kind = KIND_LABELS[event.kind] ? ` <span class="tx-muted" style="font-family:${FONTS.body};font-size:14px;color:${LIGHT.muted}">${escapeHtml(KIND_LABELS[event.kind])}</span>` : '';
     const summary = event.summary ? `<div class="tx" style="${type.small};color:${LIGHT.text}">${escapeHtml(event.summary)}</div>` : '';
     return `<li class="tx" style="margin:0 0 10px;${type.small};color:${LIGHT.text}">${anchor(event.title, event.href, '15px')}${kind}${summary}</li>`;
   }).join('');
@@ -161,9 +161,9 @@ const indexRow = (index, [id, events]) => {
   const number = String(index + 1).padStart(2, '0');
   return `<table ${TABLE} width="100%" class="bd-hair" style="border-top:1px solid ${LIGHT.hairline}"><tr>`
     + `<td class="stack" valign="top" style="padding:12px 0"><table ${TABLE}><tr>`
-    + `<td class="tx-action" width="36" valign="top" style="width:36px;font-family:${FONTS.mono};font-size:13px;line-height:25px;color:${LIGHT.action}">${number}</td>`
+    + `<td class="tx-action" width="36" valign="top" style="width:36px;font-family:${FONTS.body};font-size:16px;line-height:25px;color:${LIGHT.action}">${number}</td>`
     + `<td class="tx" valign="top" style="${type.body};color:${LIGHT.text}">${escapeHtml(projectInfo(id).name)}</td></tr></table></td>`
-    + `<td class="stack stack-indent tx-muted" align="right" valign="top" style="padding:15px 0 12px;font-family:${FONTS.mono};font-size:10px;line-height:16px;text-transform:uppercase;color:${LIGHT.muted}">${escapeHtml(kindOf(events))}</td></tr></table>`;
+    + `<td class="stack stack-indent tx-muted" align="right" valign="top" style="padding:15px 0 12px;font-family:${FONTS.body};font-size:14px;line-height:20px;color:${LIGHT.muted}">${escapeHtml(kindOf(events))}</td></tr></table>`;
 };
 
 /** "This issue": one row per project. Only for two or more projects. */
@@ -177,7 +177,7 @@ export function noteHtml(note) {
 }
 
 const signOff = () => `<table ${TABLE} width="100%"><tr><td style="padding:4px 0 0">`
-  + `<p class="tx" style="margin:0 0 2px;${type.body};font-style:italic;color:${LIGHT.text}">Thanks for reading.</p>`
+  + `<p class="tx" style="margin:0 0 2px;${type.body};color:${LIGHT.text}">Thanks for reading.</p>`
   + `<p class="tx" style="margin:0;font-family:${FONTS.display};font-size:17px;line-height:1.4;font-weight:600;color:${LIGHT.text}">Bailey</p></td></tr></table>`;
 
 const OPTIONAL = [

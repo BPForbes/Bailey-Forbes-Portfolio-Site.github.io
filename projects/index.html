@@ -3,12 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
   <title>Projects — Bailey Forbes</title>
-  <meta name="description" content="Seven BPForbes projects with full write-ups and release timelines compiled from public git history. QPU, Flinstone, and KeyQuorum run in the browser." />
+  <meta name="description" content="Seven BPForbes projects with full write-ups and release timelines, most compiled from public git history. QPU, Flinstone, and KeyQuorum run in the browser." />
+  <link rel="canonical" href="https://bailey-forbes.com/projects/" />
+  <meta property="og:title" content="Projects — Bailey Forbes" />
+  <meta property="og:description" content="Seven BPForbes projects with full write-ups and release timelines, most compiled from public git history. QPU, Flinstone, and KeyQuorum run in the browser." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://bailey-forbes.com/projects/" />
+  <meta property="og:image" content="https://bailey-forbes.com/images/share.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Bailey Forbes, a security professional with experience in software development, smiling in a navy suit" />
+  <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,0..100,0..1&family=IBM+Plex+Mono:wght@400&family=Sora:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="preload" href="/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/css/styles.css" />
   <script>
     /* Display preferences (src/display.ts) applied before first paint, so a
@@ -24,13 +33,45 @@
       } catch (e) {}
     })();
   </script>
+  <script src="/js/page-motion.js"></script>
+  <link rel="expect" href="#page-top" blocking="render" />
+  <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/*.pdf","/*.mp4"]}}]},"eagerness":"moderate"}]}</script>
 </head>
 <body data-page="projects">
-  <div class="site-ground" aria-hidden="true"></div>
-  <header class="site-header" data-site-header></header>
+  <header class="site-header" data-site-header>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="nav-wrap">
+      <a class="brand" href="/home/">Bailey Forbes</a>
+      <div class="nav-tools">
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-sheet">
+          <span class="nav-toggle-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 448 512" aria-hidden="true" focusable="false"><path d="M0 96C0 78.3 14.3 64 32 64l384 0c17.7 0 32 14.3 32 32s-14.3 32-32 32L32 128C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32l384 0c17.7 0 32 14.3 32 32s-14.3 32-32 32L32 288c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32L32 448c-17.7 0-32-14.3-32-32s14.3-32 32-32l384 0c17.7 0 32 14.3 32 32z"/></svg><svg class="icon" viewBox="0 0 384 512" aria-hidden="true" focusable="false"><path d="M342.6 150.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192 210.7 86.6 105.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L146.7 256 41.4 361.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192 301.3 297.4 406.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.3 256 342.6 150.6z"/></svg></span>
+          Menu
+        </button>
+        <nav aria-label="Primary">
+          <ul class="nav-links" id="site-nav">
+            <li class="nav-home"><a data-nav="home" href="/home/">Home</a></li>
+            <li><a data-nav="projects" href="/projects/" aria-current="page">Projects</a></li>
+            <li><a data-nav="experience" href="/home/#experience">Experience</a></li>
+            <li><a data-nav="about" href="/home/#about">About</a></li>
+            <li><a data-nav="contact" href="/home/#contact">Contact</a></li>
+          </ul>
+        </nav>
+        <div class="display" data-display>
+          <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch between light and dark" title="Light or dark">
+            <svg class="icon" viewBox="0 0 384 512" aria-hidden="true" focusable="false"><path d="M223.5 32C100 32 0 132.3 0 256S100 480 223.5 480c60.6 0 115.5-24.2 155.8-63.4c5-4.9 6.3-12.5 3.1-18.7s-10.1-9.7-17-8.5c-9.8 1.7-19.8 2.6-30.1 2.6c-96.9 0-175.5-78.8-175.5-176c0-65.8 36-123.1 89.3-153.3c6.1-3.5 9.2-10.5 7.7-17.3s-7.3-11.9-14.3-12.5c-6.3-.5-12.6-.8-19-.8z"/></svg><svg class="icon" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path d="M361.5 1.2c5 2.1 8.6 6.6 9.6 11.9L391 121l107.9 19.8c5.3 1 9.8 4.6 11.9 9.6s1.5 10.7-1.6 15.2L446.9 256l62.3 90.3c3.1 4.5 3.7 10.2 1.6 15.2s-6.6 8.6-11.9 9.6L391 391 371.1 498.9c-1 5.3-4.6 9.8-9.6 11.9s-10.7 1.5-15.2-1.6L256 446.9l-90.3 62.3c-4.5 3.1-10.2 3.7-15.2 1.6s-8.6-6.6-9.6-11.9L121 391 13.1 371.1c-5.3-1-9.8-4.6-11.9-9.6s-1.5-10.7 1.6-15.2L65.1 256 2.8 165.7c-3.1-4.5-3.7-10.2-1.6-15.2s6.6-8.6 11.9-9.6L121 121 140.9 13.1c1-5.3 4.6-9.8 9.6-11.9s10.7-1.5 15.2 1.6L256 65.1 346.3 2.8c4.5-3.1 10.2-3.7 15.2-1.6zM160 256a96 96 0 1 1 192 0 96 96 0 1 1 -192 0zm224 0a128 128 0 1 0 -256 0 128 128 0 1 0 256 0z"/></svg>
+          </button>
+          <button class="display-toggle" type="button" aria-expanded="false" aria-controls="display-panel" aria-label="Display settings">
+            <svg class="icon" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path d="M0 416c0 17.7 14.3 32 32 32l54.7 0c12.3 28.3 40.5 48 73.3 48s61-19.7 73.3-48L480 448c17.7 0 32-14.3 32-32s-14.3-32-32-32l-246.7 0c-12.3-28.3-40.5-48-73.3-48s-61 19.7-73.3 48L32 384c-17.7 0-32 14.3-32 32zm128 0a32 32 0 1 1 64 0 32 32 0 1 1 -64 0zM320 256a32 32 0 1 1 64 0 32 32 0 1 1 -64 0zm32-80c-32.8 0-61 19.7-73.3 48L32 224c-17.7 0-32 14.3-32 32s14.3 32 32 32l246.7 0c12.3 28.3 40.5 48 73.3 48s61-19.7 73.3-48l54.7 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-54.7 0c-12.3-28.3-40.5-48-73.3-48zM192 128a32 32 0 1 1 0-64 32 32 0 1 1 0 64zm73.3-64C253 35.7 224.8 16 192 16s-61 19.7-73.3 48L32 64C14.3 64 0 78.3 0 96s14.3 32 32 32l86.7 0c12.3 28.3 40.5 48 73.3 48s61-19.7 73.3-48L480 128c17.7 0 32-14.3 32-32s-14.3-32-32-32L265.3 64z"/></svg>
+            <span class="display-toggle-label" aria-hidden="true">Display</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
   <main id="main">
     <div class="wrap">
-      <header class="page-hero">
+      <header class="page-hero" id="page-top">
         <nav class="breadcrumb" aria-label="Breadcrumb">
           <ol>
             <li><a href="/home/">Home</a></li>
@@ -40,171 +81,222 @@
         <h1>Projects</h1>
         <p class="page-meta">BPForbes · original work</p>
         <p class="lede">
-          Seven projects, each with a write-up and its own timeline. Public repos follow merge
-          order; the EMR page follows the 2021–2022 engagement and the MiTM lab page follows
-          a 2024 engagement, because neither tree is public. QPU, Flinstone, and KeyQuorum run
+          Seven projects, each with a write-up and its own timeline.
+          QPU, Flinstone, and KeyQuorum run
           in the browser on their own pages.
         </p>
       </header>
 
       <p class="topic-banner" role="status" data-topic-banner hidden>
         <span data-topic-banner-text></span>
-        <a href="/home/#overview">Change topics</a>
+        <a href="/home/#projects">Change topics</a>
       </p>
 
       <ol class="ledger" aria-label="Projects" data-filter-group data-filter-noun="project" data-filter-empty="No projects use the selected topics.">
-        <li class="ledger-row" data-filter-item><a class="ledger-link" href="/projects/homework-central/">
-          <div class="ledger-head">
-            <p class="ledger-date">Jun – Sep 2026</p>
-            <span class="chip"><svg class="icon" viewBox="0 0 496 512" aria-hidden="true" focusable="false"><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg>Source on GitHub</span>
+        <li class="ledger-row" data-filter-item>
+          <div class="ledger-copy">
+            <h2><a class="ledger-link" href="/projects/keyquorum/">KeyQuorum</a></h2>
+            <p class="ledger-date">Aug 2026 – present · Runs in the browser</p>
+            <p>
+              Hardware-key quorum file sharing. Scaffolded 24 Aug 2026; CLI, recursive share trees,
+              cross-store bridges, and a sealed mailbox relay inside two weeks.
+            </p>
+            <div class="chips">
+              <span class="chip" data-topic="rust">Rust</span>
+              <span class="chip" data-topic="typescript">TypeScript</span>
+              <span class="chip" data-topic="sqlite">SQLite</span>
+              <span class="chip" data-topic="webassembly">WebAssembly</span>
+              <span class="chip" data-topic="cloudflare">Cloudflare</span>
+              <span class="chip" data-topic="security">Security</span>
+              <span class="chip" data-topic="sysadmin">System administration</span>
+              <span class="chip">Axum</span>
+            </div>
           </div>
-          <h2><svg class="icon icon-head" viewBox="0 0 640 512" aria-hidden="true" focusable="false"><path d="M72 88a56 56 0 1 1 112 0A56 56 0 1 1 72 88zM64 245.7C54 256.9 48 271.8 48 288s6 31.1 16 42.3l0-84.7zm144.4-49.3C178.7 222.7 160 261.2 160 304c0 34.3 12 65.8 32 90.5l0 21.5c0 17.7-14.3 32-32 32l-64 0c-17.7 0-32-14.3-32-32l0-26.8C26.2 371.2 0 332.7 0 288c0-61.9 50.1-112 112-112l32 0c24 0 46.2 7.5 64.4 20.3zM448 416l0-21.5c20-24.7 32-56.2 32-90.5c0-42.8-18.7-81.3-48.4-107.7C449.8 183.5 472 176 496 176l32 0c61.9 0 112 50.1 112 112c0 44.7-26.2 83.2-64 101.2l0 26.8c0 17.7-14.3 32-32 32l-64 0c-17.7 0-32-14.3-32-32zm8-328a56 56 0 1 1 112 0A56 56 0 1 1 456 88zM576 245.7l0 84.7c10-11.3 16-26.1 16-42.3s-6-31.1-16-42.3zM320 32a64 64 0 1 1 0 128 64 64 0 1 1 0-128zM240 304c0 16.2 6 31 16 42.3l0-84.7c-10 11.3-16 26.1-16 42.3zm144-42.3l0 84.7c10-11.3 16-26.1 16-42.3s-6-31.1-16-42.3zM448 304c0 44.7-26.2 83.2-64 101.2l0 42.8c0 17.7-14.3 32-32 32l-64 0c-17.7 0-32-14.3-32-32l0-42.8c-37.8-18-64-56.5-64-101.2c0-61.9 50.1-112 112-112l32 0c61.9 0 112 50.1 112 112z"/></svg>Homework Central</h2>
-          <p>
-            Education community platform that replaced a 16,000-member Discord. Bitmask
-            authorization, rooms, chat, moderation tickets, and an on-box neural monitor.
-            Created 7 Jun 2026; the migration completed in September 2026.
-          </p>
-          <div class="chips">
-            <span class="chip" data-topic="csharp">C#</span>
-            <span class="chip" data-topic="typescript">TypeScript</span>
-            <span class="chip" data-topic="rust">Rust</span>
-            <span class="chip" data-topic="react">React</span>
-            <span class="chip" data-topic="postgresql">PostgreSQL</span>
-            <span class="chip" data-topic="docker">Docker</span>
-            <span class="chip" data-topic="machine-learning">Machine learning</span>
-            <span class="chip" data-topic="sysadmin">System administration</span>
+          <div class="ledger-picture">
+            <img src="/images/projects/keyquorum-tree.webp" alt="The KeyQuorum lab: an organization’s key tree, with Matteo’s hardware key available and Oksana’s ejected" width="1280" height="800" loading="lazy" decoding="async" />
           </div>
-          <div class="ledger-motif" data-project-motif="network" aria-hidden="true"></div>
-        </a></li>
+        </li>
 
-        <li class="ledger-row" data-filter-item><a class="ledger-link" href="/projects/flinstone/">
-          <div class="ledger-head">
-            <p class="ledger-date">2023 – present</p>
-            <span class="chip"><svg class="icon" viewBox="0 0 384 512" aria-hidden="true" focusable="false"><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80L0 432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg>Runs in browser</span>
+        <li class="ledger-row" data-filter-item>
+          <div class="ledger-copy">
+            <h2><a class="ledger-link" href="/projects/flinstone/">Flinstone Kernel</a></h2>
+            <p class="ledger-date">2023 – present · Runs in the browser</p>
+            <p>
+              A portable kernel from first principles: <span data-project-commits="flinstone">525 commits</span>, 100 versioned subsystem
+              contracts, and a <span data-project-version="flinstone">5.2.2</span> release train that keeps the older interfaces alive.
+            </p>
+            <div class="chips">
+              <span class="chip" data-topic="c">C</span>
+              <span class="chip" data-topic="assembly">Assembly</span>
+              <span class="chip" data-topic="webassembly">WebAssembly</span>
+              <span class="chip" data-topic="cloudflare">Cloudflare</span>
+              <span class="chip" data-topic="systems">Systems programming</span>
+              <span class="chip" data-topic="networking">Networking</span>
+              <span class="chip">C++</span>
+            </div>
           </div>
-          <h2><svg class="icon icon-head" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path d="M176 24c0-13.3-10.7-24-24-24s-24 10.7-24 24l0 40c-35.3 0-64 28.7-64 64l-40 0c-13.3 0-24 10.7-24 24s10.7 24 24 24l40 0 0 56-40 0c-13.3 0-24 10.7-24 24s10.7 24 24 24l40 0 0 56-40 0c-13.3 0-24 10.7-24 24s10.7 24 24 24l40 0c0 35.3 28.7 64 64 64l0 40c0 13.3 10.7 24 24 24s24-10.7 24-24l0-40 56 0 0 40c0 13.3 10.7 24 24 24s24-10.7 24-24l0-40 56 0 0 40c0 13.3 10.7 24 24 24s24-10.7 24-24l0-40c35.3 0 64-28.7 64-64l40 0c13.3 0 24-10.7 24-24s-10.7-24-24-24l-40 0 0-56 40 0c13.3 0 24-10.7 24-24s-10.7-24-24-24l-40 0 0-56 40 0c13.3 0 24-10.7 24-24s-10.7-24-24-24l-40 0c0-35.3-28.7-64-64-64l0-40c0-13.3-10.7-24-24-24s-24 10.7-24 24l0 40-56 0 0-40c0-13.3-10.7-24-24-24s-24 10.7-24 24l0 40-56 0 0-40zM160 128l192 0c17.7 0 32 14.3 32 32l0 192c0 17.7-14.3 32-32 32l-192 0c-17.7 0-32-14.3-32-32l0-192c0-17.7 14.3-32 32-32zm192 32l-192 0 0 192 192 0 0-192z"/></svg>Flinstone Kernel</h2>
-          <p>
-            A portable kernel from first principles: <span data-project-commits="flinstone">525 commits</span>, 100 versioned subsystem
-            contracts, and a <span data-project-version="flinstone">5.2.2</span> release train that keeps the older interfaces alive.
-          </p>
-          <div class="chips">
-            <span class="chip" data-topic="c">C</span>
-            <span class="chip" data-topic="assembly">Assembly</span>
-            <span class="chip" data-topic="webassembly">WebAssembly</span>
-            <span class="chip" data-topic="cloudflare">Cloudflare</span>
-            <span class="chip" data-topic="systems">Systems programming</span>
-            <span class="chip" data-topic="networking">Networking</span>
-            <span class="chip">C++</span>
+          <div class="ledger-picture">
+            <img src="/images/projects/flinstone-shell.webp" alt="The Flinstone shell in the browser: whoami, version, dir, cat and ping typed at the prompt" width="1280" height="800" loading="lazy" decoding="async" />
           </div>
-          <div class="ledger-motif" data-project-motif="circuit" aria-hidden="true"></div>
-        </a></li>
+        </li>
 
-        <li class="ledger-row" data-filter-item><a class="ledger-link" href="/projects/keyquorum/">
-          <div class="ledger-head">
-            <p class="ledger-date">Aug 2026 – present</p>
-            <span class="chip"><svg class="icon" viewBox="0 0 384 512" aria-hidden="true" focusable="false"><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80L0 432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg>Runs in browser</span>
+        <li class="ledger-row" data-filter-item>
+          <div class="ledger-copy">
+            <h2><a class="ledger-link" href="/projects/qpu/">QPU</a></h2>
+            <p class="ledger-date">Jun 2026 – present · Runs in the browser</p>
+            <p>
+              A quantum process language, its simulator, and the browser workbench published on
+              BPForbes.QPU.github.io — truth tables, child processes, and a circuit correction lab.
+            </p>
+            <div class="chips">
+              <span class="chip" data-topic="typescript">TypeScript</span>
+              <span class="chip" data-topic="react">React</span>
+              <span class="chip" data-topic="compilers">Compilers</span>
+              <span class="chip" data-topic="quantum">Quantum computing</span>
+              <span class="chip">Vite</span>
+            </div>
           </div>
-          <h2><svg class="icon icon-head" viewBox="0 0 448 512" aria-hidden="true" focusable="false"><path d="M144 144l0 48 160 0 0-48c0-44.2-35.8-80-80-80s-80 35.8-80 80zM80 192l0-48C80 64.5 144.5 0 224 0s144 64.5 144 144l0 48 16 0c35.3 0 64 28.7 64 64l0 192c0 35.3-28.7 64-64 64L64 512c-35.3 0-64-28.7-64-64L0 256c0-35.3 28.7-64 64-64l16 0z"/></svg>KeyQuorum</h2>
-          <p>
-            Hardware-key quorum file sharing. Scaffolded 24 Aug 2026; CLI, recursive share trees,
-            cross-store bridges, and a sealed mailbox relay inside two weeks.
-          </p>
-          <div class="chips">
-            <span class="chip" data-topic="rust">Rust</span>
-            <span class="chip" data-topic="typescript">TypeScript</span>
-            <span class="chip" data-topic="sqlite">SQLite</span>
-            <span class="chip" data-topic="webassembly">WebAssembly</span>
-            <span class="chip" data-topic="cloudflare">Cloudflare</span>
-            <span class="chip" data-topic="security">Security</span>
-            <span class="chip" data-topic="sysadmin">System administration</span>
-            <span class="chip">Axum</span>
+          <div class="ledger-picture">
+            <img class="line-art" src="/images/projects/qpu-circuit.webp" alt="The QPU circuit canvas: a three-qubit GHZ state, then a measurement on every wire" width="1280" height="800" loading="lazy" decoding="async" />
           </div>
-          <div class="ledger-motif" data-project-motif="tree" aria-hidden="true"></div>
-        </a></li>
+        </li>
 
-        <li class="ledger-row" data-filter-item><a class="ledger-link" href="/projects/qpu/">
-          <div class="ledger-head">
-            <p class="ledger-date">Jun 2026 – present</p>
-            <span class="chip"><svg class="icon" viewBox="0 0 384 512" aria-hidden="true" focusable="false"><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80L0 432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg>Runs in browser</span>
+        <li class="ledger-row" data-filter-item>
+          <div class="ledger-copy">
+            <h2><a class="ledger-link" href="/projects/homework-central/">Homework Central</a></h2>
+            <p class="ledger-date">Jun – Sep 2026 · Source on GitHub</p>
+            <p>
+              Education community platform that replaced a 16,000-member Discord. Bitmask
+              authorization, rooms, chat, moderation tickets, and an on-box neural monitor.
+              Created 7 Jun 2026; the migration completed in September 2026.
+            </p>
+            <div class="chips">
+              <span class="chip" data-topic="csharp">C#</span>
+              <span class="chip" data-topic="typescript">TypeScript</span>
+              <span class="chip" data-topic="rust">Rust</span>
+              <span class="chip" data-topic="react">React</span>
+              <span class="chip" data-topic="postgresql">PostgreSQL</span>
+              <span class="chip" data-topic="docker">Docker</span>
+              <span class="chip" data-topic="machine-learning">Machine learning</span>
+              <span class="chip" data-topic="sysadmin">System administration</span>
+            </div>
           </div>
-          <h2><svg class="icon icon-head" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path d="M256 398.8c-11.8 5.1-23.4 9.7-34.9 13.5c16.7 33.8 31 35.7 34.9 35.7s18.1-1.9 34.9-35.7c-11.4-3.9-23.1-8.4-34.9-13.5zM446 256c33 45.2 44.3 90.9 23.6 128c-20.2 36.3-62.5 49.3-115.2 43.2c-22 52.1-55.6 84.8-98.4 84.8s-76.4-32.7-98.4-84.8c-52.7 6.1-95-6.8-115.2-43.2C21.7 346.9 33 301.2 66 256c-33-45.2-44.3-90.9-23.6-128c20.2-36.3 62.5-49.3 115.2-43.2C179.6 32.7 213.2 0 256 0s76.4 32.7 98.4 84.8c52.7-6.1 95 6.8 115.2 43.2c20.7 37.1 9.4 82.8-23.6 128zm-65.8 67.4c-1.7 14.2-3.9 28-6.7 41.2c31.8 1.4 38.6-8.7 40.2-11.7c2.3-4.2 7-17.9-11.9-48.1c-6.8 6.3-14 12.5-21.6 18.6zm-6.7-175.9c2.8 13.1 5 26.9 6.7 41.2c7.6 6.1 14.8 12.3 21.6 18.6c18.9-30.2 14.2-44 11.9-48.1c-1.6-2.9-8.4-13-40.2-11.7zM290.9 99.7C274.1 65.9 259.9 64 256 64s-18.1 1.9-34.9 35.7c11.4 3.9 23.1 8.4 34.9 13.5c11.8-5.1 23.4-9.7 34.9-13.5zm-159 88.9c1.7-14.3 3.9-28 6.7-41.2c-31.8-1.4-38.6 8.7-40.2 11.7c-2.3 4.2-7 17.9 11.9 48.1c6.8-6.3 14-12.5 21.6-18.6zM110.2 304.8C91.4 335 96 348.7 98.3 352.9c1.6 2.9 8.4 13 40.2 11.7c-2.8-13.1-5-26.9-6.7-41.2c-7.6-6.1-14.8-12.3-21.6-18.6zM336 256a80 80 0 1 0 -160 0 80 80 0 1 0 160 0zm-80-32a32 32 0 1 1 0 64 32 32 0 1 1 0-64z"/></svg>QPU</h2>
-          <p>
-            A quantum process language, its simulator, and the browser workbench published on
-            BPForbes.QPU.github.io — truth tables, child processes, and a circuit correction lab.
-          </p>
-          <div class="chips">
-            <span class="chip" data-topic="typescript">TypeScript</span>
-            <span class="chip" data-topic="react">React</span>
-            <span class="chip" data-topic="compilers">Compilers</span>
-            <span class="chip" data-topic="quantum">Quantum computing</span>
-            <span class="chip">Vite</span>
+          <div class="ledger-picture">
+            <img src="/images/projects/homework-central-chat.webp" alt="The General room in Homework Central: a formula in a message, and a reply that mentions its author" width="944" height="590" loading="lazy" decoding="async" />
           </div>
-          <div class="ledger-motif" data-project-motif="gate" aria-hidden="true"></div>
-        </a></li>
+        </li>
 
-        <li class="ledger-row" data-filter-item><a class="ledger-link" href="/projects/devops-team/">
-          <div class="ledger-head">
-            <p class="ledger-date">Nov 2026 – present</p>
-            <span class="chip"><svg class="icon" viewBox="0 0 496 512" aria-hidden="true" focusable="false"><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg>Source on GitHub</span>
+        <li class="ledger-row" data-filter-item>
+          <div class="ledger-copy">
+            <h2><a class="ledger-link" href="/projects/devops-team/">DevOps Multi-Agent Team</a></h2>
+            <p class="ledger-date">Nov 2026 – present · Source on GitHub</p>
+            <p>
+              A skill, an MCP server and a Claude Code mod that make a coding assistant work like a
+              DevOps team. Twelve agent roles work in sprints, pass checked hand-offs, and wait for
+              the person to approve every push.
+            </p>
+            <div class="chips">
+              <span class="chip" data-topic="typescript">TypeScript</span>
+              <span class="chip" data-topic="security">Security</span>
+              <span class="chip" data-topic="ci-cd">CI/CD</span>
+              <span class="chip">JavaScript</span>
+              <span class="chip">AI agents</span>
+            </div>
           </div>
-          <h2><svg class="icon icon-head" viewBox="0 0 640 512" aria-hidden="true" focusable="false"><path d="M0 241.1C0 161 65 96 145.1 96c38.5 0 75.4 15.3 102.6 42.5L320 210.7l72.2-72.2C419.5 111.3 456.4 96 494.9 96C575 96 640 161 640 241.1l0 29.7C640 351 575 416 494.9 416c-38.5 0-75.4-15.3-102.6-42.5L320 301.3l-72.2 72.2C220.5 400.7 183.6 416 145.1 416C65 416 0 351 0 270.9l0-29.7zM274.7 256l-72.2-72.2c-15.2-15.2-35.9-23.8-57.4-23.8C100.3 160 64 196.3 64 241.1l0 29.7c0 44.8 36.3 81.1 81.1 81.1c21.5 0 42.2-8.5 57.4-23.8L274.7 256zm90.5 0l72.2 72.2c15.2 15.2 35.9 23.8 57.4 23.8c44.8 0 81.1-36.3 81.1-81.1l0-29.7c0-44.8-36.3-81.1-81.1-81.1c-21.5 0-42.2 8.5-57.4 23.8L365.3 256z"/></svg>DevOps Multi-Agent Team</h2>
-          <p>
-            A skill, an MCP server and a Claude Code mod that make a coding assistant work like a
-            DevOps team. Twelve agent roles work in sprints, pass checked hand-offs, and wait for
-            the person to approve every push.
-          </p>
-          <div class="chips">
-            <span class="chip" data-topic="typescript">TypeScript</span>
-            <span class="chip" data-topic="security">Security</span>
-            <span class="chip" data-topic="ci-cd">CI/CD</span>
-            <span class="chip">JavaScript</span>
-            <span class="chip">AI agents</span>
+          <div class="ledger-picture">
+            <svg class="flow" viewBox="0 0 640 400" role="img" aria-labelledby="sprint-flow-title">
+              <title id="sprint-flow-title">The sprint as a loop: plan, research, code and review, then QA, security, approve and learn. It has stopped at QA, which found a fault</title>
+              <path class="flow-line" d="M320 170 C250 80 60 60 60 170 C60 280 250 260 320 170 C390 80 580 60 580 170 C580 280 390 260 320 170 Z" />
+              <text class="flow-half" x="150" y="177">Build</text><text class="flow-half" x="490" y="177">Check</text>
+              <g class="flow-stop"><circle cx="212" cy="103" r="10" /><text x="212" y="80">Plan</text></g>
+              <g class="flow-stop"><circle cx="87" cy="114" r="10" /><text x="87" y="91">Research</text></g>
+              <g class="flow-stop"><circle cx="87" cy="226" r="10" /><text x="87" y="262">Code</text></g>
+              <g class="flow-stop"><circle cx="212" cy="237" r="10" /><text x="212" y="273">Review</text></g>
+              <g class="flow-stop flow-stop-main"><circle cx="428" cy="103" r="14" /><text x="428" y="77">QA</text></g>
+              <g class="flow-stop"><circle cx="553" cy="114" r="10" /><text x="553" y="91">Security</text></g>
+              <g class="flow-stop"><circle cx="553" cy="226" r="10" /><text x="553" y="262">Approve</text></g>
+              <g class="flow-stop"><circle cx="428" cy="237" r="10" /><text x="428" y="273">Learn</text></g>
+              <text class="flow-say" x="320" y="336">QA looks for faults</text><text class="flow-note" x="320" y="362">QA tests Search and finds one: an empty search box breaks the page.</text>
+            </svg>
           </div>
-          <div class="ledger-motif" data-project-motif="loop" aria-hidden="true"></div>
-        </a></li>
+        </li>
 
-        <li class="ledger-row" data-filter-item><a class="ledger-link" href="/projects/emr/">
-          <div class="ledger-head">
-            <p class="ledger-date">Aug 2021 – May 2022</p>
-            <span class="chip"><svg class="icon" viewBox="0 0 448 512" aria-hidden="true" focusable="false"><path d="M144 144l0 48 160 0 0-48c0-44.2-35.8-80-80-80s-80 35.8-80 80zM80 192l0-48C80 64.5 144.5 0 224 0s144 64.5 144 144l0 48 16 0c35.3 0 64 28.7 64 64l0 192c0 35.3-28.7 64-64 64L64 512c-35.3 0-64-28.7-64-64L0 256c0-35.3 28.7-64 64-64l16 0z"/></svg>Not public</span>
+        <li class="ledger-row" data-filter-item>
+          <div class="ledger-copy">
+            <h2><a class="ledger-link" href="/projects/mitm-lab/">Extending MiTM via reverse shells</a></h2>
+            <p class="ledger-date">Jul 2024 · Not public</p>
+            <p>
+              Security research with Deecon Precht: a reverse shell extends a local ARP-spoofing
+              MiTM attack past its own network segment, run on an isolated private network, with
+              the detection and prevention that stop it.
+            </p>
+            <div class="chips">
+              <span class="chip" data-topic="security">Security</span>
+              <span class="chip" data-topic="networking">Networking</span>
+              <span class="chip" data-topic="sysadmin">System administration</span>
+            </div>
           </div>
-          <h2><svg class="icon icon-head" viewBox="0 0 640 512" aria-hidden="true" focusable="false"><path d="M192 48c0-26.5 21.5-48 48-48L400 0c26.5 0 48 21.5 48 48l0 464-80 0 0-80c0-26.5-21.5-48-48-48s-48 21.5-48 48l0 80-80 0 0-464zM48 96l112 0 0 416L48 512c-26.5 0-48-21.5-48-48L0 320l80 0c8.8 0 16-7.2 16-16s-7.2-16-16-16L0 288l0-64 80 0c8.8 0 16-7.2 16-16s-7.2-16-16-16L0 192l0-48c0-26.5 21.5-48 48-48zm544 0c26.5 0 48 21.5 48 48l0 48-80 0c-8.8 0-16 7.2-16 16s7.2 16 16 16l80 0 0 64-80 0c-8.8 0-16 7.2-16 16s7.2 16 16 16l80 0 0 144c0 26.5-21.5 48-48 48l-112 0 0-416 112 0zM312 64c-8.8 0-16 7.2-16 16l0 24-24 0c-8.8 0-16 7.2-16 16l0 16c0 8.8 7.2 16 16 16l24 0 0 24c0 8.8 7.2 16 16 16l16 0c8.8 0 16-7.2 16-16l0-24 24 0c8.8 0 16-7.2 16-16l0-16c0-8.8-7.2-16-16-16l-24 0 0-24c0-8.8-7.2-16-16-16l-16 0z"/></svg>Electronic medical record</h2>
-          <p>
-            A 26-hospital client system across seven phases: proof of concept, front end, client
-            stack, staff services, wiring the two sides, HIPAA hardening, and a May handoff.
-          </p>
-          <div class="chips">
-            <span class="chip" data-topic="kotlin">Kotlin</span>
-            <span class="chip" data-topic="java">Java</span>
-            <span class="chip" data-topic="firebase">Firebase</span>
-            <span class="chip" data-topic="security">Security</span>
-            <span class="chip">HIPAA testing</span>
+          <div class="ledger-picture">
+            <svg class="flow" viewBox="0 0 640 400" role="img" aria-labelledby="mitm-flow-title">
+              <title id="mitm-flow-title">ARP spoofing puts the attacker between a victim and the router; a reverse shell keeps the connection after the victim moves to another network</title>
+              <line class="flow-edge" x1="430" y1="40" x2="430" y2="360" />
+              <text class="flow-label" x="24" y="40">This network</text><text class="flow-label" x="454" y="40">Another network</text>
+              <path class="flow-line" d="M112 166 V232 H172" /><path class="flow-line" d="M292 232 H334 V166" /><path class="flow-line flow-line-hot" d="M232 270 V320 H528 V236" />
+              <g><rect x="24" y="90" width="176" height="76" rx="6" /><text x="112" y="124">Victim</text><text class="flow-note" x="112" y="146">192.168.1.50</text></g>
+              <g><rect x="246" y="90" width="160" height="76" rx="6" /><text x="326" y="124">Router</text><text class="flow-note" x="326" y="146">192.168.1.1</text></g>
+              <g class="flow-node-main"><rect x="172" y="194" width="120" height="76" rx="6" /><text x="232" y="237">Attacker</text></g>
+              <g><rect x="454" y="160" width="162" height="76" rx="6" /><text x="535" y="194">Victim, later</text><text class="flow-note" x="535" y="216">reverse shell</text></g>
+            </svg>
           </div>
-          <div class="ledger-motif" data-project-motif="pulse" aria-hidden="true"></div>
-        </a></li>
+        </li>
 
-        <li class="ledger-row" data-filter-item><a class="ledger-link" href="/projects/mitm-lab/">
-          <div class="ledger-head">
-            <p class="ledger-date">Jul 2024</p>
-            <span class="chip"><svg class="icon" viewBox="0 0 448 512" aria-hidden="true" focusable="false"><path d="M144 144l0 48 160 0 0-48c0-44.2-35.8-80-80-80s-80 35.8-80 80zM80 192l0-48C80 64.5 144.5 0 224 0s144 64.5 144 144l0 48 16 0c35.3 0 64 28.7 64 64l0 192c0 35.3-28.7 64-64 64L64 512c-35.3 0-64-28.7-64-64L0 256c0-35.3 28.7-64 64-64l16 0z"/></svg>Not public</span>
+        <li class="ledger-row" data-filter-item>
+          <div class="ledger-copy">
+            <h2><a class="ledger-link" href="/projects/emr/">Electronic medical record</a></h2>
+            <p class="ledger-date">Aug 2021 – May 2022 · Not public</p>
+            <p>
+              A 26-hospital client system across seven phases: proof of concept, front end, client
+              stack, staff services, wiring the two sides, HIPAA hardening, and a May handoff.
+            </p>
+            <div class="chips">
+              <span class="chip" data-topic="kotlin">Kotlin</span>
+              <span class="chip" data-topic="java">Java</span>
+              <span class="chip" data-topic="firebase">Firebase</span>
+              <span class="chip" data-topic="security">Security</span>
+              <span class="chip">HIPAA testing</span>
+            </div>
           </div>
-          <h2><svg class="icon icon-head" viewBox="0 0 576 512" aria-hidden="true" focusable="false"><path d="M9.4 86.6C-3.1 74.1-3.1 53.9 9.4 41.4s32.8-12.5 45.3 0l192 192c12.5 12.5 12.5 32.8 0 45.3l-192 192c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L178.7 256 9.4 86.6zM256 416l288 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-288 0c-17.7 0-32-14.3-32-32s14.3-32 32-32z"/></svg>Extending MiTM via reverse shells</h2>
-          <p>
-            Security research with Deecon Precht: a reverse shell extends a local ARP-spoofing
-            MiTM attack past its own network segment, run on an isolated private network, with
-            the detection and prevention that stop it.
-          </p>
-          <div class="chips">
-            <span class="chip" data-topic="security">Security</span>
-            <span class="chip" data-topic="networking">Networking</span>
-            <span class="chip" data-topic="sysadmin">System administration</span>
+          <div class="ledger-picture">
+            <svg class="flow" viewBox="0 0 640 400" role="img" aria-labelledby="emr-flow-title">
+              <title id="emr-flow-title">Kotlin patient services and Java staff endpoints share one Firebase store, with the old Access records kept as a backup</title>
+              <path class="flow-line" d="M200 130 H250 V200 H262" /><path class="flow-line" d="M440 130 H390 V200 H378" /><path class="flow-line flow-line-dash" d="M320 240 V292" />
+              <g><rect x="24" y="92" width="176" height="76" rx="6" /><text x="112" y="126">Patients</text><text class="flow-note" x="112" y="148">Kotlin</text></g>
+              <g><rect x="440" y="92" width="176" height="76" rx="6" /><text x="528" y="126">Staff</text><text class="flow-note" x="528" y="148">Java</text></g>
+              <g class="flow-node-main"><rect x="262" y="164" width="116" height="76" rx="6" /><text x="320" y="207">Firebase</text></g>
+              <g class="flow-node-dash"><rect x="232" y="292" width="176" height="60" rx="6" /><text x="320" y="318">Access records</text><text class="flow-note" x="320" y="338">backup</text></g>
+            </svg>
           </div>
-          <div class="ledger-motif" data-project-motif="relay" aria-hidden="true"></div>
-        </a></li>
+        </li>
       </ol>
     </div>
   </main>
-  <footer class="site-footer" data-site-footer></footer>
+
+  <footer class="site-footer" id="page-end" data-site-footer>
+    <div class="wrap footer-grid">
+      <p>
+        © <span data-site-year>2026</span> Bailey P Forbes.<span data-site-published hidden> Last published <time></time>.</span>
+        Most project timelines are compiled from public git history on
+        <a href="https://github.com/BPForbes">github.com/BPForbes</a>,
+        <time data-metadata-synced datetime="2026-12-24">24 Dec 2026</time>.
+      </p>
+      <ul class="footer-links">
+        <li><a href="mailto:baileyforbes@rocketmail.com">Email Bailey</a></li>
+        <li><a href="https://www.linkedin.com/in/bailey-preston-forbes">LinkedIn</a></li>
+        <li><a href="https://github.com/BPForbes">GitHub</a></li>
+        <li><a href="/bailey-forbes-resume.pdf" download="Bailey-Forbes-Resume.pdf">Résumé</a></li>
+      </ul>
+    </div>
+  </footer>
   <script type="module" src="/js/site.js"></script>
 </body>
 </html>

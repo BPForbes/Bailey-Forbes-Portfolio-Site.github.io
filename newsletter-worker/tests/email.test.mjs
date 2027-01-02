@@ -19,7 +19,8 @@ test('documentHead declares both colour schemes and a dark block with !important
   for (const rule of dark.split('\n').filter(Boolean)) assert.match(rule, /!important\}$/);
   assert.match(head, /@media \(max-width:620px\)/);
   assert.match(head, /<title>A &lt;b&gt;<\/title>/);
-  assert.match(head, /<link href="https:\/\/fonts\.googleapis\.com\/css2\?[^"]*Fraunces[^"]*&amp;family=Sora/);
+  assert.match(head, /@font-face\{font-family:'Archivo';src:url\(https:\/\/bailey-forbes\.com\/fonts\/archivo-latin\.woff2\)/);
+  assert.ok(!head.includes('googleapis'));
   assert.ok(!documentHead().includes('<title>'));
 });
 
@@ -53,7 +54,7 @@ test('masthead has a light mark by default and a dark mark shown only in the dar
   assert.match(darkBlock, /\.mark-dark\{display:block !important/);
   assert.ok(!html.includes('<svg') && !html.includes('.svg') && !html.includes('data:') && !html.includes('background-image'));
   assert.ok(html.includes('Bailey Forbes') && html.includes('Project updates') && html.includes('7 Dec 2026'));
-  assert.match(html, /height="2"/);
+  assert.ok(html.includes(`border-top:1px solid ${LIGHT.hairline}`));
 });
 
 test('masthead omits the date cell without a date and takes an eyebrow', () => {
@@ -65,14 +66,14 @@ test('masthead omits the date cell without a date and takes an eyebrow', () => {
 test('tag keeps its text literal, escapes it and rejects unknown tones', () => {
   const html = tag('Update <x>', 'label');
   assert.ok(html.includes('>Update &lt;x&gt;<'));
-  assert.ok(html.includes(`border:1px solid ${LIGHT.label}`) && html.includes('text-transform:uppercase'));
+  assert.ok(html.includes(`color:${LIGHT.label}`) && !html.includes('uppercase'));
   assert.throws(() => tag('x', 'loud'));
   assert.ok(version('1.4.0 <b>').includes('1.4.0 &lt;b&gt;'));
 });
 
 test('button is a 44px table cell that carries the background, with the href last', () => {
   const html = button('Read <more>', 'https://x/?a=1&b=2');
-  assert.match(html, /<td class="btn-cell[^"]*" bgcolor="#8a4612"[^>]*height="44"/);
+  assert.match(html, /<td class="btn-cell[^"]*" bgcolor="#10151c"[^>]*height="44"/);
   assert.match(html, /min-height:44px/);
   assert.match(html, /<a [^>]*href="https:\/\/x\/\?a=1&amp;b=2">Read &lt;more&gt;<\/a>/);
   assert.ok(html.includes(`color:${LIGHT.buttonText}`));

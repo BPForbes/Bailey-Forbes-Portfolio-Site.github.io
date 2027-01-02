@@ -20,3 +20,6 @@ contact-worker/worker-configuration.d.ts
 __pycache__/
 *.pyc
 .coverage
+
+# What scripts/newsletter-preview.mjs --out .preview writes.
+/.preview/

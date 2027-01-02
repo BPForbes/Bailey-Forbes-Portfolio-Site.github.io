@@ -17,7 +17,7 @@ test('experience subject: the role title for one event, a count for several', ()
 test('experience email: eyebrow, one story per event, links and third-person copy', () => {
   const { html, text } = experienceBody([added, updated, figures], { date });
   assert.match(html, /Experience updates/);
-  assert.match(html, /7 DEC 2026/);
+  assert.match(html, /7 Dec 2026/);
   assert.equal(count(html, '<h2 '), 3);
   assert.match(html, /New role/);
   assert.match(html, />Updated</);

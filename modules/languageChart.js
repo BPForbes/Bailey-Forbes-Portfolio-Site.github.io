@@ -5,7 +5,7 @@ const STROKE_WIDTH = 15;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 const GAP = 2;
 const MAX_NAMED = 5;
-const OTHER_COLOR = "#8f897b";
+const OTHER_COLOR = "#7f8997";
 function foldLanguages(langs) {
   if (langs.length <= MAX_NAMED + 2) {
     return langs;
@@ -73,9 +73,12 @@ function renderLanguageChart(mount, langs) {
     item.append(swatch, document.createTextNode(`${lang.name} ${formatPct(lang.pct)}%`));
     legend.appendChild(item);
   }
+  const title = document.createElement("p");
+  title.className = "lang-chart-title";
+  title.textContent = "Languages";
   const figure = document.createElement("div");
   figure.className = "lang-chart-figure";
-  figure.append(svg, legend);
+  figure.append(title, svg, legend);
   mount.appendChild(figure);
 }
 export {

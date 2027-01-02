@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import worker, { signToken } from '../index.mjs';
 import { CHOICE_RAW_HTML, TEMPLATES, choiceHtml, choiceLists, choiceRows, choiceText, choiceVariables, render } from '../templates.mjs';
 import { ROLE_LABELS, TOPIC_LABELS } from '../topics.mjs';
+import { LIGHT } from '../email/tokens.mjs';
 import { plain } from './email-test-helpers.mjs';
 
 const both = { projects: true, experience: true };
@@ -61,7 +62,7 @@ test('the HTML uses the kit: inline styles, dark-mode classes, stacking cells an
   assert.match(html, /class="stack tx-label"/);
   assert.match(html, /class="stack tx"/);
   assert.match(html, /class="bd-hair"/);
-  for (const colour of html.match(/#[0-9a-f]{6}/gi)) assert.ok(['#3f6b33', '#1f1b14', '#d8cfbb'].includes(colour.toLowerCase()), colour);
+  for (const colour of html.match(/#[0-9a-f]{6}/gi)) assert.ok([LIGHT.label, LIGHT.text, LIGHT.hairline].includes(colour.toLowerCase()), colour);
   assert.ok(!html.includes('<h1') && !html.includes('<h2'));
 });
 

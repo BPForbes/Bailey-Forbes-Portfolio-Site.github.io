@@ -8,6 +8,8 @@
  * token arrives on its own, usually without the visitor doing anything. A contact
  * message with the project-updates box ticked spends two tokens, one per Worker.
  */
+import { whenNear } from './near.js';
+
 export type Turnstile = {
   render: (element: HTMLElement, options: Record<string, unknown>) => string;
   reset: (id: string) => void;
@@ -117,11 +119,34 @@ export function createVerification(start: Promise<Turnstile>, element: HTMLEleme
 
 let shared: Verification | undefined;
 
-/** The page's one widget, rendered on first use. `undefined` when the page has no container. */
+/**
+ * The page's one widget. It loads once the visitor is within a window's height of the
+ * forms: most never write, and a page that holds it cannot always be kept for Back.
+ * `undefined` when the page has no container.
+ */
 export function sharedVerification(): Verification | undefined {
   if (shared) return shared;
   const element = document.querySelector<HTMLElement>('[data-turnstile]');
   if (!element) return undefined;
-  shared = createVerification(loadTurnstile(), element);
+  const near = new Promise<void>(resolve => whenNear(element.closest('section') ?? element, '100% 0px', resolve));
+  shared = createVerification(near.then(loadTurnstile), element);
   return shared;
+}
+
+/**
+ * Turn a form's button off, or on again. While it has the focus it only says
+ * that it is off: a disabled button would drop the focus on the page, and a
+ * screen reader its place. The forms ignore a press in that state anyway.
+ */
+export function setOff(button: HTMLButtonElement, off: boolean): void {
+  const focused = off && document.activeElement === button;
+  button.disabled = off && !focused;
+  if (focused) {
+    button.setAttribute("aria-disabled", "true");
+    button.addEventListener("blur", () => {
+      if (button.getAttribute("aria-disabled") === "true") button.disabled = true;
+    }, { once: true });
+  } else {
+    button.removeAttribute("aria-disabled");
+  }
 }

@@ -8,7 +8,7 @@
  * escaped here; a `{{{PLACEHOLDER}}}` passes through escaping unchanged.
  */
 import { escapeHtml } from './escape.mjs';
-import { DARK, FONTS, FONTS_HREF, LIGHT, MARK_COPPER, MARK_URL, MARK_URL_LIGHT, RADIUS, SITE_LINKS, SIZES, FORM_URL } from './tokens.mjs';
+import { CODE_DARK, DARK, FONTS, FONT_URL, LIGHT, MARK_URL, MARK_URL_LIGHT, RADIUS, SITE_LINKS, SIZES, FORM_URL } from './tokens.mjs';
 
 export { escapeHtml };
 
@@ -24,12 +24,15 @@ const darkRules = () => [
   `.tx-muted{color:${DARK.muted} !important}`,
   `.tx-action{color:${DARK.action} !important}`,
   `.tx-label{color:${DARK.label} !important}`,
-  `.bg-action{background-color:${DARK.action} !important}`,
-  `.tx-on-action{color:${DARK.buttonText} !important}`,
+  `.bg-button{background-color:${DARK.button} !important}`,
+  `.tx-on-button{color:${DARK.buttonText} !important}`,
   `.bd-hair{border-color:${DARK.hairline} !important}`,
-  `.bd-action{border-color:${DARK.action} !important}`,
-  `.bd-label{border-color:${DARK.label} !important}`,
-  `.bd-muted{border-color:${DARK.muted} !important}`,
+  `.bg-code{background-color:${CODE_DARK.surface} !important}`,
+  `.bg-added{background-color:${CODE_DARK.added} !important}`,
+  `.bg-removed{background-color:${CODE_DARK.removed} !important}`,
+  ...['keyword', 'string', 'number', 'comment', 'name'].map((kind) => `.tk-${kind}{color:${CODE_DARK[kind]} !important}`),
+  '.pic-light{display:none !important;max-height:0 !important;overflow:hidden !important}',
+  '.pic-dark{display:inline-block !important;max-height:none !important;overflow:visible !important}',
   '.mark-light{display:none !important;max-height:0 !important;overflow:hidden !important}',
   '.mark-dark{display:block !important;max-height:none !important;overflow:visible !important}',
 ].join('\n');
@@ -43,7 +46,7 @@ const narrowRules = () => [
   '.lead-title{font-size:25px !important}',
 ].join('\n');
 
-/** Doctype through `</head>`: colour-scheme hints, the dark and narrow rules, the web-font link. */
+/** Doctype through `</head>`: colour-scheme hints, the site's font (hidden from Outlook, which would fall back to Times), the dark and narrow rules. */
 export function documentHead({ title } = {}) {
   return `<!doctype html><html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office"><head>
 <meta charset="utf-8">
@@ -52,7 +55,7 @@ export function documentHead({ title } = {}) {
 <meta name="color-scheme" content="light dark">
 <meta name="supported-color-schemes" content="light dark">
 ${title ? `<title>${escapeHtml(title)}</title>\n` : ''}<!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><![endif]-->
-<link href="${escapeHtml(FONTS_HREF)}" rel="stylesheet">
+<!--[if !mso]><!--><style>@font-face{font-family:'Archivo';src:url(${FONT_URL}) format('woff2');font-weight:100 900;font-style:normal}</style><!--<![endif]-->
 <style>
 @media (prefers-color-scheme: dark){
 ${darkRules()}
@@ -71,7 +74,7 @@ export function preheader(text) {
 
 /** A small line above the card. It never offers "view in browser": these emails are not hosted. */
 export function utilityRow(text) {
-  return `<table ${TABLE} width="100%"><tr><td class="tx-muted" align="center" style="padding:0 0 12px;font-family:${FONTS.mono};font-size:11px;line-height:1.5;color:${LIGHT.muted}">${escapeHtml(text)}</td></tr></table>`;
+  return `<table ${TABLE} width="100%"><tr><td class="tx-muted" align="center" style="padding:0 0 12px;font-family:${FONTS.body};font-size:14px;line-height:1.5;color:${LIGHT.muted}">${escapeHtml(text)}</td></tr></table>`;
 }
 
 /** `color` is the alt-text colour shown when images are blocked; it must hold 4.5:1 on the surface the mark sits on. */
@@ -81,39 +84,39 @@ const markImage = (src, className, display, color) => `<img class="${className}"
 
 /** Light mark by default; the dark one stays hidden until the dark block shows it. */
 const markCell = () => `<td width="${SIZES.markSize}" valign="middle" style="width:${SIZES.markSize}px">`
-  + markImage(MARK_URL_LIGHT, 'mark-light', 'display:block', LIGHT.action)
-  + markImage(MARK_URL, 'mark-dark', 'display:none;max-height:0;overflow:hidden;mso-hide:all', MARK_COPPER)
+  + markImage(MARK_URL_LIGHT, 'mark-light', 'display:block', LIGHT.text)
+  + markImage(MARK_URL, 'mark-dark', 'display:none;max-height:0;overflow:hidden;mso-hide:all', DARK.text)
   + '</td>';
 
 const lockupCell = (eyebrow) => `<td valign="middle" style="padding-left:${SIZES.markGap}px">`
   + `<div class="tx" style="font-family:${FONTS.display};font-size:17px;line-height:22px;font-weight:600;color:${LIGHT.text}">Bailey Forbes</div>`
-  + `<div class="tx-label" style="font-family:${FONTS.mono};font-size:10px;line-height:14px;letter-spacing:.18em;text-transform:uppercase;color:${LIGHT.label}">${escapeHtml(eyebrow)}</div></td>`;
+  + `<div class="tx-label" style="font-family:${FONTS.body};font-size:14px;line-height:18px;color:${LIGHT.label}">${escapeHtml(eyebrow)}</div></td>`;
 
-const dateCell = (date, dateNote) => `<td class="tx-muted" align="right" valign="middle" style="font-family:${FONTS.mono};font-size:11px;line-height:16px;text-transform:uppercase;color:${LIGHT.muted}">${escapeHtml(date)}${dateNote ? `<div>${escapeHtml(dateNote)}</div>` : ''}</td>`;
+const dateCell = (date, dateNote) => `<td class="tx-muted" align="right" valign="middle" style="font-family:${FONTS.body};font-size:14px;line-height:18px;color:${LIGHT.muted}">${escapeHtml(date)}${dateNote ? `<div>${escapeHtml(dateNote)}</div>` : ''}</td>`;
 
 const ruleRow = () => `<table ${TABLE} width="100%"><tr><td height="18" style="height:18px;font-size:1px;line-height:18px">&nbsp;</td></tr>`
-  + `<tr><td class="bg-action" bgcolor="${LIGHT.action}" height="2" style="height:2px;font-size:1px;line-height:2px;background-color:${LIGHT.action}">&nbsp;</td></tr></table>`;
+  + `<tr><td class="bd-hair" height="1" style="height:1px;font-size:1px;line-height:1px;border-top:1px solid ${LIGHT.hairline}">&nbsp;</td></tr></table>`;
 
-/** The logo lockup, the date when there is one (with a second line under it, `dateNote`), and a rule in the action colour. */
+/** The logo lockup, the date when there is one (with a second line under it, `dateNote`), and a hairline. */
 export function masthead({ date, dateNote, eyebrow = 'Project updates' } = {}) {
   const lockup = `<table ${TABLE}><tr>${markCell()}${lockupCell(eyebrow)}</tr></table>`;
   return `<table ${TABLE} width="100%"><tr><td valign="middle">${lockup}</td>${date ? dateCell(date, dateNote) : ''}</tr></table>${ruleRow()}`;
 }
 
-/** A small bordered label, such as "Update". Uppercase comes from CSS, so the text stays as written. */
+/** A short label, such as "Update", in semibold. */
 export function tag(label, tone = 'muted') {
   if (!TONES.includes(tone)) throw new Error(`Unknown tag tone: ${tone}`);
-  return `<span class="tx-${tone} bd-${tone}" style="display:inline-block;padding:3px 8px;border:1px solid ${LIGHT[tone]};border-radius:${RADIUS};font-family:${FONTS.mono};font-size:11px;line-height:14px;letter-spacing:.06em;text-transform:uppercase;color:${LIGHT[tone]}">${escapeHtml(label)}</span>`;
+  return `<span class="tx-${tone}" style="font-family:${FONTS.body};font-size:14px;line-height:20px;font-weight:600;color:${LIGHT[tone]}">${escapeHtml(label)}</span>`;
 }
 
 /** A version number set beside a tag. */
-export const version = (text) => `<span class="tx-muted" style="font-family:${FONTS.mono};font-size:12px;line-height:16px;color:${LIGHT.muted}">${escapeHtml(text)}</span>`;
+export const version = (text) => `<span class="tx-muted" style="font-family:${FONTS.body};font-size:14px;line-height:20px;color:${LIGHT.muted}">${escapeHtml(text)}</span>`;
 
 /** A bulletproof button: the table cell carries the background and the link fills the cell. */
 export function button(label, href) {
   const min = SIZES.tapTarget;
-  return `<table ${TABLE} class="btn-table"><tr><td class="btn-cell bg-action" bgcolor="${LIGHT.action}" align="center" height="${min}" style="height:${min}px;background-color:${LIGHT.action};border-radius:${RADIUS};mso-padding-alt:0 22px">`
-    + `<a class="tx-on-action" style="display:inline-block;box-sizing:border-box;min-height:${min}px;padding:14px 22px;font-family:${FONTS.mono};font-size:13px;line-height:16px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;color:${LIGHT.buttonText}" href="${escapeHtml(href)}">${escapeHtml(label)}</a></td></tr></table>`;
+  return `<table ${TABLE} class="btn-table"><tr><td class="btn-cell bg-button" bgcolor="${LIGHT.button}" align="center" height="${min}" style="height:${min}px;background-color:${LIGHT.button};border-radius:${RADIUS};mso-padding-alt:0 22px">`
+    + `<a class="tx-on-button" style="display:inline-block;box-sizing:border-box;min-height:${min}px;padding:12px 22px;font-family:${FONTS.body};font-size:16px;line-height:20px;font-weight:600;text-decoration:none;color:${LIGHT.buttonText}" href="${escapeHtml(href)}">${escapeHtml(label)}</a></td></tr></table>`;
 }
 
 export const anchor = (label, href, size) => `<a class="tx-action" style="font-family:${FONTS.body};font-size:${size};font-weight:600;text-decoration:underline;color:${LIGHT.action}" href="${escapeHtml(href)}">${escapeHtml(label)}</a>`;
@@ -127,14 +130,14 @@ export function hairline() {
 }
 
 /**
- * Label and value pairs in a hairline box: the label small, mono and uppercase in the
- * label colour, the value in body text. Both cells carry `stack`, so on a narrow screen
+ * Label and value pairs in a hairline box: the label small and semibold,
+ * the value in body text. Both cells carry `stack`, so on a narrow screen
  * the label sits above its value. Labels and values are plain text and escaped here.
  */
 export function labelledRows(rows) {
   const row = ([label, value], index) => {
     const gap = index === 0 ? '0' : '10px';
-    return `<tr><td class="stack tx-label" valign="top" width="112" style="width:112px;padding:${gap} 12px 0 0;font-family:${FONTS.mono};font-size:11px;line-height:22px;letter-spacing:.06em;text-transform:uppercase;color:${LIGHT.label}">${escapeHtml(label)}</td>`
+    return `<tr><td class="stack tx-label" valign="top" width="112" style="width:112px;padding:${gap} 12px 0 0;font-family:${FONTS.body};font-size:14px;line-height:22px;font-weight:600;color:${LIGHT.label}">${escapeHtml(label)}</td>`
       + `<td class="stack tx" valign="top" style="padding:${gap} 0 0;font-family:${FONTS.body};font-size:15px;line-height:22px;color:${LIGHT.text}">${escapeHtml(value)}</td></tr>`;
   };
   return `<table ${TABLE} width="100%" class="bd-hair" style="border:1px solid ${LIGHT.hairline};border-radius:${RADIUS}"><tr><td style="padding:12px 16px">`
@@ -164,7 +167,7 @@ export function footer(variant, { reason, manageLabel = 'Change which projects y
 const groundOpen = (utility) => `<table ${TABLE} width="100%" class="bg-ground" bgcolor="${LIGHT.ground}" style="background-color:${LIGHT.ground}"><tr><td align="center" style="padding:24px 12px">`
   + `${utility ? utilityRow(utility) : ''}<!--[if mso]><table ${TABLE} width="${SIZES.cardWidth}" align="center"><tr><td><![endif]-->`;
 
-const cardOpen = () => `<table ${TABLE} width="100%" class="bg-card bd-hair" bgcolor="${LIGHT.card}" style="max-width:${SIZES.cardWidth}px;background-color:${LIGHT.card};border:1px solid ${LIGHT.hairline};border-radius:${RADIUS}"><tr><td class="card-pad" style="padding:${SIZES.cardPadding};font-family:${FONTS.body};font-size:${SIZES.body};line-height:${SIZES.bodyLine};color:${LIGHT.text}">`;
+const cardOpen = () => `<table ${TABLE} width="100%" class="bg-card" bgcolor="${LIGHT.card}" style="max-width:${SIZES.cardWidth}px;background-color:${LIGHT.card}"><tr><td class="card-pad" style="padding:${SIZES.cardPadding};font-family:${FONTS.body};font-size:${SIZES.body};line-height:${SIZES.bodyLine};color:${LIGHT.text}">`;
 
 const groundClose = () => '<!--[if mso]></td></tr></table><![endif]--></td></tr></table>';
 

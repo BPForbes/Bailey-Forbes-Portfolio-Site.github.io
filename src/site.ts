@@ -8,89 +8,54 @@ import {
   timelineEvents,
   versionFor,
 } from "./projectMetadata.js";
+import { holdPart } from "./address.js";
 import { publishedAt } from "./buildInfo.js";
-import { icon } from "./icons.js";
 import { mountDecks } from "./deck.js";
 import { mountDisplayControl } from "./display.js";
 import { createSheet } from "./sheet.js";
-import { mountStory } from "./story.js";
+import { mountRocket } from "./rocket.js";
+import { mountNavMarker } from "./nav-marker.js";
+import { mountPickers } from "./picker.js";
+import { mountContactDetails } from "./contact-details.js";
+import { formatDate } from "./dates.js";
+import { mountScrollers } from "./scrollers.js";
 import { mountCarriedFilter, mountTopicFilters } from "./topics.js";
 import { mountTopicCarry } from "./topics-carry.js";
 import { mountBuildSwitches } from "./buildSwitch.js";
 import { mountGuestWindows } from "./guestWindow.js";
 import { renderLanguageChart } from "./languageChart.js";
+import { whenNear } from "./near.js";
 import { mountNamedReleases } from "./releases.js";
-import { mountProjectMotifs } from "./projectMotif.js";
 import { mountTimelineWindow, type TimelineCard } from "./timeline.js";
 import { developmentFor, type DevelopmentLine } from "./development.js";
-import { ROUTES } from "./routes.js";
 import type { NamedRelease, ProjectId } from "./types.js";
 
-const page = document.body.getAttribute("data-page") ?? "";
+const partIsHeld = holdPart();
 
-const header = document.querySelector<HTMLElement>("[data-site-header]");
-if (header) {
-  header.innerHTML = `
-      <a class="skip-link" href="#main">Skip to content</a>
-      <div class="nav-wrap">
-        <a class="brand" href="${ROUTES.home}">
-          <span class="brand-mark" aria-hidden="true">BF</span>
-          <span class="brand-text">
-            <strong>Bailey Forbes</strong>
-            <span>Indiana</span>
-          </span>
-        </a>
-        <div class="nav-tools">
-          <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-sheet">
-            <span class="nav-toggle-icon" aria-hidden="true">${icon("bars")}${icon("xmark")}</span>
-            Menu
-          </button>
-          <ul class="nav-links" id="site-nav">
-            <li><a data-nav="home" href="${ROUTES.home}">Home</a></li>
-            <li><a data-nav="projects" href="${ROUTES.projects}">Projects</a></li>
-            <li><a data-nav="experience" href="${ROUTES.experience}">Experience</a></li>
-            <li><a data-nav="about" href="${ROUTES.about}">About</a></li>
-            <li><a data-nav="contact" href="${ROUTES.contact}">Contact</a></li>
-          </ul>
-          <div class="display" data-display></div>
-        </div>
-      </div>
-    `;
-  const displayMount = header.querySelector<HTMLElement>("[data-display]");
-  if (displayMount) {
-    mountDisplayControl(displayMount);
-  }
+/*
+ * The header and footer are in every page's HTML (tools/page-shell.mjs), so they
+ * are there at first paint and with scripting off. Script adds only what it
+ * alone can know: the Display panel, and the two dates of this build.
+ */
+const displayToggle = document.querySelector<HTMLButtonElement>("[data-site-header] .display-toggle");
+if (displayToggle) {
+  mountDisplayControl(displayToggle);
 }
 
 const footer = document.querySelector<HTMLElement>("[data-site-footer]");
 if (footer) {
-  /*
-   * Both dates in the footer are facts about this build, not prose:
-   * `published` is the commit the deploy shipped, `synced` is when the
-   * repository figures above were last read from GitHub. Neither is typed
-   * into the copy, so neither can go stale while the page keeps claiming it.
-   */
+  // `published` is the commit the deploy shipped. It is never typed into the
+  // copy, so it cannot go stale while the page keeps claiming it.
   const published = publishedAt();
-  const synced = metadataSyncedAt();
-  const year = (published ?? synced).slice(0, 4);
-
-  footer.innerHTML = `
-      <div class="wrap footer-grid">
-        <p>
-          © ${year} Bailey P Forbes.${published === undefined ? "" : `
-          Last published <time datetime="${published}">${formatEventDate(published.slice(0, 10))}</time>.`}
-          Project timelines are compiled from public git history on
-          <a href="https://github.com/BPForbes">github.com/BPForbes</a>,
-          <time datetime="${synced}">${formatEventDate(synced.slice(0, 10))}</time>.
-        </p>
-        <ul class="footer-links">
-          <li><a href="mailto:baileyforbes@rocketmail.com">${icon("envelope")}Email Bailey</a></li>
-          <li><a href="https://www.linkedin.com/in/bailey-preston-forbes">${icon("linkedin-in")}LinkedIn</a></li>
-          <li><a href="https://github.com/BPForbes">${icon("github")}GitHub</a></li>
-          <li><a href="/bailey-forbes-resume.pdf" download="Bailey-Forbes-Resume.pdf">${icon("file-lines")}Résumé</a></li>
-        </ul>
-      </div>
-    `;
+  const year = footer.querySelector<HTMLElement>("[data-site-year]");
+  if (year) year.textContent = (published ?? metadataSyncedAt()).slice(0, 4);
+  const line = footer.querySelector<HTMLElement>("[data-site-published]");
+  const time = line?.querySelector("time");
+  if (line && time && published !== undefined) {
+    time.dateTime = published;
+    time.textContent = formatDate(published.slice(0, 10));
+    line.hidden = false;
+  }
 }
 
 // Before the nav sheet clones the links, so the copies carry the query too.
@@ -120,7 +85,7 @@ if (toggle && links) {
   sheet.body.appendChild(nav);
 
   toggle.addEventListener("click", () => {
-    sheet.open(toggle, list.querySelector<HTMLAnchorElement>('[aria-current="page"]') ?? list.querySelector("a"));
+    sheet.open(toggle, list.querySelector<HTMLAnchorElement>("[aria-current]") ?? list.querySelector("a"));
   });
 
   // A tapped destination must close the sheet, otherwise an in-page hash link
@@ -138,9 +103,7 @@ if (toggle && links) {
   });
 }
 
-document.querySelectorAll<HTMLAnchorElement>(`[data-nav="${page}"]`).forEach((link) => {
-  link.setAttribute("aria-current", "page");
-});
+mountNavMarker();
 
 function isProjectId(value: string): value is ProjectId {
   return Object.prototype.hasOwnProperty.call(PORTFOLIO.projects, value);
@@ -166,38 +129,7 @@ document.querySelectorAll<HTMLElement>("[data-lang-bar]").forEach((el) => {
 });
 
 /**
- * Month- or day-granular ISO dates as the site writes them elsewhere.
- *
- * Spelled out rather than left to toLocaleDateString: en-GB abbreviates
- * September as "Sept" and the exact abbreviations depend on a runtime's ICU
- * data, so a date here would not necessarily match the prose beside it. The
- * machine-readable value stays on the `datetime` attribute.
- */
-function formatEventDate(iso: string): string {
-  const months = [
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-    "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-  ] as const;
-  const full = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-  if (full !== null) {
-    const month = months[Number(full[2]) - 1];
-    if (month !== undefined) {
-      return `${Number(full[3])} ${month} ${full[1]}`;
-    }
-  }
-  // The EMR engagement is recorded by month; it has no day to show.
-  const partial = /^(\d{4})-(\d{2})$/.exec(iso);
-  if (partial !== null) {
-    const month = months[Number(partial[2]) - 1];
-    if (month !== undefined) {
-      return `${month} ${partial[1]}`;
-    }
-  }
-  return iso;
-}
-
-/**
- * The project timeline: a vertical git branch, five commits at a time.
+ * The project timeline: a small rocket, five commits at a time.
  *
  * The rail shows a window of five with a pager, rather than every entry at
  * once: an eighteen-entry history was a wall, and the previous scroll-driven
@@ -246,14 +178,14 @@ function renderTimeline(mount: HTMLElement): void {
     // printing "Type: Feature" above a "feature" chip says it twice.
     const facts: Array<readonly [string, string]> = [
       ["Project", PORTFOLIO.projects[event.project]],
-      ["Date", formatEventDate(event.date)],
+      ["Date", formatDate(event.date)],
     ];
     if (event.href !== undefined) {
       facts.push(["Source", event.href]);
     }
     return {
       date: event.date,
-      dateLabel: formatEventDate(event.date),
+      dateLabel: formatDate(event.date),
       kind: event.kind,
       title: event.title,
       detail: event.detail,
@@ -284,14 +216,14 @@ function developmentCard(line: DevelopmentLine, project: ProjectId): TimelineCar
   const last = line.builds[line.builds.length - 1];
   const span = first === undefined || last === undefined
     ? ""
-    : `${formatEventDate(first.date)} to ${formatEventDate(last.date)}`;
+    : `${formatDate(first.date)} to ${formatDate(last.date)}`;
   const list = line.builds
-    .map((build) => `- **Build ${build.build}** (${formatEventDate(build.date)}): ${build.title}`)
+    .map((build) => `- **Build ${build.build}** (${formatDate(build.date)}): ${build.title}`)
     .join("\n");
   const count = line.builds.length;
   return {
     date: last?.date ?? "",
-    dateLabel: last === undefined ? "" : formatEventDate(last.date),
+    dateLabel: last === undefined ? "" : formatDate(last.date),
     kind: "prerelease",
     title: `${line.versionLine} (in development)`,
     summary: `${count} development builds toward ${line.version}, shown as one layer. None is a release yet.`,
@@ -315,7 +247,14 @@ mountNamedReleases((mount): readonly NamedRelease[] => {
 mountBuildSwitches();
 mountGuestWindows();
 mountDecks();
-mountProjectMotifs();
+
+// The moving objects: their code comes only to a page that has one, and only
+// when the visitor is close to it.
+document.querySelectorAll<HTMLElement>("[data-object]").forEach((place) => {
+  whenNear(place, "50% 0px", () => {
+    void import("./objects/index.js").then((objects) => objects.mountObject(place));
+  });
+});
 
 /**
  * Repository-derived figures on otherwise static pages.
@@ -363,20 +302,24 @@ function mountRepositoryFacts(): void {
   // fallback a visitor sees before this runs, not the source of truth.
   const synced = metadataSyncedAt();
   document.querySelectorAll<HTMLElement>("[data-metadata-synced]").forEach((el) => {
-    el.textContent = formatEventDate(synced.slice(0, 10));
+    el.textContent = formatDate(synced.slice(0, 10));
     if (el instanceof HTMLTimeElement) {
       el.dateTime = synced;
     }
   });
 }
 
+// Safari on a phone shows a pressed state only when somebody listens for touches.
+document.addEventListener("touchstart", () => undefined, { passive: true });
+
 mountRepositoryFacts();
+mountContactDetails();
+mountScrollers();
 
-// Last, after the repository figures are in place, so the counters count to
-// the synced numbers rather than the HTML fallbacks.
-mountStory();
-
-// After the story module has marked the reveal targets, so an item the filter
-// hides on load is simply not revealed until it is shown again.
 mountTopicFilters();
 mountCarriedFilter();
+
+// After the filter, so a panel it hides on load is never the open one.
+mountPickers();
+mountRocket();
+partIsHeld();

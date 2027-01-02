@@ -37,9 +37,9 @@ const render = (markdown) =>
       remarkPlugins: [remarkGfm, remarkMath],
       rehypePlugins: [[rehypeKatex, { throwOnError: false }]],
       components: {
-        h1: ({ children }) => createElement("h4", null, children),
-        h2: ({ children }) => createElement("h5", null, children),
-        h3: ({ children }) => createElement("h6", null, children),
+        h1: ({ children }) => createElement("h3", null, children),
+        h2: ({ children }) => createElement("h3", null, children),
+        h3: ({ children }) => createElement("h4", null, children),
         a: ({ href, children }) =>
           isSafeHref(href)
             ? createElement("a", { href, rel: "noopener noreferrer", target: "_blank" }, children)
@@ -71,9 +71,9 @@ describe("markdown", () => {
   });
 
   it("clamps headings so a card cannot break the page outline", () => {
-    assert.match(render("# Top"), /<h4>Top<\/h4>/);
-    assert.match(render("## Second"), /<h5>Second<\/h5>/);
-    assert.match(render("### Third"), /<h6>Third<\/h6>/);
+    assert.match(render("# Top"), /<h3>Top<\/h3>/);
+    assert.match(render("## Second"), /<h3>Second<\/h3>/);
+    assert.match(render("### Third"), /<h4>Third<\/h4>/);
   });
 
   it("keeps fenced code literal", () => {
